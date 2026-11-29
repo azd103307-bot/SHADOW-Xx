@@ -1,0 +1,51 @@
+name: Deploy AI HUB Multi-Provider Worker
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ai-hub-worker/**"
+      - ".github/workflows/deploy-ai-hub-worker.yml"
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Wrangler
+        run: npm install --global wrangler
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || (echo "Missing CLOUDFLARE_API_TOKEN repository secret" && exit 1)
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "Missing CLOUDFLARE_ACCOUNT_ID repository secret" && exit 1)
+          wrangler deploy ai-hub-worker/worker.js --name aihub-multi-worker --compatibility-date 2026-11-29
+      - name: Configure Worker secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_PASSWORD: ${{ secrets.AIHUB_APP_PASSWORD }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          put_secret() {
+            local name="$1"
+            local value="$2"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | wrangler secret put "$name" --name aihub-multi-worker
+            fi
+          }
+          test -n "$APP_PASSWORD" || (echo "Missing AIHUB_APP_PASSWORD repository secret" && exit 1)
+          put_secret APP_PASSWORD "$APP_PASSWORD"
+          put_secret OPENAI_API_KEY "$OPENAI_API_KEY"
+          put_secret GEMINI_API_KEY "$GEMINI_API_KEY"
+          put_secret ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
+          echo "Worker deployed. At least one provider API key should be configured."
