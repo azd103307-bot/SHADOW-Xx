@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><title>مساعد AI HUB</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#142139;--line:#2a3d59;--text:#eef4ff;--muted:#a9b8ce;--mint:#54dfc1;--blue:#91aaff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(700px 350px at 80% 0%,#253e69,transparent 70%),var(--bg);color:var(--text);font-family:system-ui,Tahoma,Arial,sans-serif;min-height:100vh}
+header{max-width:900px;margin:auto;padding:22px 16px 12px}a{color:var(--mint)}.back{display:inline-block;text-decoration:none;margin-bottom:16px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(140deg,#91aaff,#54dfc1);display:grid;place-items:center;color:#091524;font-weight:900;font-size:20px}h1{font-size:22px;margin:0}.sub{color:var(--muted);font-size:13px;margin:8px 0 0;line-height:1.7}
+main{max-width:900px;margin:auto;padding:8px 16px 28px}.notice{border:1px solid #38506d;background:#13243a;padding:12px 14px;border-radius:14px;color:#c9d7e9;font-size:12px;line-height:1.8;margin:12px 0 16px}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:9px;border:1px solid var(--line);background:#101d31;border-radius:14px;padding:12px;margin-bottom:14px}.settings label{font-size:11px;color:var(--muted);display:block;margin-bottom:5px}.settings input,.settings select{width:100%;background:#0b1628;border:1px solid #354a68;border-radius:9px;padding:10px;color:white;font:inherit;font-size:12px}.settings .wide{grid-column:1/-1}.settings small{color:var(--muted);font-size:11px;line-height:1.6}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.quick button{background:#182943;border:1px solid var(--line);color:#dce7fa;border-radius:999px;padding:9px 12px;font:inherit;font-size:12px}
+#chat{display:flex;flex-direction:column;gap:12px;min-height:260px}.msg{max-width:94%;padding:13px 15px;border-radius:16px;line-height:1.8;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{align-self:flex-start;background:#172740;border:1px solid var(--line);border-top-right-radius:5px}.user{align-self:flex-end;background:#dce6ff;color:#13203a;border-top-left-radius:5px}.msg small{color:var(--muted);display:block;font-size:11px;margin-top:6px}
+.results{display:grid;gap:9px;margin-top:10px}.tool{border:1px solid var(--line);background:#101d31;border-radius:13px;padding:12px}.tool strong{display:block}.tool p{font-size:12px;color:#bdc9d9;line-height:1.7;margin:5px 0 10px}.tool a{display:inline-block;text-decoration:none;font-size:12px;background:#263c5d;padding:7px 10px;border-radius:9px;margin-left:6px}.tool a.primary{background:#dce6ff;color:#13203a;font-weight:800}
+.composer{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 18%);padding:18px 0 8px}.entry{display:flex;gap:8px;background:#111e32;border:1px solid #3a5273;border-radius:16px;padding:7px}.entry textarea{flex:1;resize:vertical;min-height:46px;max-height:140px;background:transparent;border:0;outline:0;color:white;font:inherit;padding:9px}.entry button{border:0;border-radius:12px;background:var(--mint);color:#09202a;font:inherit;font-weight:800;padding:0 18px}.entry button:disabled{opacity:.5}.status{font-size:11px;color:var(--muted);padding:8px 4px}footer{text-align:center;color:#8293aa;font-size:11px;padding:16px}
+@media(max-width:560px){.settings{grid-template-columns:1fr}.settings .wide{grid-column:auto}}
+</style></head>
+<body>
+<header><a class="back" href="./index.html">← العودة إلى AI HUB</a><div class="brand"><div class="logo">AI</div><div><h1>مساعد AI HUB</h1><div style="font-size:12px;color:var(--mint)">دردشة متعددة المحركات</div></div></div><p class="sub">يدعم OpenAI وGoogle Gemini وAnthropic Claude من خلال خادم وسيط آمن.</p></header>
+<main>
+<div class="notice">🔐 لا تضع مفاتيح الشركات هنا. مفاتيح API تحفظ في أسرار الخادم فقط. يلزم نشر خادم AI HUB Worker وإضافة مفاتيح المزودين قبل تشغيل المحادثة الحقيقية. وضع «متعدد تلقائي» يجرب المحركات المتاحة بالتتابع.</div>
+<div class="settings">
+ <div><label for="provider">محرك الذكاء الاصطناعي</label><select id="provider"><option value="auto">متعدد تلقائي — OpenAI ثم Gemini ثم Claude</option><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option></select></div>
+ <div><label for="endpoint">عنوان الخادم / API endpoint</label><input id="endpoint" type="url" placeholder="https://your-worker.workers.dev/api/chat"></div>
+ <div class="wide"><label for="access">رمز الوصول الذي أعددته للخادم</label><input id="access" type="password" autocomplete="off" placeholder="أدخل رمز APP_PASSWORD"></div>
+ <div class="wide"><small>العنوان والرمز يحفظان في جلسة المتصفح الحالية فقط. لا تدخل مفاتيح OpenAI أو Gemini أو Claude في هذه الصفحة.</small></div>
+</div>
+<div class="quick"><button data-q="اشرح لي كيف أستخدم أدوات الذكاء الاصطناعي في AI HUB">🧭 شرح AI HUB</button><button data-q="اقترح أدوات لإنشاء الصور بالذكاء الاصطناعي">🎨 إنشاء الصور</button><button data-q="اقترح أدوات لإنشاء الفيديو">🎬 إنشاء الفيديو</button><button data-q="ساعدني في كتابة كود">💻 البرمجة</button></div>
+<section id="chat" aria-live="polite"><div class="msg bot">مرحباً! أنا مساعد AI HUB متعدد المحركات. اختر «متعدد تلقائي» أو محركاً محدداً، ثم اكتب سؤالك. إذا لم يتم إعداد الخادم بعد، ستظهر لك رسالة توضح المطلوب.</div></section>
+<div class="status" id="status">جارٍ تحميل مكتبة الأدوات…</div>
+<div class="composer"><div class="entry"><textarea id="prompt" rows="1" placeholder="اكتب سؤالك هنا…" aria-label="رسالتك"></textarea><button id="send">إرسال</button></div></div>
+</main><footer>AI HUB · محادثة API تتطلب اتصالاً بالإنترنت ومفاتيح API صالحة لدى مزودي الخدمة.</footer>
+<script>
+const chat=document.getElementById('chat'),input=document.getElementById('prompt'),statusEl=document.getElementById('status'),sendBtn=document.getElementById('send');
+let catalog=[],ready=false,history=[];
+const provider=document.getElementById('provider'),endpoint=document.getElementById('endpoint'),access=document.getElementById('access');
+endpoint.value=sessionStorage.getItem('aihub_endpoint')||'';
+access.value=sessionStorage.getItem('aihub_access')||'';
+provider.value=sessionStorage.getItem('aihub_provider')||'auto';
+endpoint.addEventListener('change',()=>sessionStorage.setItem('aihub_endpoint',endpoint.value.trim()));
+access.addEventListener('change',()=>sessionStorage.setItem('aihub_access',access.value));
+provider.addEventListener('change',()=>sessionStorage.setItem('aihub_provider',provider.value));
+function bubble(text,who='bot'){const el=document.createElement('div');el.className='msg '+who;el.textContent=text;chat.appendChild(el);el.scrollIntoView({behavior:'smooth',block:'end'});return el}
+function norm(s){return String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
+async function load(){try{const files=await Promise.all(Array.from({length:11},(_,i)=>fetch('./catalog-'+String(i+1).padStart(2,'0')+'.json').then(r=>{if(!r.ok)throw Error('load');return r.json()})));catalog=files.flat();ready=true;statusEl.textContent='جاهز — تم تحميل '+catalog.length.toLocaleString('ar')+' أداة ومشروع.'}catch(e){statusEl.textContent='تعذر تحميل مكتبة الأدوات. تحقق من اتصال الإنترنت.'}}
+function search(q){const words=norm(q).split(/\s+/).filter(w=>w.length>2);return catalog.map(t=>{const hay=norm([t.n,t.c,t.d].join(' '));let score=0;for(const w of words)if(hay.includes(w))score+=w.length>5?3:1;return {t,score}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>x.t)}
+function renderTools(parent,items){const wrap=document.createElement('div');wrap.className='results';for(const t of items){const card=document.createElement('article');card.className='tool';const name=document.createElement('strong');name.textContent=(t.e||'🤖')+' '+(t.n||'أداة');const desc=document.createElement('p');desc.textContent=(t.c?t.c+' · ':'')+(t.d||'أداة ذكاء اصطناعي');card.append(name,desc);if(t.u){const a=document.createElement('a');a.className='primary';a.href=t.u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='الموقع الرسمي ↗';card.append(a)}if(t.g){const a=document.createElement('a');a.href=t.g;a.target='_blank';a.rel='noopener noreferrer';a.textContent='GitHub';card.append(a)}wrap.append(card)}parent.append(wrap)}
+async function askAI(q){
+ const url=endpoint.value.trim(),token=access.value;
+ if(!url||!token){bubble('لإكمال الاتصال: انشر ملف ai-hub-worker/worker.js على Cloudflare Workers، وأضف أسرار المزودين ورمز APP_PASSWORD، ثم ضع رابط /api/chat ورمز الوصول هنا. راجع ملف AI-HUB-SETUP.md في المستودع.');return}
+ sendBtn.disabled=true;const pending=bubble('جارٍ الاتصال بالمحرك…');history.push({role:'user',content:q});
+ try{
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-app-password':token},body:JSON.stringify({provider:provider.value,messages:history.slice(-16)})});
+  const data=await response.json().catch(()=>({error:'استجابة غير مفهومة من الخادم'}));
+  if(!response.ok)throw Error(data.error||('HTTP '+response.status));
+  pending.textContent=data.reply||'لم يرجع المحرك نصاً.';
+  if(data.provider) {const meta=document.createElement('small');meta.textContent='المحرك المستخدم: '+data.provider;pending.append(meta)}
+  history.push({role:'assistant',content:data.reply||''});
+ }catch(err){pending.textContent='تعذر إكمال الطلب: '+err.message+'\nتحقق من رابط الخادم ورمز الوصول وإعداد أسرار API.';history.pop()}
+ finally{sendBtn.disabled=false}
+}
+function respond(q){if(ready){const hits=search(q);if(hits.length){const box=bubble('وجدت أيضاً أدوات من مكتبة AI HUB قد تساعدك:');renderTools(box,hits)}}askAI(q)}
+function send(){const q=input.value.trim();if(!q||sendBtn.disabled)return;bubble(q,'user');input.value='';respond(q)}
+sendBtn.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.q;send()}));load();
+</script></body></html>
