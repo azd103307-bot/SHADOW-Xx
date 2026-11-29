@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - "ai-hub-worker/**"
-      - ".github/workflows/deploy-ai-hub-worker.yml"
 permissions:
   contents: read
 jobs:
