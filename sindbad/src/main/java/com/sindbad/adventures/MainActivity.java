@@ -235,19 +235,14 @@ public class MainActivity extends Activity {
                 renderEpisodes(searchBox.getText().toString());
             });
 
-            if (number <= 48) {
-                card.setOnClickListener(v -> new AlertDialog.Builder(this)
+            card.setOnClickListener(v -> {
+                AlertDialog.Builder dialog = new AlertDialog.Builder(this)
                     .setTitle("الحلقة " + number + " • " + titles[number - 1])
-                    .setMessage("سيتم فتح صفحة الموسم الرسمية على شاهد. اختر الحلقة رقم " + number + " من القائمة هناك. قد تحتاج إلى اشتراك.")
-                    .setNegativeButton("إلغاء", null)
-                    .setPositiveButton("فتح شاهد", (d, w) -> openShahid())
-                    .show());
-            } else {
-                card.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("الحلقة غير متاحة حالياً")
-                    .setMessage("هذه الحلقة ضمن فهرس المسلسل الأصلي، لكنها لا تظهر ضمن الحلقات الـ48 المدرجة حالياً في صفحة شاهد التي تم التحقق منها.")
-                    .setPositiveButton("حسناً", null).show());
-            }
+                    .setMessage("يمكنك تشغيل بث سندباد المنشور على قناة سبيستون الرسمية داخل التطبيق. البث لا يتيح ضمان الانتقال مباشرةً إلى رقم الحلقة المختار.");
+                dialog.setPositiveButton("تشغيل البث داخل التطبيق", (d, w) -> openSpacetoonPlayer());
+                if (number <= 48) dialog.setNeutralButton("عرض على شاهد", (d, w) -> openShahid());
+                dialog.setNegativeButton("إلغاء", null).show();
+            });
         }
         countLabel.setText((favoritesOnly ? "المفضلة: " : "الحلقات المعروضة: ") + shown + " / 52");
         if (shown == 0) episodeList.addView(text("لا توجد حلقات مطابقة.", 14, MUTED, false));
