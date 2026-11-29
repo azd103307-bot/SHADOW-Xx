@@ -80,7 +80,7 @@ def main():
         folder = OUT / key
         folder.mkdir(parents=True, exist_ok=True)
         print(f"Downloading {label} ({reciter_name}) from {server}")
-        tasks = [(server + f"{i:03d}.mp3", folder / f"{i:03d}-{SURAH_NAMES[i-1]}.mp3") for i in range(1,115)]
+        tasks = [(server + f"{i:03d}.mp3", folder / f"{i:03d}.mp3") for i in range(1,115)]
         total = 0
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             for size in pool.map(download_one, tasks):
