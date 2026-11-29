@@ -1,0 +1,30 @@
+name: Build Minshawi Quran APK
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'minshawi/**', 'settings.gradle.kts', '.github/workflows/build-minshawi.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: minshawi-quran-build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle --no-daemon :minshawi:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Minshawi-Quran-debug-apk
+          path: minshawi/build/outputs/apk/debug/minshawi-debug.apk
+          if-no-files-found: error
+          retention-days: 14
