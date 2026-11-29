@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
   s.setJavaScriptEnabled(true);
   s.setDomStorageEnabled(true);
   s.setAllowFileAccess(true);
+  s.setAllowFileAccessFromFileURLs(true);
   s.setMediaPlaybackRequiresUserGesture(true);
   web.setWebViewClient(new WebViewClient());
   web.setWebChromeClient(new WebChromeClient());
