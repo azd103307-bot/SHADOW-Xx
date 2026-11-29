@@ -8,6 +8,7 @@
         android:label="سندباد - المغامرات الكاملة"
         android:icon="@drawable/sindbad_icon"
         android:supportsRtl="true">
+        <activity android:name=".SpacetoonPlayerActivity" android:exported="false" android:hardwareAccelerated="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
