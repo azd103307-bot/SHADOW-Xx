@@ -14,11 +14,13 @@ android {
   create("ajmi") {
    dimension = "reciter"
    applicationIdSuffix = ".ajmi"
+   resValue("string", "app_name", "القرآن الكريم - أحمد العجمي")
    buildConfigField("int", "RECITER_INDEX", "1")
   }
   create("islamsobhi") {
    dimension = "reciter"
    applicationIdSuffix = ".islamsobhi"
+   resValue("string", "app_name", "القرآن الكريم - إسلام صبحي")
    buildConfigField("int", "RECITER_INDEX", "2")
   }
  }
