@@ -1,4 +1,4 @@
-name: Build Islam Sobhi Quran APK
+name: Build Ahmad Al-Ajmi Quran APK
 on:
   push:
     branches: [ main ]
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: islam-sobhi-quran-build
+  group: ahmad-al-ajmi-quran-build
   cancel-in-progress: true
 jobs:
   build:
@@ -24,7 +24,7 @@ jobs:
       - run: gradle --no-daemon :quran:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Islam-Sobhi-Quran-debug-apk
+          name: Ahmad-Al-Ajmi-Quran-debug-apk
           path: quran/build/outputs/apk/debug/quran-debug.apk
           if-no-files-found: error
           retention-days: 14
