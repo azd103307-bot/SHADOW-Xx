@@ -1,4 +1,4 @@
-name: Build two offline Quran APKs
+name: Build two installable Quran APKs
 on:
   push:
     branches: [main]
@@ -20,14 +20,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build both APKs
-        run: gradle :quran:assembleAjmiRelease :quran:assembleIslamsobhiRelease
+      - name: Build signed debug APKs for direct installation
+        run: gradle :quran:assembleAjmiDebug :quran:assembleIslamsobhiDebug
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: Quran-Ajmi-and-Islam-Sobhi-APKs
           path: |
-            quran/build/outputs/apk/ajmi/release/*.apk
-            quran/build/outputs/apk/islamsobhi/release/*.apk
+            quran/build/outputs/apk/ajmi/debug/*.apk
+            quran/build/outputs/apk/islamsobhi/debug/*.apk
           if-no-files-found: error
           retention-days: 14
