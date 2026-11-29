@@ -18,14 +18,14 @@ main{max-width:900px;margin:auto;padding:8px 16px 28px}.notice{border:1px solid 
 <body>
 <header><a class="back" href="./index.html">← العودة إلى AI HUB</a><div class="brand"><div class="logo">AI</div><div><h1>مساعد AI HUB</h1><div style="font-size:12px;color:var(--mint)">دردشة متعددة المحركات</div></div></div><p class="sub">يدعم OpenAI وGoogle Gemini وAnthropic Claude من خلال خادم وسيط آمن.</p></header>
 <main>
-<div class="notice">🔐 لا تضع مفاتيح الشركات هنا. مفاتيح API تحفظ في أسرار الخادم فقط. يلزم نشر خادم AI HUB Worker وإضافة مفاتيح المزودين قبل تشغيل المحادثة الحقيقية. وضع «متعدد تلقائي» يجرب المحركات المتاحة بالتتابع.</div>
+<div class="notice">🤖 واجهة المساعد الموحد: اكتب هدفك مرة واحدة. سيبحث المساعد في دليل AI HUB ويعرض الأدوات المرشحة، ثم يرسل طلبك إلى محرك المحادثة المختار إذا كان الخادم مفعّلاً. الأدوات الخارجية لا تُنفّذ تلقائياً لمجرد ظهورها في الدليل؛ يلزم تكامل API مستقل لكل خدمة.</div>
 <div class="settings">
  <div><label for="provider">محرك الذكاء الاصطناعي</label><select id="provider"><option value="auto">متعدد تلقائي — OpenAI ثم Gemini ثم Claude</option><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option></select></div>
  <div><label for="endpoint">عنوان الخادم / API endpoint</label><input id="endpoint" type="url" placeholder="https://your-worker.workers.dev/api/chat"></div>
  <div class="wide"><label for="access">رمز الوصول الذي أعددته للخادم</label><input id="access" type="password" autocomplete="off" placeholder="أدخل رمز APP_PASSWORD"></div>
  <div class="wide"><small>العنوان والرمز يحفظان في جلسة المتصفح الحالية فقط. لا تدخل مفاتيح OpenAI أو Gemini أو Claude في هذه الصفحة.</small></div>
 </div>
-<div class="quick"><button data-q="اشرح لي كيف أستخدم أدوات الذكاء الاصطناعي في AI HUB">🧭 شرح AI HUB</button><button data-q="اقترح أدوات لإنشاء الصور بالذكاء الاصطناعي">🎨 إنشاء الصور</button><button data-q="اقترح أدوات لإنشاء الفيديو">🎬 إنشاء الفيديو</button><button data-q="ساعدني في كتابة كود">💻 البرمجة</button></div>
+<div class="quick"><button data-q="ابحث عن أفضل أدوات مناسبة لمهمتي واشرح الفرق بينها">🧭 اختر الأدوات لمهمتي</button><button data-q="أريد إنشاء صورة بالذكاء الاصطناعي؛ رشح الأدوات المناسبة وخطوات الاستخدام">🎨 الصور</button><button data-q="أريد إنشاء فيديو؛ رشح الأدوات المناسبة وخطوات الاستخدام">🎬 الفيديو</button><button data-q="أريد بناء تطبيق؛ حلل المطلوب واقترح أدوات البرمجة المناسبة">💻 البرمجة</button></div>
 <section id="chat" aria-live="polite"><div class="msg bot">مرحباً! أنا مساعد AI HUB متعدد المحركات. اختر «متعدد تلقائي» أو محركاً محدداً، ثم اكتب سؤالك. إذا لم يتم إعداد الخادم بعد، ستظهر لك رسالة توضح المطلوب.</div></section>
 <div class="status" id="status">جارٍ تحميل مكتبة الأدوات…</div>
 <div class="composer"><div class="entry"><textarea id="prompt" rows="1" placeholder="اكتب سؤالك هنا…" aria-label="رسالتك"></textarea><button id="send">إرسال</button></div></div>
@@ -59,7 +59,7 @@ async function askAI(q){
  }catch(err){pending.textContent='تعذر إكمال الطلب: '+err.message+'\nتحقق من رابط الخادم ورمز الوصول وإعداد أسرار API.';history.pop()}
  finally{sendBtn.disabled=false}
 }
-function respond(q){if(ready){const hits=search(q);if(hits.length){const box=bubble('وجدت أيضاً أدوات من مكتبة AI HUB قد تساعدك:');renderTools(box,hits)}}askAI(q)}
+function respond(q){let hits=[];if(ready){hits=search(q);if(hits.length){const box=bubble('حللت طلبك وبحثت في مكتبة AI HUB. هذه الأدوات الأقرب للمهمة:');renderTools(box,hits)}}const context=hits.length?'\n\nسياق من دليل AI HUB (اقتراحات وليست أدوات منفذة تلقائياً): '+hits.map(t=>({name:t.n,category:t.c,description:t.d,website:t.u,github:t.g})).map(x=>JSON.stringify(x)).join('\n')+'\nاشرح أي أداة أنسب ولماذا، وضع خطة عملية. لا تدّعِ أنك شغّلت أداة خارجية ما لم يحدث تكامل فعلي.':'';askAI(q+context)}
 function send(){const q=input.value.trim();if(!q||sendBtn.disabled)return;bubble(q,'user');input.value='';respond(q)}
 sendBtn.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.q;send()}));load();
 </script></body></html>
