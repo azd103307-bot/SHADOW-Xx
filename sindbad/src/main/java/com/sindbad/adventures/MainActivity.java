@@ -18,6 +18,7 @@ import android.widget.*;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    private static final String SPACETOON_URL = "https://www.youtube.com/watch?v=3VvIDKkzgy4";
     private static final String SHAHID_URL = "https://shahid.mbc.net/ar/series/%D9%85%D8%BA%D8%A7%D9%85%D8%B1%D8%A7%D8%AA-%D8%B3%D9%86%D8%AF%D8%A8%D8%A7%D8%AF-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%85-1/season-890967-890969";
     private static final int NAVY = Color.rgb(7, 24, 48);
     private static final int CARD = Color.rgb(16, 43, 70);
@@ -118,17 +119,17 @@ public class MainActivity extends Activity {
         qp.topMargin = dp(8);
         hero.addView(quality, qp);
 
-        Button watch = button("▶  المشاهدة عبر منصة شاهد");
+        Button watch = button("▶  تشغيل بث سندباد الرسمي داخل التطبيق");
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, dp(50));
         wp.topMargin = dp(12);
         hero.addView(watch, wp);
-        watch.setOnClickListener(v -> openShahid());
+        watch.setOnClickListener(v -> openSpacetoonPlayer());
 
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         hp.bottomMargin = dp(12);
         root.addView(hero, hp);
 
-        TextView note = text("شاهد تعرض حالياً 48 حلقة ضمن صفحة الموسم. الحلقات 49–52 ظاهرة في الفهرس لكنها غير متاحة هناك حالياً. قد يتطلب التشغيل اشتراكاً.", 12, MUTED, false);
+        TextView note = text("يمكنك تشغيل بث سندباد المنشور على قناة سبيستون الرسمية من داخل التطبيق. هذا بث يوتيوب وليس قائمة تشغيل مؤكدة للحلقات الـ52 واحدةً واحدة.", 12, MUTED, false);
         note.setPadding(dp(4), dp(2), dp(4), dp(10));
         root.addView(note);
 
@@ -162,7 +163,7 @@ public class MainActivity extends Activity {
         scroll.addView(episodeList);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        TextView footer = text("مصدر المشاهدة: Shahid الرسمي • جودة الفيديو حسب النسخة المتاحة", 11, MUTED, false);
+        TextView footer = text("البث المضمّن: قناة Spacetoon الرسمية على YouTube", 11, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         root.addView(footer, new LinearLayout.LayoutParams(-1, dp(32)));
 
@@ -176,7 +177,7 @@ public class MainActivity extends Activity {
         fav.setOnClickListener(v -> { favoritesOnly = true; renderEpisodes(searchBox.getText().toString()); });
     }
 
-    private void openShahid() {
+    private void openSpacetoonPlayer() {\n        Intent intent = new Intent(this, SpacetoonPlayerActivity.class);\n        startActivity(intent);\n    }\n\n    private void openShahid() {
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(SHAHID_URL));
             startActivity(i);
