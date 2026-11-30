@@ -1,8 +1,6 @@
 {
-  "appId": "com.ham.gallery",
-  "appName": "هام",
+  "appId": "com.tasbih.app",
+  "appName": "سبحة",
   "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  }
+  "server": {"androidScheme": "https"}
 }
