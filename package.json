@@ -1,0 +1,9 @@
+{
+  "name": "ham-gallery",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arabic offline-first photo gallery",
+  "scripts": {
+    "android": "cap sync android"
+  }
+}
