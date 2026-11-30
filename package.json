@@ -1,9 +1,7 @@
 {
-  "name": "ham-gallery",
+  "name": "tasbih-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Arabic offline-first photo gallery",
-  "scripts": {
-    "android": "cap sync android"
-  }
+  "description": "Arabic offline electronic tasbih",
+  "scripts": {"android": "cap sync android"}
 }
