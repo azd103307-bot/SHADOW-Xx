@@ -1,0 +1,8 @@
+{
+  "appId": "com.ham.gallery",
+  "appName": "هام",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
