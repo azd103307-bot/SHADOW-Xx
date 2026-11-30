@@ -12,7 +12,8 @@ public class MainActivity extends Activity {
  void buildUi(){root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(BG);TextView title=text("القرآن الكريم • "+labels[selected],21);title.setGravity(17);title.setTypeface(null,1);title.setPadding(8,14,8,14);title.setBackgroundColor(PANEL);root.addView(title);
  
  status=text("جارٍ تحميل بيانات القراء...",13);status.setGravity(17);status.setPadding(4,5,4,5);root.addView(status);
- Button downloadAll=button("تنزيل المصحف كاملًا للاستماع دون إنترنت");downloadAll.setOnClickListener(v->confirmAll());root.addView(downloadAll);\n Button importPack=button("استيراد حزمة صوتية للاستماع دون إنترنت");importPack.setOnClickListener(v->pickAudioPack());root.addView(importPack);
+ Button downloadAll=button("تنزيل المصحف كاملًا للاستماع دون إنترنت");downloadAll.setOnClickListener(v->confirmAll());root.addView(downloadAll);
+ Button importPack=button("استيراد حزمة صوتية للاستماع دون إنترنت");importPack.setOnClickListener(v->pickAudioPack());root.addView(importPack);
  ScrollView scroll=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(1);list.setPadding(12,4,12,8);scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  bottom=new LinearLayout(this);bottom.setOrientation(1);bottom.setPadding(10,8,10,8);bottom.setBackgroundColor(PANEL);now=text("اختر قارئًا وسورة",14);bottom.addView(now);
  LinearLayout controls=new LinearLayout(this);controls.setGravity(17);Button prev=button("|◀"),play=button("▶"),next=button("▶|"),rep=button("🔁"),shuf=button("⤨");play.setTextSize(22);controls.addView(prev);controls.addView(play);controls.addView(next);controls.addView(rep);controls.addView(shuf);bottom.addView(controls);
