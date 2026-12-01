@@ -29,3 +29,8 @@
 
 
 حالة التحقق: تم فحص JavaScript المضمّن من دون أخطاء نحوية. يتم التحقق في GitHub Actions من أن حزمة التطبيق أقل من 800 KiB قبل حفظها كملف تنزيل.
+
+
+## 100-feature edition
+
+The current edition includes the original 50 quick features and a second set of 50 additions: saved counter profiles, count limits and direction, timed auto-count, speech output, orientation and installation helpers, storage and offline diagnostics, additional exports, sortable dhikr lists, per-dhikr notes, color palettes, font choices, motion reduction, shake counting, target milestones, comparisons and session reports. Browser-dependent options are shown only as supported by the user's device and browser.
