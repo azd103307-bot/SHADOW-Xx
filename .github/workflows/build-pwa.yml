@@ -1,0 +1,61 @@
+name: Package lightweight مسبحة النور PWA
+on:
+  workflow_dispatch:
+  push:
+    branches: [tasbeeh-modern]
+    paths:
+      - 'index.html'
+      - 'styles.css'
+      - 'app.js'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'icon.svg'
+      - '.github/workflows/build-pwa.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate app files
+        run: |
+          set -e
+          test -s index.html
+          test -s styles.css
+          test -s app.js
+          test -s sw.js
+          test -s manifest.webmanifest
+          test -s icon.svg
+          node --check app.js
+          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
+      - name: Prepare and measure PWA package
+        run: |
+          set -e
+          mkdir -p dist
+          cp index.html styles.css app.js sw.js manifest.webmanifest icon.svg dist/
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const files = ['index.html','styles.css','app.js','sw.js','manifest.webmanifest','icon.svg'];
+          const total = files.reduce((sum, name) => sum + fs.statSync(path.join('dist', name)).size, 0);
+          console.log('PWA source size:', total, 'bytes');
+          if (total > 819200) {
+            console.error('PWA exceeds the 800 KiB limit');
+            process.exit(1);
+          }
+          const html = fs.readFileSync('dist/index.html','utf8');
+          for (const asset of ['styles.css','app.js','manifest.webmanifest','icon.svg']) {
+            if (!html.includes(asset)) throw new Error('Missing app reference: ' + asset);
+          }
+          NODE
+          (cd dist && zip -9 -q ../misbahat-alnoor-pwa.zip .)
+          stat -c 'PWA ZIP size: %s bytes' misbahat-alnoor-pwa.zip
+      - name: Upload lightweight PWA
+        uses: actions/upload-artifact@v4
+        with:
+          name: misbahat-alnoor-pwa-under-800kb
+          path: misbahat-alnoor-pwa.zip
+          if-no-files-found: error
+          retention-days: 90
