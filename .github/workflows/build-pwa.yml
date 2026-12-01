@@ -50,7 +50,7 @@ jobs:
             if (!html.includes(asset)) throw new Error('Missing app reference: ' + asset);
           }
           NODE
-          (cd dist && zip -9 -q ../misbahat-alnoor-pwa.zip .)
+          (cd dist && zip -9 -q ../misbahat-alnoor-pwa.zip index.html styles.css app.js sw.js manifest.webmanifest icon.svg)
           stat -c 'PWA ZIP size: %s bytes' misbahat-alnoor-pwa.zip
       - name: Upload lightweight PWA
         uses: actions/upload-artifact@v4
