@@ -237,10 +237,10 @@ const featureActions=[
 ['سلسلة الاستمرار','عرض أيام الذكر المتتالية',()=>{const s=streaks();alert('السلسلة الحالية: '+s.current+' يوم\nأفضل سلسلة: '+s.best+' يوم');}],
 ['نسخ ملخص اليوم','نسخ إنجازك اليومي',async()=>copyText('مسبحة النور — '+todayKey()+'\nإجمالي اليوم: '+dayData().total+'\nالذكر الحالي: '+state.dhikr+' ('+state.count+')')],
 ['مشاركة الذكر','مشاركة اسم الذكر الحالي',async()=>shareText(state.dhikr)],
-['تكبير الواجهة','تفعيل وضع الخط الكبير',()=>{document.body.classList.add('big-count');document.body.classList.remove('small-count');}],
-['إعادة حجم الواجهة','العودة لحجم الرقم الطبيعي',()=>{document.body.classList.remove('big-count','small-count');}],
+
+
 ['إرشادات الاستخدام','عرض اختصارات لوحة المفاتيح',()=>alert('اختصارات لوحة المفاتيح:\nمسافة: تسبيح\nالسهم الأيسر أو Backspace: تراجع\n+: زيادة 10\nيمكن استخدام أزرار الشاشة أيضاً.')],
-['حول مسبحة النور','معلومات التطبيق والخصوصية',()=>{$('aboutBtn').click();}]
+
 ];
 function setFeatureGoal(n){state.dhikrGoals[state.dhikr]=n;state.goal=n;save();render();toast('تم ضبط الهدف إلى '+n);}
 async function copyText(value){try{await navigator.clipboard.writeText(String(value));toast('تم النسخ');}catch(e){toast('تعذر النسخ؛ قدّم إذن الحافظة للمتصفح');}}
