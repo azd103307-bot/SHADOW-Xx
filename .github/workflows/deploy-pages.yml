@@ -44,3 +44,5 @@ jobs:
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
+
+# Deployment workflow maintained for Misbahati Gold.
