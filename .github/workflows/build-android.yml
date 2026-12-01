@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build مسبحتي الذهبية APK
 on:
   workflow_dispatch:
   push:
@@ -10,38 +10,41 @@ on:
       - 'sw.js'
       - 'manifest.webmanifest'
       - 'icon.svg'
-      - 'photos/**'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/build-android.yml'
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - name: Install Capacitor
-        run: npm install --no-audit --no-fund @capacitor/core @capacitor/android @capacitor/cli
-      - name: Prepare local web assets
+        run: npm install --no-audit --no-fund
+      - name: Prepare offline web bundle
         run: |
-          mkdir -p www/photos
+          mkdir -p www
           cp index.html styles.css app.js manifest.webmanifest icon.svg sw.js www/
-          cp -R photos/. www/photos/
       - name: Create Android project
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ham-android-debug
+          name: misbahati-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

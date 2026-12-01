@@ -1,4 +1,4 @@
-name: Deploy هام to GitHub Pages
+name: Deploy مسبحتي الذهبية to GitHub Pages
 on:
   workflow_dispatch:
   push:
@@ -10,7 +10,6 @@ on:
       - 'sw.js'
       - 'manifest.webmanifest'
       - 'icon.svg'
-      - 'photos/**'
       - '.github/workflows/deploy-pages.yml'
 permissions:
   contents: read
@@ -26,10 +25,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
         with:
           path: .
-      - id: deployment
+      - name: Deploy site
+        id: deployment
         uses: actions/deploy-pages@v4

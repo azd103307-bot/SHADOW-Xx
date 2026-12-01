@@ -1,7 +1,16 @@
 {
-  "name": "tasbih-app",
-  "version": "1.0.0",
+  "name": "misbahati-gold",
+  "version": "3.0.0",
   "private": true,
-  "description": "Arabic offline electronic tasbih",
-  "scripts": {"android": "cap sync android"}
+  "description": "Offline Arabic tasbeeh application",
+  "scripts": {
+    "build": "node -e \"console.log('Static PWA: no build step required')\""
+  },
+  "dependencies": {
+    "@capacitor/core": "7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3",
+    "@capacitor/android": "7.4.3"
+  }
 }

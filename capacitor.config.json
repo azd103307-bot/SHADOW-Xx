@@ -1,6 +1,6 @@
 {
-  "appId": "com.tasbih.app",
-  "appName": "سبحة",
+  "appId": "com.azd103307.misbahati",
+  "appName": "مسبحتي الذهبية",
   "webDir": "www",
-  "server": {"androidScheme": "https"}
+  "bundledWebRuntime": false
 }
