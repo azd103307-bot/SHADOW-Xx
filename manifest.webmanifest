@@ -1,0 +1,14 @@
+{
+  "name": "مسبحة النور",
+  "short_name": "المسبحة",
+  "description": "مسبحة إلكترونية عربية بالأذكار والأهداف والإحصائيات، تعمل دون اتصال بعد أول تحميل.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#03130e",
+  "theme_color": "#061b13",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
