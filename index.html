@@ -163,7 +163,7 @@ $('counterCard').addEventListener('click',e=>{if(!state.tapAnywhere||e.target.cl
 $('favoriteOnlyBtn').addEventListener('click',()=>{onlyFavorites=!onlyFavorites;updateExtras();renderDhikrList();});$('dhikrSearch').addEventListener('input',renderDhikrList);$('addDhikrBtn').addEventListener('click',addDhikr);
 $('dhikrList').addEventListener('click',e=>{const pick=e.target.closest('[data-pick]'),fav=e.target.closest('[data-fav]'),edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(pick)changeDhikr(decodeURIComponent(pick.dataset.pick));if(fav){const v=decodeURIComponent(fav.dataset.fav);state.favorites=state.favorites.includes(v)?state.favorites.filter(x=>x!==v):state.favorites.concat([v]);save();renderDhikrList();}if(edit)renameDhikr(decodeURIComponent(edit.dataset.edit));if(del){const old=decodeURIComponent(del.dataset.delete);if(!confirm('حذف الذكر المخصص؟ ستبقى الإحصائيات محفوظة.'))return;state.customDhikrs=state.customDhikrs.filter(x=>x!==old);state.favorites=state.favorites.filter(x=>x!==old);if(state.dhikr===old)state.dhikr=baseDhikrs[0];save();render();}});
 $('saveDhikrGoal').addEventListener('click',()=>{const n=Math.floor(Number($('perDhikrGoal').value));if(!Number.isFinite(n)||n<1||n>10000000){toast('أدخل هدفاً صحيحاً');return;}state.dhikrGoals[state.dhikr]=n;save();render();toast('تم حفظ هدف هذا الذكر');});
-$('goal33').addEventListener('click',()=>setGoal(33));$('goal100').addEventListener('click',()=>setGoal(100));$('goal500').addEventListener('click',()=>setGoal(500));$('saveGoal').addEventListener('click',()=>setGoal(Number($('goalInput').value)));function setGoal(n){n=Math.floor(Number(n));if(!Number.isFinite(n)||n<1||n>10000000){toast('أدخل هدفاً صحيحاً');return;}state.goal=n;save();render();toast('تم حفظ الهدف '+fmt(n));}
+$('goal33').addEventListener('click',()=>setFeatureGoal(33));$('goal100').addEventListener('click',()=>setFeatureGoal(100));$('goal500').addEventListener('click',()=>setFeatureGoal(500));$('saveGoal').addEventListener('click',()=>setGoal(Number($('goalInput').value)));function setGoal(n){n=Math.floor(Number(n));if(!Number.isFinite(n)||n<1||n>10000000){toast('أدخل هدفاً صحيحاً');return;}state.goal=n;save();render();toast('تم حفظ الهدف '+fmt(n));}
 $('exportBtn').addEventListener('click',()=>download('نسخة-مسبحة-النور.json',JSON.stringify({app:'Misbahat Alnoor',version:1,state:state},null,2),'application/json'));
 $('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text()),incoming=x.state||x;if(!incoming||typeof incoming!=='object'||!Number.isFinite(Number(incoming.total))||!Number.isFinite(Number(incoming.count))||Number(incoming.total)<0||Number(incoming.count)<0)throw Error('bad');state={...defaults,...incoming};if(!Array.isArray(state.customDhikrs))state.customDhikrs=[];if(!Array.isArray(state.favorites))state.favorites=[];if(!Array.isArray(state.sessions))state.sessions=[];if(!state.dailyStats||typeof state.dailyStats!=='object')state.dailyStats={};if(!allDhikrs().includes(state.dhikr))state.dhikr=baseDhikrs[0];rounds=Number(state.rounds||0);soundOn=!!state.soundOn;vibrateOn=state.vibrateOn!==false;clock24=!!state.clock24;save();render();toast('تمت استعادة النسخة بنجاح');}catch(err){toast('ملف النسخة غير صالح');}e.target.value='';});
 $('resetTotalBtn').addEventListener('click',()=>{if(!confirm('تصفير إجمالي التسبيحات لكل الوقت؟ لا يمكن التراجع عن ذلك.'))return;state.total=0;state.dhikrTotals={};save();render();toast('تم تصفير الإجمالي');});
@@ -194,10 +194,10 @@ const featureActions=[
 ['زيادة +99','إضافة تسع وتسعين',()=>tick(99)],
 ['زيادة +1000','إضافة ألف تسبيحة',()=>tick(1000)],
 ['هدف 33','ضبط الهدف إلى 33',()=>setGoal(33)],
-['هدف 99','ضبط الهدف إلى 99',()=>setGoal(99)],
+['هدف 99','ضبط الهدف إلى 99',()=>setFeatureGoal(99)],
 ['هدف 100','ضبط الهدف إلى 100',()=>setGoal(100)],
 ['هدف 500','ضبط الهدف إلى 500',()=>setGoal(500)],
-['هدف 1000','ضبط الهدف إلى 1000',()=>setGoal(1000)],
+['هدف 1000','ضبط الهدف إلى 1000',()=>setFeatureGoal(1000)],
 ['هدف مخصص','إدخال رقم الهدف',()=>{$('settingsBtn').click();}],
 ['ذكر عشوائي','اختيار ذكر من القائمة',()=>{const a=allDhikrs();changeDhikr(a[Math.floor(Math.random()*a.length)]);}],
 ['إضافة ذكر','إنشاء ذكر خاص بك',()=>addDhikr()],
@@ -220,9 +220,9 @@ const featureActions=[
 ['العد باللمس','السماح بالضغط على البطاقة للعد',()=>{$('tapAnywhereBtn').click();}],
 ['تصفير الذكر','تصفير عداد الذكر الحالي',()=>{$('clear').click();}],
 ['ملخص الجلسة','عرض عدد ما أنجزته في الجلسة',()=>alert('ملخص الجلسة\nالذكر: '+state.dhikr+'\nعدد الجلسة: '+fmt(sessionCount)+'\nالعداد الحالي: '+fmt(state.count))],
-['إحصاء اليوم','عرض إجمالي اليوم',()=>alert('إجمالي اليوم: '+fmt(dayData().total)+' تسبيحة'))],
-['إحصاء الأسبوع','عرض مجموع آخر سبعة أيام',()=>alert('إجمالي آخر 7 أيام: '+fmt(weekData().reduce((a,x)=>a+x.total,0))))],
-['إحصاء الشهر','عرض مجموع الشهر الحالي',()=>alert('إجمالي الشهر: '+fmt(Object.entries(state.dailyStats).filter(([k])=>k.startsWith(todayKey().slice(0,7))).reduce((a,x)=>a+Number(x[1].total||0),0))))],
+['إحصاء اليوم','عرض إجمالي اليوم',()=>alert('إجمالي اليوم: '+fmt(dayData().total)+' تسبيحة')],
+['إحصاء الأسبوع','عرض مجموع آخر سبعة أيام',()=>alert('إجمالي آخر 7 أيام: '+fmt(weekData().reduce((a,x)=>a+x.total,0)))],
+['إحصاء الشهر','عرض مجموع الشهر الحالي',()=>alert('إجمالي الشهر: '+fmt(Object.entries(state.dailyStats).filter(([k])=>k.startsWith(todayKey().slice(0,7))).reduce((a,x)=>a+Number(x[1].total||0),0)))],
 ['سلسلة الاستمرار','عرض أيام الذكر المتتالية',()=>{const s=streaks();alert('السلسلة الحالية: '+s.current+' يوم\nأفضل سلسلة: '+s.best+' يوم');}],
 ['نسخ ملخص اليوم','نسخ إنجازك اليومي',async()=>copyText('مسبحة النور — '+todayKey()+'\nإجمالي اليوم: '+dayData().total+'\nالذكر الحالي: '+state.dhikr+' ('+state.count+')')],
 ['مشاركة الذكر','مشاركة اسم الذكر الحالي',async()=>shareText(state.dhikr)],
@@ -231,7 +231,7 @@ const featureActions=[
 ['إرشادات الاستخدام','عرض اختصارات لوحة المفاتيح',()=>alert('اختصارات لوحة المفاتيح:\nمسافة: تسبيح\nالسهم الأيسر أو Backspace: تراجع\n+: زيادة 10\nيمكن استخدام أزرار الشاشة أيضاً.')],
 ['حول مسبحة النور','معلومات التطبيق والخصوصية',()=>{$('aboutBtn').click();}]
 ];
-function setGoal(n){state.dhikrGoals[state.dhikr]=n;state.goal=n;save();render();toast('تم ضبط الهدف إلى '+n);}
+function setFeatureGoal(n){state.dhikrGoals[state.dhikr]=n;state.goal=n;save();render();toast('تم ضبط الهدف إلى '+n);}
 async function copyText(value){try{await navigator.clipboard.writeText(String(value));toast('تم النسخ');}catch(e){toast('تعذر النسخ؛ قدّم إذن الحافظة للمتصفح');}}
 async function shareText(value){try{if(navigator.share)await navigator.share({title:'مسبحة النور',text:value});else await copyText(value);}catch(e){if(e.name!=='AbortError')toast('تعذرت المشاركة');}}
 $('featureGrid').innerHTML=featureActions.map((x,i)=>'<button type="button" class="feature-tile" data-feature="'+i+'"><b>'+String(i+1).padStart(2,'0')+'. '+escapeHtml(x[0])+'</b><small>'+escapeHtml(x[1])+'</small></button>').join('');
