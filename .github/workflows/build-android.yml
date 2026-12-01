@@ -1,8 +1,8 @@
-name: Build مسبحتي الذهبية APK
+name: Build مسبحة النور Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [tasbeeh-modern]
     paths:
       - 'index.html'
       - 'styles.css'
@@ -30,7 +30,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install Capacitor
+      - name: Install packages
         run: npm install --no-audit --no-fund
       - name: Prepare offline web bundle
         run: |
@@ -45,6 +45,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: misbahati-android-debug
+          name: misbahat-alnoor-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

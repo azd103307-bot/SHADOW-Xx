@@ -1,69 +1,22 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#04170f">
-<meta name="description" content="مسبحتي الذهبية: مسبحة إلكترونية عربية تعمل دون إنترنت مع الساعة والأهداف والإحصائيات والنسخ الاحتياطي.">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css">
-<title>مسبحتي الذهبية</title>
-</head>
-<body>
-<main class="app">
-<header class="header">
-<div class="brand"><span class="brand-mark">۞</span><div><h1>مسبحتي الذهبية</h1><small>اذكر الله واطمئن قلبك</small></div></div>
-<button id="themeBtn" class="icon-btn" aria-label="تغيير المظهر">☼</button>
-</header>
-<section class="clock-card">
-<div><span id="dayName">اليوم</span><strong id="dateText">—</strong></div>
-<time id="clock">--:--</time>
-</section>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10251f"><meta name="description" content="مسبحة النور — عداد أذكار عربي بتصميم هادئ، أهداف يومية، إحصائيات، وحفظ محلي دون إنترنت."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css"><title>مسبحة النور</title></head>
+<body><div class="app-shell">
+<header class="topbar"><a class="brand" href="./" aria-label="مسبحة النور - الرئيسية"><span class="brand-symbol">۞</span><span><strong>مسبحة النور</strong><small>واذكر ربك كثيراً</small></span></a><button class="icon-button" id="themeBtn" aria-label="تبديل المظهر" title="تبديل المظهر">◐</button></header>
+<section class="welcome-row"><div><p class="eyebrow">مساحتك للذكر والطمأنينة</p><h1>اجعل لسانك عامراً بذكر الله</h1><p class="subtle" id="dateText">—</p></div><div class="clock-box"><span class="clock-dot"></span><time id="clock">--:--:--</time></div></section>
+<main>
 <section class="counter-card">
-<div class="ornament">✦　✧　✦</div>
-<label for="dhikrSelect">الذكر الحالي</label>
-<select id="dhikrSelect">
-<option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الله</option><option>أستغفر الله</option><option>اللهم صلِّ على محمد</option><option>لا حول ولا قوة إلا بالله</option><option>سبحان الله وبحمده</option>
-</select>
-<div class="count-label">عدد التسبيحات</div>
-<div id="count" class="count" aria-live="polite">٠</div>
-<div class="target-line"><span id="targetText">الهدف: ٣٣</span><span id="remainingText">المتبقي: ٣٣</span></div>
-<div class="progress"><span id="progressBar"></span></div>
-<button id="tapBtn" class="tap-btn"><span class="bead">۞</span><b>تسبيح</b><small>اضغط للعدّ</small></button>
-<div class="quick-row">
-<button id="plusOne" class="quick">+١</button><button id="plusTen" class="quick">+١٠</button><button id="undoBtn" class="quick">↶ تراجع</button><button id="resetBtn" class="quick danger">تصفير</button>
-</div>
-<div class="step-row"><span>مقدار الزيادة</span><div><button data-step="1">١</button><button data-step="2">٢</button><button data-step="5">٥</button><button data-step="10">١٠</button></div></div>
+<div class="counter-top"><div><span class="section-kicker">الذكر الحالي</span><select id="dhikrSelect" aria-label="اختر الذكر"></select></div><button class="favorite-button" id="favoriteBtn" aria-label="إضافة الذكر للمفضلة">☆ <span>المفضلة</span></button></div>
+<div class="dhikr-display"><p id="dhikrText">سبحان الله وبحمده</p><span class="dhikr-caption">رددها بقلب حاضر</span></div>
+<div class="count-area"><span class="count-label">عدد التسبيحات في الجلسة</span><output id="count" class="count-number" aria-live="polite">٠</output><div class="progress-meta"><span id="targetLabel">الهدف ٣٣</span><span id="remainingLabel">المتبقي ٣٣</span></div><div class="progress-track"><span id="progressBar"></span></div></div>
+<button class="tap-button" id="tapBtn"><span class="tap-icon">۞</span><span><strong>تسبيح</strong><small>اضغط للزيادة بمقدار واحد</small></span></button>
+<div class="counter-actions"><button class="action-button" id="plusTen">+١٠</button><button class="action-button" id="undoBtn">↶ تراجع</button><button class="action-button danger-text" id="resetBtn">إعادة الجلسة</button></div>
+<div class="step-row"><span>الزيادة السريعة</span><div class="step-options"><button data-step="1" class="step-chip active">١</button><button data-step="5" class="step-chip">٥</button><button data-step="10" class="step-chip">١٠</button><button data-step="33" class="step-chip">٣٣</button><button data-step="100" class="step-chip">١٠٠</button></div></div>
 </section>
-<section class="stats-grid">
-<article><span>تسبيحات اليوم</span><strong id="todayCount">٠</strong></article>
-<article><span>الإجمالي الكلي</span><strong id="totalCount">٠</strong></article>
-<article><span>هدف اليوم</span><strong id="goalCount">٣٣</strong></article>
-</section>
-<section class="tools-card">
-<h2>أدوات المسبحة</h2>
-<div class="tool-grid">
-<button id="targetBtn">🎯 <span>تغيير الهدف</span></button>
-<button id="backupBtn">⬇️ <span>نسخة احتياطية</span></button>
-<button id="restoreBtn">⬆️ <span>استعادة البيانات</span></button>
-<button id="installBtn" hidden>📲 <span>تثبيت التطبيق</span></button>
-<button id="soundBtn">🔔 <span>الصوت: متوقف</span></button>
-<button id="vibrateBtn">📳 <span>الاهتزاز: يعمل</span></button>
-</div>
-<input id="restoreFile" type="file" accept="application/json" hidden>
-</section>
-<section class="weekly-card">
-<div class="section-head"><h2>نشاط آخر ٧ أيام</h2><span>إحصائياتك</span></div>
-<div id="weeklyStats" class="weekly-stats"></div>
-</section>
-<footer>مسبحتي الذهبية · تعمل دون إنترنت بعد أول تحميل</footer>
-</main>
-<dialog id="targetDialog">
-<form method="dialog"><h2>تحديد الهدف</h2><div class="target-options"><button type="button" data-target="33">٣٣</button><button type="button" data-target="99">٩٩</button><button type="button" data-target="100">١٠٠</button><button type="button" data-target="500">٥٠٠</button><button type="button" data-target="1000">١٠٠٠</button></div><input id="customTarget" type="number" min="1" max="1000000" placeholder="هدف مخصص"><div class="dialog-actions"><button value="cancel" class="secondary">إلغاء</button><button id="saveTarget" value="save" class="primary">حفظ الهدف</button></div></form>
-</dialog>
-<div id="toast" role="status" aria-live="polite"></div>
-<script src="./app.js" defer></script>
-</body></html>
+<section class="stats-grid" aria-label="الإحصائيات"><article class="stat-card"><span class="stat-icon">☼</span><span class="stat-name">ذكر اليوم</span><strong id="todayCount">٠</strong><small>تسبيحة</small></article><article class="stat-card"><span class="stat-icon">✧</span><span class="stat-name">الإجمالي</span><strong id="totalCount">٠</strong><small>منذ بداية الاستخدام</small></article><article class="stat-card"><span class="stat-icon">◎</span><span class="stat-name">هدف اليوم</span><strong id="dailyGoalLabel">١٠٠</strong><small id="dailyProgressLabel">٠٪ من الهدف</small></article></section>
+<section class="content-card"><div class="section-heading"><div><span class="section-kicker">خطتك اليومية</span><h2>هدفك اليومي</h2></div><span class="soft-badge">استمر ولو بالقليل</span></div><div class="daily-progress-line"><span id="dailyProgressBar"></span></div><div class="goal-controls"><label for="dailyGoal">عدد الأذكار المستهدف</label><div><input id="dailyGoal" type="number" min="1" max="100000" step="1" inputmode="numeric" value="100"><button id="saveDailyGoal" class="small-primary">حفظ</button></div></div></section>
+<section class="content-card"><div class="section-heading"><div><span class="section-kicker">مكتبة الأذكار</span><h2>اختر ما تود ترديده</h2></div></div><div class="library-tools"><input id="dhikrSearch" type="search" placeholder="ابحث في الأذكار..." aria-label="البحث في الأذكار"><input id="customDhikr" type="text" maxlength="120" placeholder="أضف ذكراً خاصاً بك"><button id="addCustomDhikr" class="small-primary">إضافة</button></div><div id="favoriteList" class="favorite-list"><span class="empty-note">الأذكار المفضلة ستظهر هنا</span></div></section>
+<section class="content-card"><div class="section-heading"><div><span class="section-kicker">متابعة التقدم</span><h2>آخر سبعة أيام</h2></div><span class="soft-badge">سجل محلي</span></div><div id="weeklyChart" class="weekly-chart"></div></section>
+<section class="content-card"><div class="section-heading"><div><span class="section-kicker">أحدث نشاط</span><h2>سجل الجلسات</h2></div><button id="copyDhikr" class="text-button">نسخ الذكر</button></div><div id="historyList" class="history-list"><p class="empty-note">ستظهر عمليات التسبيح هنا بعد بدء الاستخدام.</p></div></section>
+<section class="content-card tools-card"><div class="section-heading"><div><span class="section-kicker">إعدادات وبيانات</span><h2>أدوات التطبيق</h2></div></div><div class="tools-grid"><button id="soundBtn" class="tool-button"><span>♫</span> الصوت: متوقف</button><button id="vibrateBtn" class="tool-button"><span>⌁</span> الاهتزاز: يعمل</button><button id="backupBtn" class="tool-button"><span>↓</span> تصدير نسخة</button><button id="restoreBtn" class="tool-button"><span>↑</span> استعادة نسخة</button><button id="installBtn" class="tool-button" hidden><span>＋</span> تثبيت التطبيق</button><button id="clearDataBtn" class="tool-button danger-outline"><span>×</span> حذف بياناتي المحلية</button></div><input id="restoreFile" type="file" accept="application/json" hidden><p class="privacy-note">بياناتك محفوظة على جهازك فقط. لا يرسل التطبيق أعدادك إلى أي خادم.</p></section>
+</main><footer><span>مسبحة النور</span><span>نسخة مستقلة · تعمل دون اتصال بعد التثبيت أو أول تحميل</span></footer></div><div id="toast" class="toast" role="status" aria-live="polite"></div><script src="./app.js" defer></script></body></html>
