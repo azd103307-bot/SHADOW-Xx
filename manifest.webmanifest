@@ -1,7 +1,7 @@
 {
-  "name": "مسبحة النور",
-  "short_name": "المسبحة",
-  "description": "مسبحة إلكترونية عربية بالأذكار والأهداف والإحصائيات، تعمل دون اتصال بعد أول تحميل.",
+  "name": "سبح مليون",
+  "short_name": "سبح مليون",
+  "description": "تطبيق مسبحة وأذكار يعمل دون اتصال، مع مجموعات وأوراد وإحصائيات.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -10,5 +10,12 @@
   "orientation": "portrait",
   "background_color": "#03130e",
   "theme_color": "#061b13",
-  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

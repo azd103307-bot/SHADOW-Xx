@@ -1,0 +1,8 @@
+{
+  "appId": "com.sobehmillion.tasbeeh",
+  "appName": "سبح مليون",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

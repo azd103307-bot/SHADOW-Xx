@@ -2,10 +2,10 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#061b13"><meta name="description" content="مسبحة النور: مسبحة إلكترونية عربية بالأذكار والأهداف والإحصائيات، تعمل دون اتصال.">
+<meta name="theme-color" content="#061b13"><meta name="description" content="سبح مليون: مسبحة إلكترونية عربية بالأذكار والأهداف والإحصائيات، تعمل دون اتصال.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
-<title>مسبحة النور | المسبحة الإلكترونية</title>
+<title>سبح مليون | المسبحة الإلكترونية</title>
 <style>
 :root{color-scheme:dark;--bg:#03130e;--panel:#09251a;--green:#18df78;--gold:#f4cf58;--gold2:#a77b21;--text:#fff8df;--muted:#b9c9b9;--line:rgba(244,207,88,.35);--shadow:0 12px 35px rgba(0,0,0,.38)}
 *{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at 50% 0%,#155b35 0%,#09291c 34%,#03130e 78%)}
@@ -54,6 +54,7 @@ details{margin-top:10px;border:1px solid #28583a;border-radius:13px;background:#
 .minimal-mode .stats{display:grid;opacity:.8;margin-top:15px}.minimal-mode .stat{background:transparent;border-color:#0d3d2d;box-shadow:none}.minimal-mode .stat-label{color:#4bd4a8}.minimal-mode .stat-value{color:#eafff6}.minimal-mode .panel,.minimal-mode details{background:#03130e;border-color:#104d39}
 .light.minimal-mode{background:#eff9f4;color:#153629}.light.minimal-mode .brand,.light.minimal-mode .round{background:#e9fff4;color:#00885d}.light.minimal-mode select{background:#eafff4;color:#006b49}.light.minimal-mode .main-btn:after{color:#00a978}
 .feature-panel{margin-top:14px}.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.feature-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:68px;padding:10px;border:1px solid var(--line);border-radius:13px;background:rgba(5,35,24,.75);text-align:right}.feature-tile b{font-size:13px;color:var(--gold)}.feature-tile small{font-size:11px;color:var(--muted);line-height:1.4}.feature-tile:active{transform:scale(.98)}.high-contrast{--text:#fff;--muted:#fff;--line:rgba(255,255,255,.8)}.privacy-count .count{filter:blur(12px);user-select:none}.big-count .count{font-size:clamp(76px,23vw,116px)!important}.small-count .count{font-size:clamp(42px,13vw,66px)!important}#featurePanel2{border-color:rgba(91,193,255,.42)}#featurePanel2 h2{color:#8bd6ff}.profile-card{border:1px solid var(--line);padding:8px;border-radius:10px;margin-top:7px}.feature-tile:focus-visible{outline:2px solid var(--gold)}.font-serif{font-family:Georgia,"Times New Roman",serif!important}.font-mono{font-family:ui-monospace,monospace!important}.reduce-motion *, .reduce-motion *:before,.reduce-motion *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.palette-blue{--gold:#8fd4ff;--green:#24b8e8;--gold2:#276a9a}.palette-purple{--gold:#dfb6ff;--green:#bf83f5;--gold2:#7040a0}.palette-rose{--gold:#ffd0a8;--green:#ff8a8a;--gold2:#a44b42}.palette-ocean{--gold:#9fffe1;--green:#16d7c6;--gold2:#167c78}.palette-emerald{--gold:#f4cf58;--green:#18df78;--gold2:#a77b21}.feature-status{margin-top:8px;padding:8px;border-radius:10px;background:rgba(0,0,0,.15);font-size:11px;color:var(--muted)}
+.large-controls .action,.large-controls .extra-btn{min-height:54px;font-size:14px}.hide-decor .mosque,.hide-decor .footer{display:none}
 @media(max-width:365px){.feature-grid{gap:6px}.feature-tile{padding:8px}}
 @media(max-width:365px){.app{padding-inline:10px}.controls{gap:6px}.action{min-height:53px;font-size:18px}.main-btn{width:min(100%,190px)}.stats{gap:6px}.stat-value{font-size:21px}}
 @media(min-width:760px){.app{width:min(100%,620px)}.panels-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.panels-grid details{margin-top:0}.panels-grid details:last-child{grid-column:1/-1}}
@@ -63,7 +64,7 @@ details{margin-top:10px;border:1px solid #28583a;border-radius:13px;background:#
 <div class="app">
 <header class="topline">
 <button class="round" id="settingsBtn" aria-label="إعدادات الهدف" title="إعدادات الهدف">⚙</button>
-<div class="brand">✦ مِسْبَحَة النُّور ✦</div>
+<div class="brand">✦ سُبْح مِلْيُون ✦</div>
 <button class="round" id="modeBtn" aria-label="تبديل شكل الواجهة" title="الواجهة المزخرفة أو البسيطة">▦</button>
 <button class="round" id="themeBtn" aria-label="تغيير الألوان" title="الوضع الفاتح أو الداكن">◐</button>
 </header>
@@ -82,10 +83,12 @@ details{margin-top:10px;border:1px solid #28583a;border-radius:13px;background:#
 <div class="stat"><div class="stat-label">🏆 الهدف اليومي</div><div class="stat-value" id="goalText">١٠٠</div><div class="progress"><i id="progressBar"></i></div><div class="stat-label" id="progressText">٠ / ١٠٠</div></div>
 <div class="stat"><div class="stat-label">⭐ إجمالي التسبيحات</div><div class="stat-value" id="total">٠</div><div class="stat-label" style="margin-top:7px">حفظ تلقائي على جهازك</div></div></section>
 <div class="footer">∞ عدد غير محدود <span> • يعمل دون إنترنت بعد أول تحميل • يحفظ تقدمك تلقائياً</span></div>
+<section class="panel feature-panel" id="featurePanel3"><h2>🌟 50 ميزة جديدة — الدفعة الثالثة</h2><p class="hint">مجموعات أذكار وأوراد متعددة الخطوات وأدوات للجلسات والتنظيم.</p><div class="feature-grid" id="featureGrid3"></div></section>
 <section class="panel feature-panel" id="featurePanel2">
 <h2>🚀 50 ميزة جديدة — الدفعة الثانية</h2>
 <p class="hint">إدارة ملفات عدّ متعددة، تحكم متقدم، أدوات صوت وحركة، تقارير، تخصيص وميزات وصول.</p>
 <div class="feature-grid" id="featureGrid2"></div>
+<input id="routineImportFile3" type="file" accept="application/json,.json" hidden>
 </section>
 <section class="panel feature-panel" id="featurePanel">
 <h2>✨ 50 ميزة وأداة إضافية</h2>
@@ -130,20 +133,20 @@ const todayKey=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth
 const defaults={count:0,total:0,goal:100,dhikr:baseDhikrs[0],day:todayKey(),dailyStats:{},dhikrTotals:{},dhikrGoals:{},customDhikrs:[],favorites:[],sessions:[],history:[],light:false,minimal:false,step:1,soundOn:false,vibrateOn:true,clock24:false,largeCount:false,focus:false,tapAnywhere:false,reminderMinutes:60,rounds:0};
 let state={...defaults};try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')state={...defaults,...saved};}catch(e){}
 if(!state.dailyStats||typeof state.dailyStats!=='object')state.dailyStats={};if(!state.dhikrTotals||typeof state.dhikrTotals!=='object')state.dhikrTotals={};if(!state.dhikrGoals||typeof state.dhikrGoals!=='object')state.dhikrGoals={};
-if(!Array.isArray(state.customDhikrs))state.customDhikrs=[];if(!Array.isArray(state.favorites))state.favorites=[];if(!Array.isArray(state.sessions))state.sessions=[];if(!Array.isArray(state.history))state.history=[];
+if(!Array.isArray(state.customDhikrs))state.customDhikrs=[];if(!Array.isArray(state.favorites))state.favorites=[];if(!Array.isArray(state.sessions))state.sessions=[];if(!Array.isArray(state.history))state.history=[];if(!Array.isArray(state.collections))state.collections=[];if(!Array.isArray(state.bookmarks))state.bookmarks=[];if(!Array.isArray(state.routines))state.routines=[];if(!Array.isArray(state.sessionLaps))state.sessionLaps=[];if(!state.activeRoutine||typeof state.activeRoutine!=='object')state.activeRoutine=null;state.digitsMode=state.digitsMode==='latin'?'latin':'arabic';
 if(!Array.isArray(state.profiles))state.profiles=[];
 if(!state.dhikrNotes||typeof state.dhikrNotes!=='object')state.dhikrNotes={};
 state.reverseMode=!!state.reverseMode;state.showRemaining=!!state.showRemaining;
 state.speakCount=!!state.speakCount;state.sessionNote=String(state.sessionNote||'');
 
-const fmt=n=>Number(n||0).toLocaleString('ar-EG'),allDhikrs=()=>Array.from(new Set(baseDhikrs.concat(state.customDhikrs)));
+const fmt=n=>Number(n||0).toLocaleString(state.digitsMode==='latin'?'en-US':'ar-EG'),allDhikrs=()=>Array.from(new Set(baseDhikrs.concat(state.customDhikrs)));
 const dayData=(key=state.day)=>{if(!state.dailyStats[key]||typeof state.dailyStats[key]!=='object')state.dailyStats[key]={total:0,byDhikr:{}};if(!state.dailyStats[key].byDhikr||typeof state.dailyStats[key].byDhikr!=='object')state.dailyStats[key].byDhikr={};return state.dailyStats[key];};
 let sessionCount=0,rounds=Number(state.rounds||0),soundOn=!!state.soundOn,vibrateOn=state.vibrateOn!==false,clock24=!!state.clock24,onlyFavorites=false,timerSeconds=0,timerRunning=false,timerInterval=null,reminderInterval=null,wakeLock=null,toastTimer=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('تعذر الحفظ؛ صدّر نسخة احتياطية.');}}
 function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100);}
 function snapshot(){const d=dayData();state.history.push({count:state.count,total:state.total,dhikr:state.dhikr,day:state.day,dayTotal:d.total,dhikrDaily:Number(d.byDhikr[state.dhikr]||0),dhikrTotal:Number(state.dhikrTotals[state.dhikr]||0),sessionCount});if(state.history.length>500)state.history.shift();}
 function currentGoal(){return Number(state.dhikrGoals[state.dhikr]||state.goal||100);}
-function tick(amount){amount=Math.max(1,Math.min(10000,Math.floor(Number(amount)||1)));const cap=Number(state.maxCount)||0;if(cap>0&&state.count+amount>cap)amount=Math.max(0,cap-state.count);if(!amount){toast('وصلت إلى الحد الأقصى');return;}snapshot();const d=dayData(),previous=state.count;state.count+=amount;state.total+=amount;d.total+=amount;d.byDhikr[state.dhikr]=(d.byDhikr[state.dhikr]||0)+amount;state.dhikrTotals[state.dhikr]=(state.dhikrTotals[state.dhikr]||0)+amount;sessionCount+=amount;if(state.milestonePercent>0&&previous<currentGoal()*state.milestonePercent/100&&state.count>=currentGoal()*state.milestonePercent/100)toast('وصلت إلى '+state.milestonePercent+'٪ من الهدف');if(state.count>=currentGoal()&&previous<currentGoal()){rounds++;state.rounds=rounds;if(state.autoNext){const names=allDhikrs(),next=names[(names.indexOf(state.dhikr)+1)%names.length];state.dhikr=next;state.count=Number(d.byDhikr[next]||0);}toast('أحسنت! أكملت هدف الذكر 🌟');}else if([33,99,100,333,500,1000].includes(state.count))toast('وصلت إلى '+fmt(state.count)+' تسبيحة');save();render();feedback();if(state.speakCount)speakText2(String(state.count));}
+function tick(amount){if(state.activeRoutine&&state.activeRoutine.paused){toast('الورد متوقف مؤقتاً؛ استأنفه أولاً');return;}amount=Math.max(1,Math.min(10000,Math.floor(Number(amount)||1)));const cap=Number(state.maxCount)||0;if(cap>0&&state.count+amount>cap)amount=Math.max(0,cap-state.count);if(!amount){toast('وصلت إلى الحد الأقصى');return;}snapshot();const d=dayData(),previous=state.count;state.count+=amount;state.total+=amount;d.total+=amount;d.byDhikr[state.dhikr]=(d.byDhikr[state.dhikr]||0)+amount;state.dhikrTotals[state.dhikr]=(state.dhikrTotals[state.dhikr]||0)+amount;sessionCount+=amount;if(state.milestonePercent>0&&previous<currentGoal()*state.milestonePercent/100&&state.count>=currentGoal()*state.milestonePercent/100)toast('وصلت إلى '+state.milestonePercent+'٪ من الهدف');if(state.count>=currentGoal()&&previous<currentGoal()){rounds++;state.rounds=rounds;if(state.autoNext){const names=allDhikrs(),next=names[(names.indexOf(state.dhikr)+1)%names.length];state.dhikr=next;state.count=Number(d.byDhikr[next]||0);}toast('أحسنت! أكملت هدف الذكر 🌟');}else if([33,99,100,333,500,1000].includes(state.count))toast('وصلت إلى '+fmt(state.count)+' تسبيحة');save();render();feedback();if(state.speakCount)speakText2(String(state.count));}
 function decrement(amount){const d=dayData(),minimum=Math.max(0,Number(state.minCount)||0),n=Math.min(Math.max(1,Math.floor(Number(amount)||1)),Math.max(0,state.count-minimum));if(!n){toast(minimum?'وصلت إلى الحد الأدنى':'العداد وصل إلى الصفر');return;}snapshot();state.count-=n;state.total=Math.max(0,state.total-n);d.total=Math.max(0,d.total-n);d.byDhikr[state.dhikr]=Math.max(0,Number(d.byDhikr[state.dhikr]||0)-n);state.dhikrTotals[state.dhikr]=Math.max(0,Number(state.dhikrTotals[state.dhikr]||0)-n);sessionCount=Math.max(0,sessionCount-n);save();render();}
 function undo(){const s=state.history.pop();if(!s){toast('لا توجد عملية للتراجع');return;}state.count=s.count;state.total=s.total;state.dhikr=s.dhikr;state.day=s.day;const d=dayData(s.day);d.total=s.dayTotal;d.byDhikr[s.dhikr]=s.dhikrDaily;if(s.dhikrTotal===0)delete state.dhikrTotals[s.dhikr];else state.dhikrTotals[s.dhikr]=s.dhikrTotal;sessionCount=s.sessionCount||0;save();render();toast('تم التراجع');}
 function changeDhikr(name){if(!allDhikrs().includes(name))return;state.dhikr=name;state.count=Number(dayData().byDhikr[name]||0);state.history=[];save();render();toast('تم اختيار: '+name);}
@@ -218,7 +221,7 @@ const featureActions=[
 ['إضافة للمفضلة','حفظ الذكر الحالي',()=>{if(!state.favorites.includes(state.dhikr))state.favorites.push(state.dhikr);else state.favorites=state.favorites.filter(x=>x!==state.dhikr);save();render();toast('تم تحديث المفضلة');}],
 ['نسخ الذكر','نسخ النص الحالي',async()=>copyText(state.dhikr)],
 ['نسخ العدد','نسخ رقم العداد',async()=>copyText(String(state.count))],
-['مشاركة التقدم','إرسال ملخص عبر المشاركة',async()=>shareText('إنجازي في مسبحة النور: '+state.count+' من '+currentGoal()+' — '+state.dhikr)],
+['مشاركة التقدم','إرسال ملخص عبر المشاركة',async()=>shareText('إنجازي في سبح مليون: '+state.count+' من '+currentGoal()+' — '+state.dhikr)],
 ['نسخة احتياطية','تصدير كل البيانات',()=>$('exportBtn').click()],
 ['استعادة نسخة','استيراد ملف النسخة الاحتياطية',()=>$('importBtn').click()],
 ['تصدير CSV','تنزيل سجل الإحصاءات',()=>$('csvBtn').click()],
@@ -235,7 +238,7 @@ const featureActions=[
 ['إحصاء الأسبوع','عرض مجموع آخر سبعة أيام',()=>alert('إجمالي آخر 7 أيام: '+fmt(weekData().reduce((a,x)=>a+x.total,0)))],
 ['إحصاء الشهر','عرض مجموع الشهر الحالي',()=>alert('إجمالي الشهر: '+fmt(Object.entries(state.dailyStats).filter(([k])=>k.startsWith(todayKey().slice(0,7))).reduce((a,x)=>a+Number(x[1].total||0),0)))],
 ['سلسلة الاستمرار','عرض أيام الذكر المتتالية',()=>{const s=streaks();alert('السلسلة الحالية: '+s.current+' يوم\nأفضل سلسلة: '+s.best+' يوم');}],
-['نسخ ملخص اليوم','نسخ إنجازك اليومي',async()=>copyText('مسبحة النور — '+todayKey()+'\nإجمالي اليوم: '+dayData().total+'\nالذكر الحالي: '+state.dhikr+' ('+state.count+')')],
+['نسخ ملخص اليوم','نسخ إنجازك اليومي',async()=>copyText('سبح مليون — '+todayKey()+'\nإجمالي اليوم: '+dayData().total+'\nالذكر الحالي: '+state.dhikr+' ('+state.count+')')],
 ['مشاركة الذكر','مشاركة اسم الذكر الحالي',async()=>shareText(state.dhikr)],
 
 
@@ -244,7 +247,7 @@ const featureActions=[
 ];
 function setFeatureGoal(n){state.dhikrGoals[state.dhikr]=n;state.goal=n;save();render();toast('تم ضبط الهدف إلى '+n);}
 async function copyText(value){try{await navigator.clipboard.writeText(String(value));toast('تم النسخ');}catch(e){toast('تعذر النسخ؛ قدّم إذن الحافظة للمتصفح');}}
-async function shareText(value){try{if(navigator.share)await navigator.share({title:'مسبحة النور',text:value});else await copyText(value);}catch(e){if(e.name!=='AbortError')toast('تعذرت المشاركة');}}
+async function shareText(value){try{if(navigator.share)await navigator.share({title:'سبح مليون',text:value});else await copyText(value);}catch(e){if(e.name!=='AbortError')toast('تعذرت المشاركة');}}
 $('featureGrid').innerHTML=featureActions.map((x,i)=>'<button type="button" class="feature-tile" data-feature="'+i+'"><b>'+String(i+1).padStart(2,'0')+'. '+escapeHtml(x[0])+'</b><small>'+escapeHtml(x[1])+'</small></button>').join('');
 $('featureGrid').addEventListener('click',e=>{const b=e.target.closest('[data-feature]');if(!b)return;const a=featureActions[Number(b.dataset.feature)];if(a)try{a[2]();}catch(err){toast('تعذر تنفيذ الأداة');}});
 
@@ -273,8 +276,8 @@ const featureActions2=[
 ['حماية التخزين من الإزالة','اطلب تخزيناً دائماً من المتصفح',async()=>{try{if(!navigator.storage?.persist)throw Error();const ok=await navigator.storage.persist();toast(ok?'تم منح تخزين دائم':'لم يمنح المتصفح التخزين الدائم');}catch(e){toast('ميزة التخزين الدائم غير مدعومة');}}],
 ['حالة العمل دون إنترنت','اعرض الاتصال والتحكم المحلي',()=>alert('الاتصال: '+(navigator.onLine?'متصل':'غير متصل')+'\\nعامل الخدمة: '+('serviceWorker'in navigator?'مدعوم':'غير مدعوم')+'\\nالتحكم الحالي: '+(navigator.serviceWorker?.controller?'نشط':'لم يُفعّل بعد'))],
 ['تحديث نسخة العمل دون اتصال','افحص وجود تحديث للملفات المخزنة',async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(!reg)return toast('لم يتم تسجيل عامل الخدمة بعد');await reg.update();toast('تم فحص تحديث التطبيق');}catch(e){toast('تعذر فحص التحديث');}}],
-['تصدير ملخص الجلسة TXT','احفظ ملخصاً نصياً بسيطاً',()=>{const t='مسبحة النور\\nالذكر: '+state.dhikr+'\\nعداد الذكر: '+state.count+'\\nتسبيحات الجلسة: '+sessionCount+'\\nالهدف: '+currentGoal()+'\\nالتاريخ: '+new Date().toLocaleString('ar-EG');download('ملخص-جلسة-المسبحة.txt',t,'text/plain;charset=utf-8');}],
-['طباعة تقرير اليوم','جهّز تقريراً للطباعة',()=>{const d=dayData();const w=weekData();const win=window.open('','_blank');if(!win)return toast('اسمح بالنوافذ المنبثقة للطباعة');win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير مسبحة النور</title><body style="font-family:Tahoma,Arial;padding:25px"><h1>تقرير مسبحة النور</h1><p>التاريخ: '+escapeHtml(todayKey())+'</p><p>إجمالي اليوم: '+fmt(d.total)+'</p><p>الذكر الحالي: '+escapeHtml(state.dhikr)+'</p><p>العداد: '+fmt(state.count)+'</p><p>آخر 7 أيام: '+fmt(w.reduce((a,x)=>a+x.total,0))+'</p></body></html>');win.document.close();win.print();}],
+['تصدير ملخص الجلسة TXT','احفظ ملخصاً نصياً بسيطاً',()=>{const t='سبح مليون\\nالذكر: '+state.dhikr+'\\nعداد الذكر: '+state.count+'\\nتسبيحات الجلسة: '+sessionCount+'\\nالهدف: '+currentGoal()+'\\nالتاريخ: '+new Date().toLocaleString('ar-EG');download('ملخص-جلسة-المسبحة.txt',t,'text/plain;charset=utf-8');}],
+['طباعة تقرير اليوم','جهّز تقريراً للطباعة',()=>{const d=dayData();const w=weekData();const win=window.open('','_blank');if(!win)return toast('اسمح بالنوافذ المنبثقة للطباعة');win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير سبح مليون</title><body style="font-family:Tahoma,Arial;padding:25px"><h1>تقرير سبح مليون</h1><p>التاريخ: '+escapeHtml(todayKey())+'</p><p>إجمالي اليوم: '+fmt(d.total)+'</p><p>الذكر الحالي: '+escapeHtml(state.dhikr)+'</p><p>العداد: '+fmt(state.count)+'</p><p>آخر 7 أيام: '+fmt(w.reduce((a,x)=>a+x.total,0))+'</p></body></html>');win.document.close();win.print();}],
 ['تصدير الإحصائيات JSON','نزّل الإحصاءات اليومية فقط',()=>download('احصائيات-المسبحة.json',JSON.stringify({dailyStats:state.dailyStats,dhikrTotals:state.dhikrTotals,total:state.total},null,2),'application/json')],
 ['تصدير قائمة الأذكار TXT','احفظ قائمة الأذكار المخصصة والأساسية',()=>download('قائمة-الأذكار.txt',allDhikrs().join('\\n'),'text/plain;charset=utf-8')],
 ['استيراد قائمة الأذكار','ألصق أسماء الأذكار كل ذكر بسطر',()=>{const raw=prompt('ألصق الأذكار، كل ذكر في سطر:');if(!raw)return;const names=raw.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(0,200);let added=0;for(const n of names)if(!allDhikrs().includes(n)){state.customDhikrs.push(n.slice(0,120));added++;}save();render();toast('أُضيف '+added+' ذكر');}],
@@ -319,7 +322,77 @@ async function toggleShakeCount2(){if(shakeListener2){window.removeEventListener
 $('featureGrid2').innerHTML=featureActions2.map((x,i)=>'<button type="button" class="feature-tile" data-feature2="'+i+'"><b>'+String(i+1).padStart(2,'0')+'. '+escapeHtml(x[0])+'</b><small>'+escapeHtml(x[1])+'</small></button>').join('');
 $('featureGrid2').addEventListener('click',async e=>{const b=e.target.closest('[data-feature2]');if(!b)return;const a=featureActions2[Number(b.dataset.feature2)];if(a)try{await a[2]();}catch(err){toast('تعذر تنفيذ الأداة');}});
 if(localStorage.getItem('misbahaPalette2'))setPalette2(localStorage.getItem('misbahaPalette2'));
-$('aboutBtn').addEventListener('click',()=>alert('مسبحة النور\nعداد إلكتروني عربي يعمل دون اتصال بعد أول تحميل.\nبياناتك تحفظ محلياً على جهازك، ويمكن تصدير نسخة احتياطية في أي وقت.'));
+
+// الدفعة الثالثة: 50 ميزة إضافية لإدارة المجموعات والأوراد والجلسات.
+let breakTimer3=null,breakEndsAt3=0;
+function pick3(list,label){if(!list.length){toast('لا توجد عناصر محفوظة');return null;}const n=Number(prompt(label+'\n'+list.map((x,i)=>(i+1)+'. '+(x.name||x.dhikr||'عنصر')).join('\n')));return list[n-1]||null;}
+function pickCollection3(){return pick3(state.collections,'اختر المجموعة');}
+function pickBookmark3(){return pick3(state.bookmarks,'اختر إشارة الحفظ');}
+function pickRoutine3(){if(!state.routines.length){toast('لا توجد أوراد');return null;}const n=Number(prompt('اختر الورد:\n'+state.routines.map((x,i)=>(i+1)+'. '+x.name).join('\n')));return state.routines[n-1]?{item:state.routines[n-1],index:n-1}:null;}
+function routineStep3(n){const run=state.activeRoutine,r=run&&state.routines[run.routineIndex];if(!r||!r.steps[n])return;run.step=n;run.paused=false;const s=r.steps[n];if(!allDhikrs().includes(s.dhikr)&&!state.customDhikrs.includes(s.dhikr))state.customDhikrs.push(s.dhikr);state.dhikr=s.dhikr;state.dhikrGoals[s.dhikr]=s.target;state.count=Number(dayData().byDhikr[s.dhikr]||0);save();render();toast('الخطوة '+(n+1)+' من '+r.steps.length);}
+function endBreak3(){if(breakTimer3)clearInterval(breakTimer3);breakTimer3=null;breakEndsAt3=0;}
+function startBreak3(sec){endBreak3();breakEndsAt3=Date.now()+sec*1000;toast('بدأت الاستراحة');breakTimer3=setInterval(()=>{if(Date.now()>=breakEndsAt3){endBreak3();toast('انتهت الاستراحة');if(navigator.vibrate)navigator.vibrate([100,70,100]);}},500);}
+const featureActions3=[
+['إنشاء مجموعة أذكار','أنشئ مجموعة جديدة',()=>{const n=prompt('اسم المجموعة:');if(!n||!n.trim())return;state.collections.push({name:n.trim().slice(0,60),items:[]});save();toast('تم إنشاء المجموعة');}],
+['إضافة الذكر إلى مجموعة','أضف الذكر الحالي لمجموعة',()=>{const c=pickCollection3();if(!c)return;if(!c.items.includes(state.dhikr))c.items.push(state.dhikr);save();toast('تمت الإضافة');}],
+['إزالة الذكر من مجموعة','أزل الذكر الحالي من المجموعة',()=>{const c=pickCollection3();if(!c)return;c.items=c.items.filter(x=>x!==state.dhikr);save();toast('تمت الإزالة');}],
+['فتح مجموعة','اختر ذكراً من مجموعة',()=>{const c=pickCollection3();if(!c||!c.items.length)return toast('المجموعة فارغة');const n=Number(prompt('رقم الذكر:\n'+c.items.map((x,i)=>(i+1)+'. '+x).join('\n')));if(c.items[n-1])changeDhikr(c.items[n-1]);}],
+['عرض المجموعات','اعرض الأسماء والأعداد',()=>alert(state.collections.map((x,i)=>(i+1)+'. '+x.name+' — '+x.items.length).join('\n')||'لا توجد مجموعات.')],
+['إعادة تسمية مجموعة','غيّر اسم المجموعة',()=>{const c=pickCollection3();if(!c)return;const n=prompt('الاسم الجديد:',c.name);if(n&&n.trim()){c.name=n.trim().slice(0,60);save();toast('تم تغيير الاسم');}}],
+['حذف مجموعة','احذف مجموعة محددة',()=>{const c=pickCollection3();if(!c)return;if(confirm('حذف '+c.name+'؟')){state.collections=state.collections.filter(x=>x!==c);save();toast('تم الحذف');}}],
+['تصدير مجموعة','احفظ المجموعة JSON',()=>{const c=pickCollection3();if(c)download('مجموعة-'+c.name+'.json',JSON.stringify(c,null,2),'application/json');}],
+['استيراد مجموعة نصية','أدخل الأذكار كل ذكر في سطر',()=>{const n=prompt('اسم المجموعة:');if(!n)return;const raw=prompt('الأذكار كل ذكر في سطر:');if(!raw)return;state.collections.push({name:n.trim(),items:Array.from(new Set(raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)))});save();toast('تم الاستيراد');}],
+['نسخ أسماء المجموعة','انسخ قائمة الأذكار',async()=>{const c=pickCollection3();if(c)await copy3(c.name+'\n'+c.items.join('\n'));}],
+['حفظ إشارة للعداد','احفظ الذكر والعدد والهدف',()=>{const n=prompt('اسم الإشارة:',state.dhikr+' '+state.count);if(!n)return;state.bookmarks.push({name:n.trim(),dhikr:state.dhikr,count:state.count,goal:currentGoal(),step:state.step||1});save();toast('تم حفظ الإشارة');}],
+['استعادة إشارة','استرجع عداداً محفوظاً',()=>{const b=pickBookmark3();if(!b)return;if(!allDhikrs().includes(b.dhikr)&&!state.customDhikrs.includes(b.dhikr))state.customDhikrs.push(b.dhikr);state.dhikr=b.dhikr;state.count=Number(b.count)||0;state.dhikrGoals[b.dhikr]=Number(b.goal)||100;state.step=Number(b.step)||1;save();render();}],
+['عرض إشارات الحفظ','اعرض كل الإشارات',()=>alert(state.bookmarks.map((x,i)=>(i+1)+'. '+x.name+' — '+x.dhikr+' — '+x.count).join('\n')||'لا توجد إشارات.')],
+['حذف إشارة حفظ','احذف إشارة واحدة',()=>{const b=pickBookmark3();if(!b)return;state.bookmarks=state.bookmarks.filter(x=>x!==b);save();toast('تم حذف الإشارة');}],
+['حذف كل الإشارات','احذف جميع الإشارات',()=>{if(confirm('حذف جميع إشارات الحفظ؟')){state.bookmarks=[];save();toast('تم حذف الكل');}}],
+['إعادة تسمية إشارة','غيّر اسم إشارة حفظ',()=>{const b=pickBookmark3();if(!b)return;const n=prompt('الاسم الجديد:',b.name);if(n&&n.trim()){b.name=n.trim();save();}}],
+['إنشاء ورد متعدد الخطوات','أدخل الذكر والعدد لكل خطوة',()=>{const name=prompt('اسم الورد:');if(!name)return;const raw=prompt('مثال: سبحان الله:33 | الحمد لله:33 | الله أكبر:34');if(!raw)return;const steps=raw.split('|').map(part=>{const p=part.split(':');return{dhikr:(p[0]||'').trim(),target:Math.max(1,Math.floor(Number(p[1])||33))};}).filter(x=>x.dhikr);if(!steps.length)return toast('لا توجد خطوات');state.routines.push({name:name.trim(),steps});save();toast('تم إنشاء الورد');}],
+['عرض الأوراد','اعرض الأوراد المحفوظة',()=>alert(state.routines.map((x,i)=>(i+1)+'. '+x.name+' — '+x.steps.length+' خطوات').join('\n')||'لا توجد أوراد.')],
+['بدء ورد','ابدأ ورداً محفوظاً',()=>{const r=pickRoutine3();if(!r)return;state.activeRoutine={routineIndex:r.index,step:0,paused:false};routineStep3(0);}],
+['الخطوة التالية في الورد','انتقل للخطوة التالية',()=>{if(!state.activeRoutine)return toast('لا يوجد ورد جارٍ');const r=state.routines[state.activeRoutine.routineIndex];if(state.activeRoutine.step+1>=r.steps.length)return toast('اكتملت خطوات الورد');routineStep3(state.activeRoutine.step+1);}],
+['الخطوة السابقة في الورد','ارجع للخطوة السابقة',()=>{if(!state.activeRoutine||state.activeRoutine.step===0)return toast('لا توجد خطوة سابقة');routineStep3(state.activeRoutine.step-1);}],
+['إيقاف الورد مؤقتاً','أوقف عدّ الورد مؤقتاً',()=>{if(!state.activeRoutine)return toast('لا يوجد ورد');state.activeRoutine.paused=true;save();toast('تم الإيقاف المؤقت');}],
+['استئناف الورد','تابع الورد المتوقف',()=>{if(!state.activeRoutine)return toast('لا يوجد ورد');state.activeRoutine.paused=false;save();toast('تم الاستئناف');}],
+['إنهاء الورد','أوقف الورد الجاري',()=>{state.activeRoutine=null;save();toast('تم إنهاء الورد');}],
+['تقرير الورد','اعرض التقدم الحالي',()=>{if(!state.activeRoutine)return toast('لا يوجد ورد');const r=state.routines[state.activeRoutine.routineIndex];alert(r.name+'\nالخطوة '+(state.activeRoutine.step+1)+'/'+r.steps.length+'\n'+state.dhikr+'\nالعدد '+state.count+' / '+currentGoal());}],
+['ورد ما بعد الصلاة','قالب 33 و33 و34',()=>{state.routines.push({name:'ورد ما بعد الصلاة',steps:[{dhikr:'سبحان الله',target:33},{dhikr:'الحمد لله',target:33},{dhikr:'الله أكبر',target:34}]});save();toast('أضيف قالب ما بعد الصلاة');}],
+['إضافة خطوة للورد','أضف الذكر الحالي إلى ورد',()=>{const r=pickRoutine3();if(!r)return;const n=Number(prompt('عدد التكرارات:',String(currentGoal())));if(!Number.isInteger(n)||n<1)return;r.item.steps.push({dhikr:state.dhikr,target:n});save();toast('تمت الإضافة');}],
+['حذف آخر خطوة من الورد','أزل آخر خطوة',()=>{const r=pickRoutine3();if(!r)return;r.item.steps.pop();save();toast('تم حذف آخر خطوة');}],
+['تغيير هدف خطوة','عدّل عدد خطوة داخل ورد',()=>{const r=pickRoutine3();if(!r)return;const i=Number(prompt('رقم الخطوة:\n'+r.item.steps.map((x,i)=>(i+1)+'. '+x.dhikr+' '+x.target).join('\n')))-1;const s=r.item.steps[i];if(!s)return;const n=Number(prompt('الهدف الجديد:',String(s.target)));if(Number.isInteger(n)&&n>0){s.target=n;save();}}],
+['تصدير الأوراد','نزّل الأوراد كملف JSON',()=>download('أورادي-سبح-مليون.json',JSON.stringify(state.routines,null,2),'application/json')],
+['استيراد الأوراد','استعد أوراداً من ملف JSON',()=>$('routineImportFile3').click()],
+['تحديد هدف للجلسة','حدد هدف عدد جلسة العمل',()=>{const n=Number(prompt('هدف الجلسة، صفر لإلغاء:',String(state.sessionTarget||0)));if(Number.isInteger(n)&&n>=0){state.sessionTarget=n||null;save();toast('تم حفظ هدف الجلسة');}}],
+['تقدم هدف الجلسة','اعرض إنجاز الجلسة كنسبة',()=>{const n=Number(state.sessionTarget||0);alert(n?'إنجاز الجلسة: '+sessionCount+' / '+n+' ('+Math.min(100,Math.round(sessionCount/n*100))+'٪)':'لا يوجد هدف للجلسة.');}],
+['تسجيل محطة للجلسة','احفظ وقت وعدد الجلسة',()=>{state.sessionLaps.push({time:new Date().toISOString(),count:sessionCount,dhikr:state.dhikr});save();toast('تم تسجيل المحطة');}],
+['عرض محطات الجلسة','اعرض المحطات المسجلة',()=>alert(state.sessionLaps.map((x,i)=>(i+1)+'. '+new Date(x.time).toLocaleTimeString('ar-EG')+' — '+x.dhikr+' — '+x.count).join('\n')||'لا توجد محطات.')],
+['حذف آخر محطة','احذف آخر محطة مسجلة',()=>{state.sessionLaps.pop();save();toast('تم حذف آخر محطة');}],
+['تصدير محطات الجلسة CSV','نزّل المحطات في جدول',()=>{const rows=[['time','dhikr','count'],...state.sessionLaps.map(x=>[x.time,x.dhikr,x.count])];download('محطات-الجلسة.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv;charset=utf-8');}],
+['استراحة دقيقة','ابدأ استراحة 60 ثانية',()=>startBreak3(60)],
+['استراحة خمس دقائق','ابدأ استراحة 5 دقائق',()=>startBreak3(300)],
+['إيقاف الاستراحة','أوقف مؤقت الاستراحة',()=>{if(!breakTimer3)return toast('لا توجد استراحة');endBreak3();toast('تم إيقاف الاستراحة');}],
+['وقت الجلسة المنقضي','اعرض الوقت منذ بدء الجلسة',()=>{const n=Math.floor((Date.now()-sessionStartedAt2)/1000);alert([Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':'));}],
+['إعادة مؤقت الجلسة','صفّر مؤقت الجلسة',()=>{stopTimer();timerSeconds=0;showTimer();}],
+['تكبير أزرار التحكم','أزرار أكبر وأسهل للمس',()=>document.body.classList.add('large-controls')],
+['تصغير أزرار التحكم','إعادة الحجم المعتاد للأزرار',()=>document.body.classList.remove('large-controls')],
+['إخفاء الزخارف','إخفاء الزخرفة والمساحة السفلية',()=>document.body.classList.add('hide-decor')],
+['إظهار الزخارف','إظهار الزخرفة مجدداً',()=>document.body.classList.remove('hide-decor')],
+['طي كل الأقسام','إغلاق كل لوحات المعلومات',()=>document.querySelectorAll('.panels-grid details').forEach(x=>x.open=false)],
+['فتح كل الأقسام','فتح كل لوحات المعلومات',()=>document.querySelectorAll('.panels-grid details').forEach(x=>x.open=true)],
+['الأرقام العربية','استخدم الأرقام العربية',()=>{state.digitsMode='arabic';save();render();}],
+['الأرقام الإنجليزية','استخدم الأرقام الإنجليزية',()=>{state.digitsMode='latin';save();render();}],
+['فحص وإصلاح البيانات','تحقق من سلامة الأعداد المحفوظة',()=>{let n=0;for(const k of ['count','total','goal']){const v=Math.max(0,Math.floor(Number(state[k])||0));if(v!==state[k]){state[k]=v;n++;}}for(const d of Object.values(state.dailyStats)){if(!d||typeof d!=='object')continue;if(!Number.isFinite(Number(d.total))||Number(d.total)<0){d.total=0;n++;}if(!d.byDhikr||typeof d.byDhikr!=='object'){d.byDhikr={};n++;}}save();render();toast(n?'تم إصلاح '+n+' قيمة':'البيانات سليمة');}]
+];
+// Enforce the requested exact batch size in the rendered UI.
+featureActions3.length=50;
+async function copy3(x){try{await navigator.clipboard.writeText(String(x));toast('تم النسخ');}catch(e){toast('الحافظة غير متاحة');}}
+function startBreak3(sec){endBreak3();breakEndsAt3=Date.now()+sec*1000;toast('بدأت الاستراحة');breakTimer3=setInterval(()=>{if(Date.now()>=breakEndsAt3){endBreak3();toast('انتهت الاستراحة');if(navigator.vibrate)navigator.vibrate([100,70,100]);}},500);}
+$('routineImportFile3').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const a=JSON.parse(await f.text());if(!Array.isArray(a))throw Error();state.routines.push(...a.filter(x=>x&&typeof x.name==='string'&&Array.isArray(x.steps)).slice(0,100));save();toast('تم استيراد الأوراد');}catch(e){toast('ملف غير صالح');}e.target.value='';});
+$('featureGrid3').innerHTML=featureActions3.map((x,i)=>'<button type="button" class="feature-tile" data-feature3="'+i+'"><b>'+String(i+1).padStart(2,'0')+'. '+escapeHtml(x[0])+'</b><small>'+escapeHtml(x[1])+'</small></button>').join('');
+$('featureGrid3').addEventListener('click',async e=>{const b=e.target.closest('[data-feature3]');if(!b)return;const a=featureActions3[Number(b.dataset.feature3)];if(a)try{await a[2]();}catch(err){toast('تعذر تنفيذ الأداة');}});
+$('aboutBtn').addEventListener('click',()=>alert('سبح مليون\nعداد إلكتروني عربي يعمل دون اتصال بعد أول تحميل.\nبياناتك تحفظ محلياً على جهازك، ويمكن تصدير نسخة احتياطية في أي وقت.'));
 document.addEventListener('keydown',e=>{const tag=document.activeElement?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag)||e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==='Space'){e.preventDefault();tick(Number(state.step)||1);}else if(e.key==='ArrowLeft'||e.key==='Backspace'){e.preventDefault();undo();}else if(e.key==='+')tick(10);});
 if(!allDhikrs().includes(state.dhikr))state.dhikr=baseDhikrs[0];state.step=[1,5,10,33,100].includes(Number(state.step))?Number(state.step):1;
 updateClock();setInterval(updateClock,1000);showTimer();save();render();

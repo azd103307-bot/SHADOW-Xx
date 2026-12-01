@@ -1,4 +1,4 @@
-# مسبحة النور
+# سبح مليون
 
 تطبيق مسبحة عربي بواجهة خضراء وذهبية مستوحاة من صورتَي التصميم المرفوعتين بتاريخ 30 نوفمبر 2026. النمط الافتراضي مزخرف، ويمكن التبديل إلى نمط بسيط داكن مستوحى من الصورة الثانية.
 
@@ -34,3 +34,8 @@
 ## 100-feature edition
 
 The current edition includes the original 50 quick features and a second set of 50 additions: saved counter profiles, count limits and direction, timed auto-count, speech output, orientation and installation helpers, storage and offline diagnostics, additional exports, sortable dhikr lists, per-dhikr notes, color palettes, font choices, motion reduction, shake counting, target milestones, comparisons and session reports. Browser-dependent options are shown only as supported by the user's device and browser.
+
+
+## سبح مليون — 150 ميزة
+
+الإصدار الثالث يضيف مجموعات الأذكار، إشارات حفظ العدادات، أوراداً متعددة الخطوات، محطات الجلسة، مؤقتات الاستراحة، وتفضيلات العرض وفحص سلامة البيانات. مشروع Android يعتمد Capacitor 8.
