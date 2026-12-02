@@ -1,9 +1,6 @@
 {
-  "name":"@shadow-x/quran-data",
-  "version":"0.1.0",
-  "private":true,
-  "type":"module",
+  "name":"@shadow-x/quran-data","version":"0.1.0","private":true,"type":"module",
   "exports":{".":"./src/index.ts"},
-  "scripts":{"test":"node --test","lint":"node --check test/schema-validation.test.mjs"},
+  "scripts":{"import-content":"node ../../scripts/import-quran-content.mjs","test":"node --test","lint":"node --check test/schema-validation.test.mjs && node --check test/content-integrity.test.mjs && node --check ../../scripts/import-quran-content.mjs"},
   "devDependencies":{"ajv":"8.17.1"}
 }
