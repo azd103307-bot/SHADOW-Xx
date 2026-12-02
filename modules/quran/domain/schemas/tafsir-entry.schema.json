@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shadow-xx.example/schemas/quran/tafsir-entry.schema.json",
+  "title": "TafsirEntry",
+  "description": "Shape of a sourced tafsir entry linked to one ayah. This schema contains no tafsir content.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tafsir_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "surah_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 114
+    },
+    "ayah_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "footnotes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_version": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "id",
+    "tafsir_id",
+    "surah_number",
+    "ayah_number",
+    "text",
+    "source_version"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "format": "json-schema-validation-cases",
+  "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+  "purpose": "Declarative structural test vectors for the three Quran module schemas. These cases validate schema constraints only; they are not religious content and do not validate imported data.",
+  "notice": "All text values below are synthetic placeholders used only to exercise string constraints. They are not Qur'anic text or tafsir.",
+  "cases": [
+    {
+      "schema": "modules/quran/domain/schemas/surah.schema.json",
+      "name": "surah-minimal-valid-shape",
+      "valid": true,
+      "instance": {
+        "number": 1,
+        "name_ar": "SCHEMA_TEST_PLACEHOLDER",
+        "ayah_count": 1
+      }
+    },
+    {
+      "schema": "modules/quran/domain/schemas/surah.schema.json",
+      "name": "surah-number-out-of-range",
+      "valid": false,
+      "instance": {
+        "number": 115,
+        "name_ar": "SCHEMA_TEST_PLACEHOLDER",
+        "ayah_count": 1
+      }
+    },
+    {
+      "schema": "modules/quran/domain/schemas/ayah.schema.json",
+      "name": "ayah-valid-shape-with-synthetic-text",
+      "valid": true,
+      "instance": {
+        "id": "001:001",
+        "surah_number": 1,
+        "ayah_number": 1,
+        "text_uthmani": "SCHEMA_TEST_PLACEHOLDER_NOT_QURANIC_TEXT"
+      }
+    },
+    {
+      "schema": "modules/quran/domain/schemas/ayah.schema.json",
+      "name": "ayah-invalid-id-format",
+      "valid": false,
+      "instance": {
+        "id": "1-1",
+        "surah_number": 1,
+        "ayah_number": 1,
+        "text_uthmani": "SCHEMA_TEST_PLACEHOLDER_NOT_QURANIC_TEXT"
+      }
+    },
+    {
+      "schema": "modules/quran/domain/schemas/tafsir-entry.schema.json",
+      "name": "tafsir-valid-shape-with-synthetic-text",
+      "valid": true,
+      "instance": {
+        "id": "SYNTHETIC-ENTRY-1",
+        "tafsir_id": "synthetic-source",
+        "surah_number": 1,
+        "ayah_number": 1,
+        "text": "SCHEMA_TEST_PLACEHOLDER_NOT_TAFSIR",
+        "source_version": "SCHEMA_TEST_VERSION"
+      }
+    },
+    {
+      "schema": "modules/quran/domain/schemas/tafsir-entry.schema.json",
+      "name": "tafsir-missing-source-version",
+      "valid": false,
+      "instance": {
+        "id": "SYNTHETIC-ENTRY-1",
+        "tafsir_id": "synthetic-source",
+        "surah_number": 1,
+        "ayah_number": 1,
+        "text": "SCHEMA_TEST_PLACEHOLDER_NOT_TAFSIR"
+      }
+    }
+  ]
+}
