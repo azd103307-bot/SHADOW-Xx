@@ -92,7 +92,7 @@ SK._applyLogo = function () {
 // ── PRODUCTS ────────────────────────────────────────────────
 SK.loadProducts = async function () {
   const api = SK.config.api || {};
-  if (!api.githubRepo) { SK.products = []; return []; }
+  if (!api.githubRepo) { try { const local = await fetch('./products.json'); SK.products = local.ok ? await local.json() : []; } catch (e) { SK.products = []; } return SK.products; }
   try {
     const [owner, repo] = api.githubRepo.split('/');
     const headers = { 'Accept': 'application/vnd.github.v3+json' };
