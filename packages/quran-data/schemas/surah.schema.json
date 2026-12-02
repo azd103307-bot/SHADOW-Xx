@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shadow-xx.example/schemas/quran/surah.schema.json",
+  "title": "Surah",
+  "description": "Metadata shape for one surah. This schema defines structure only and contains no religious content.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "number": {"type":"integer","minimum":1,"maximum":114},
+    "name_ar": {"type":"string","minLength":1},
+    "name_transliteration": {"type":["string","null"],"minLength":1},
+    "revelation_place": {"type":["string","null"],"enum":["مكي","مدني",null]},
+    "ayah_count": {"type":"integer","minimum":1}
+  },
+  "required": ["number","name_ar","ayah_count"]
+}

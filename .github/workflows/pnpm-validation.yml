@@ -2,11 +2,9 @@ name: pnpm workspace validation
 
 on:
   pull_request:
-    branches:
-      - main
+    branches: [main]
   push:
-    branches:
-      - feat/web-foundation
+    branches: [feat/quran-data-integration]
 
 permissions:
   contents: write
@@ -15,46 +13,33 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
           version: 10.0.0
           run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-
-      - name: Clean pnpm install
+      - name: Clean install and generate lockfile
         run: pnpm install --no-frozen-lockfile
-
-      - name: Upload generated pnpm lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: pnpm-lockfile
-          path: pnpm-lock.yaml
-          if-no-files-found: error
-
-      - name: Verify lockfile install
+      - name: Verify frozen install
         run: pnpm install --frozen-lockfile
-
-      - name: Run lint
+      - name: Test JSON Schemas
+        run: pnpm run test
+      - name: Lint
         run: pnpm run lint
-
-      - name: Build web app
+      - name: Build
         run: pnpm run build
-
-      - name: Commit generated pnpm lockfile
+      - name: Commit generated lockfile
+        env:
+          TARGET_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add pnpm-lock.yaml
           if ! git diff --cached --quiet; then
-            git commit -m "chore: commit generated pnpm lockfile"
-            git push origin HEAD:refs/heads/feat/web-foundation
+            git commit -m "chore: update pnpm lockfile"
+            git push origin "HEAD:refs/heads/$TARGET_BRANCH"
           fi
