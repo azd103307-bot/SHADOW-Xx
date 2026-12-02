@@ -1,11 +1,14 @@
 {
   "name": "shadow-xx",
   "private": true,
+  "packageManager": "pnpm@10.0.0",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "build": "node -e \"console.log('Empty workspace build: no app targets yet')\""
+    "dev": "pnpm --filter @shadow-x/web dev",
+    "build": "pnpm --filter @shadow-x/web build",
+    "lint": "pnpm --filter @shadow-x/web lint"
   }
 }
