@@ -1,7 +1,7 @@
 name: Build offline Android APK
 on:
   push:
-    branches: [build/android-offline-apk]
+    branches: [main, build/android-apk-trigger]
   workflow_dispatch:
 permissions:
   contents: read
