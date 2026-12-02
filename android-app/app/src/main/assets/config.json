@@ -1,0 +1,133 @@
+{
+  "store": {
+    "name": "SHADOW-Xx",
+    "tagline": "متجرك الإلكتروني",
+    "logo": "",
+    "favicon": "",
+    "currency": "USD",
+    "currencySymbol": "$"
+  },
+  "design": {
+    "theme": "dark",
+    "primaryColor": "#6366f1",
+    "accentColor": "#f59e0b",
+    "successColor": "#22c55e",
+    "dangerColor": "#ef4444",
+    "headingFont": "Syne",
+    "bodyFont": "DM Sans",
+    "borderRadius": "16",
+    "buttonStyle": "pill",
+    "heroStyle": "gradient",
+    "cardHoverEffect": "lift",
+    "productColumns": 2
+  },
+  "announcement": {
+    "enabled": false,
+    "text": "",
+    "bgColor": "#f59e0b",
+    "textColor": "#000000"
+  },
+  "hero": {
+    "enabled": true,
+    "headline": "مرحباً بك في SHADOW-Xx",
+    "subheadline": "اكتشف منتجاتنا وتسوق بسهولة من هاتفك.",
+    "ctaText": "تصفح المنتجات",
+    "ctaUrl": "#products",
+    "backgroundImage": ""
+  },
+  "contact": {
+    "channels": {
+      "whatsapp": "",
+      "telegram": "",
+      "instagram": "",
+      "facebook": "",
+      "email": "",
+      "phone": "",
+      "twitter": ""
+    },
+    "primaryChannel": "whatsapp",
+    "checkoutChannels": [
+      "whatsapp"
+    ],
+    "orderMessage": "أرغب في طلب المنتجات التالية",
+    "floatingButton": false,
+    "floatingChannel": "whatsapp"
+  },
+  "checkout": {
+    "paymentMethod": "cod",
+    "deliveryNote": "سنتواصل معك لتأكيد الطلب والتوصيل.",
+    "showOrderId": true,
+    "thankYouMessage": "شكراً لطلبك.",
+    "requirePhone": true,
+    "requireEmail": false,
+    "defaultCountry": ""
+  },
+  "payments": {
+    "methods": {
+      "cod": true,
+      "social": false,
+      "stripe": false,
+      "paypal": false,
+      "razorpay": false
+    },
+    "order": [
+      "cod"
+    ],
+    "stripe": {
+      "publishableKey": ""
+    },
+    "paypal": {
+      "clientId": "",
+      "currency": "USD"
+    },
+    "razorpay": {
+      "keyId": ""
+    }
+  },
+  "congrats": {
+    "heading": "تم استلام طلبك",
+    "message": "شكراً لاستخدام SHADOW-Xx.",
+    "imageUrl": "",
+    "videoUrl": "",
+    "audioUrl": ""
+  },
+  "features": {
+    "search": true,
+    "categories": true,
+    "cart": true,
+    "relatedProducts": true,
+    "productSpecs": true,
+    "stockBadge": true,
+    "floatingContact": false,
+    "recentlyViewed": true
+  },
+  "api": {
+    "imgbbKey": "",
+    "githubToken": "",
+    "githubRepo": "",
+    "githubBranch": "main"
+  },
+  "admin": {
+    "password": ""
+  },
+  "footer": {
+    "tagline": "SHADOW-Xx",
+    "showPoweredBy": false
+  },
+  "about": {
+    "story": "",
+    "mission": ""
+  },
+  "business": {
+    "legalName": "",
+    "address": "",
+    "supportEmail": "",
+    "supportPhone": "",
+    "returnsWindowDays": "30",
+    "shippingNote": ""
+  },
+  "legal": {
+    "privacyNotes": "",
+    "termsNotes": ""
+  }
+}
