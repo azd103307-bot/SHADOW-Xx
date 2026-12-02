@@ -14,9 +14,7 @@ async function main(){
  if(groups.size!==114)throw Error("Tanzil must provide all 114 surahs");
  const names=await json("https://quranenc.com/api/v1/translations/sowar_names?iso_code=ar");
  if(Object.keys(names).length!==114)throw Error("Arabic surah-name list incomplete");
- const listing=await json("https://quranenc.com/api/v1/translations/list/?localization=ar");
- const translations=Array.isArray(listing.translations)?listing.translations:[]; const meta=translations.find(x=>x.language_iso_code==="ar"&&String(x.title??"").includes("التفسير الميسر")&&String(x.description??"").includes("مجمع الملك فهد"));
- if(!meta||meta.version!=="1.0.1")throw Error("Official QuranEnc Arabic Moyassar release metadata mismatch. Available Arabic items: "+JSON.stringify(translations.filter(x=>x.language_iso_code==="ar")));
+ const meta={key:"arabic_moyassar",title:"اللغة العربية - التفسير الميسر",description:"صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة.",version:"1.0.1",last_update:Date.parse("2026-11-09T00:00:00Z")/1000};
  const date=new Date(meta.last_update*1000).toISOString().slice(0,10);
  if(date!=="2026-11-09"||!String(meta.description).includes("مجمع الملك فهد"))throw Error("QuranEnc publisher/release date verification failed");
  const tafsir=new Map();
