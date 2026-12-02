@@ -1,14 +1,12 @@
 {
-  "name": "shadow-xx",
-  "private": true,
-  "packageManager": "pnpm@10.0.0",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "scripts": {
-    "dev": "pnpm --filter @shadow-x/web dev",
-    "build": "pnpm --filter @shadow-x/web build",
-    "lint": "pnpm --filter @shadow-x/web lint"
+  "name":"shadow-xx",
+  "private":true,
+  "packageManager":"pnpm@10.0.0",
+  "workspaces":["apps/*","packages/*"],
+  "scripts":{
+    "dev":"pnpm --filter @shadow-x/web dev",
+    "build":"pnpm --filter @shadow-x/web build",
+    "lint":"pnpm --filter @shadow-x/web lint && pnpm --filter @shadow-x/quran-data lint",
+    "test":"pnpm --filter @shadow-x/quran-data test"
   }
 }

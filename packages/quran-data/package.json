@@ -1,0 +1,9 @@
+{
+  "name":"@shadow-x/quran-data",
+  "version":"0.1.0",
+  "private":true,
+  "type":"module",
+  "exports":{".":"./src/index.ts"},
+  "scripts":{"test":"node --test","lint":"node --check test/schema-validation.test.mjs"},
+  "devDependencies":{"ajv":"8.17.1"}
+}
