@@ -4,5 +4,8 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "scripts": {
+    "build": "node -e \"console.log('Empty workspace build: no app targets yet')\""
+  }
 }
