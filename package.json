@@ -1,0 +1,8 @@
+{
+  "name": "shadow-xx",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
