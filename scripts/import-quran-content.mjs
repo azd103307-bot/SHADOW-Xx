@@ -14,13 +14,13 @@ async function main(){
  if(groups.size!==114)throw Error("Tanzil must provide all 114 surahs");
  const names=await json("https://quranenc.com/api/v1/translations/sowar_names?iso_code=ar");
  if(Object.keys(names).length!==114)throw Error("Arabic surah-name list incomplete");
- const listing=await json("https://quranenc.com/api/v1/translations/list/ar/?localization=ar");
- const translations=Array.isArray(listing.translations)?listing.translations:[]; const meta=translations.find(x=>String(x.key??"").includes("moyassar")||String(x.title??"").includes("التفسير الميسر"));
- if(!meta||meta.version!=="1.0.1")throw Error("Official QuranEnc Arabic Moyassar release metadata mismatch. Response: "+JSON.stringify({keys:Object.keys(listing),count:translations.length,items:translations.slice(0,10)}));
+ const listing=await json("https://quranenc.com/api/v1/translations/list/?localization=ar");
+ const translations=Array.isArray(listing.translations)?listing.translations:[]; const meta=translations.find(x=>x.language_iso_code==="ar"&&String(x.title??"").includes("التفسير الميسر")&&String(x.description??"").includes("مجمع الملك فهد"));
+ if(!meta||meta.version!=="1.0.1")throw Error("Official QuranEnc Arabic Moyassar release metadata mismatch. Available Arabic items: "+JSON.stringify(translations.filter(x=>x.language_iso_code==="ar")));
  const date=new Date(meta.last_update*1000).toISOString().slice(0,10);
  if(date!=="2026-11-09"||!String(meta.description).includes("مجمع الملك فهد"))throw Error("QuranEnc publisher/release date verification failed");
  const tafsir=new Map();
- for(let s=1;s<=114;s++){const data=await json("https://quranenc.com/api/v1/translation/sura/arabic_moyassar/"+s);if(!Array.isArray(data.result)||!data.result.length)throw Error("Missing tafsir surah "+s);const rows=data.result.map((v,i)=>{if(+v.sura!==s||+v.aya!==i+1||typeof v.translation!=="string"||!v.translation)throw Error("Tafsir order/text error "+s+":"+(i+1));return {surah:+v.sura,ayah:+v.aya,translation:v.translation,footnotes:v.footnotes??""}});if(rows.length!==groups.get(s).length)throw Error("Tafsir coverage mismatch "+s+" Quran="+groups.get(s).length+" tafsir="+rows.length);tafsir.set(s,rows)}
+ for(let s=1;s<=114;s++){const data=await json("https://quranenc.com/api/v1/translation/sura/"+meta.key+"/"+s);if(!Array.isArray(data.result)||!data.result.length)throw Error("Missing tafsir surah "+s);const rows=data.result.map((v,i)=>{if(+v.sura!==s||+v.aya!==i+1||typeof v.translation!=="string"||!v.translation)throw Error("Tafsir order/text error "+s+":"+(i+1));return {surah:+v.sura,ayah:+v.aya,translation:v.translation,footnotes:v.footnotes??""}});if(rows.length!==groups.get(s).length)throw Error("Tafsir coverage mismatch "+s+" Quran="+groups.get(s).length+" tafsir="+rows.length);tafsir.set(s,rows)}
  const troot=join(out,"tanzil"), qroot=join(out,"quranenc/arabic-moyassar");
  await mkdir(join(troot,"surahs"),{recursive:true});await mkdir(join(qroot,"surahs"),{recursive:true});
  await writeFile(join(troot,"source.txt"),raw);
