@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071027">
+<title>مسبحتي</title>
+<style>
+:root{--bg:#071027;--panel:rgba(20,39,72,.72);--gold:#e8c66f;--gold2:#b88a38;--text:#f5f0e3;--muted:#aab8d0;--blue:#2466cf;--blue2:#102d69}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:"Amiri","Cairo","Noto Naskh Arabic",serif}
+body{min-height:100vh;overflow-x:hidden;background:radial-gradient(ellipse at 50% 28%,#142b54 0%,#0b1a38 43%,#050b1b 100%);transition:background .35s}
+body.light{--bg:#eaf0fa;--panel:rgba(255,255,255,.82);--text:#14213b;--muted:#64748b;background:radial-gradient(ellipse at 50% 20%,#fff 0%,#e7eefb 70%,#d9e3f4 100%)}
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.7}
+.app{position:relative;z-index:1;max-width:520px;margin:auto;min-height:100vh;padding:calc(18px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:17px}
+.top{border:1px solid rgba(226,199,129,.22);background:linear-gradient(135deg,rgba(20,42,79,.82),rgba(8,20,45,.72));backdrop-filter:blur(16px);border-radius:25px;padding:15px 18px;box-shadow:0 12px 35px #0003;display:flex;align-items:center;justify-content:space-between}
+body.light .top{background:var(--panel)}
+.brand{display:flex;align-items:center;gap:11px}.brand-icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold);font-size:25px;background:linear-gradient(145deg,#142c56,#071027);box-shadow:0 0 18px #d9b65d25}
+h1{font-size:25px;margin:0;color:var(--gold);font-weight:700;letter-spacing:.3px}.sub{font-size:12px;color:var(--muted);margin-top:1px}
+.top-actions{display:flex;align-items:center;gap:8px}.icon-btn{border:1px solid #d8bd7544;background:#ffffff0c;color:var(--gold);border-radius:50%;width:38px;height:38px;font-size:18px}
+.moon{font-size:25px;color:var(--gold);filter:drop-shadow(0 0 8px #d9b65d88)}
+.dhikr-list{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:none}.dhikr-list::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;border:1px solid #c7a65c55;border-radius:30px;padding:9px 14px;background:rgba(17,37,72,.7);color:#d8e0ef;font:600 13px inherit;white-space:nowrap;min-height:43px;box-shadow:inset 0 1px #fff1}
+body.light .pill{background:#fff;color:#30415d}
+.pill.active{background:linear-gradient(135deg,#d9b65d,#9e722c);color:#101b31;border-color:#f5dc91;box-shadow:0 5px 18px #d9b65d40}
+.stage{flex:1;min-height:410px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:3px 0}
+.selected-name{font-size:19px;color:var(--muted);margin-bottom:5px}
+.counter{font-family:"Amiri","Cairo",serif;font-size:59px;line-height:1.05;font-weight:bold;color:#f0d27d;text-shadow:0 0 9px #e7c66f88,0 0 25px #d6a84a55;font-variant-numeric:tabular-nums}
+.goal-line{font-size:13px;color:var(--muted);margin:5px 0 16px}
+.ring-wrap{width:min(78vw,300px);height:min(78vw,300px);max-height:300px;position:relative;display:grid;place-items:center}
+.progress{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 8px #d8b45b33)}
+.track{fill:none;stroke:rgba(202,218,244,.13);stroke-width:5}
+.arc{fill:none;stroke:url(#goldgrad);stroke-width:5;stroke-linecap:round;stroke-dasharray:283;stroke-dashoffset:283;transition:stroke-dashoffset .4s ease}
+.tap{width:72%;height:72%;border-radius:50%;border:1px solid #83b6ff9c;position:relative;overflow:hidden;color:white;font-family:inherit;font-size:27px;font-weight:bold;background:radial-gradient(circle at 34% 25%,#5ba3ff 0%,#286bd0 34%,#153c83 73%,#0c2455 100%);box-shadow:inset 0 4px 14px #ffffff42,inset 0 -12px 25px #07183caa,0 12px 34px #0008,0 0 35px #2779ee42;transition:transform .12s}
+.tap:before{content:"";position:absolute;inset:9%;border:1px solid #ffffff40;border-radius:50%}
+.tap:after{content:"";position:absolute;width:25%;height:150%;top:-25%;left:-45%;transform:rotate(32deg);background:linear-gradient(90deg,transparent,#ffffff20,transparent);animation:shine 5s infinite}
+.tap:active{transform:scale(.95)}
+.tap-label{position:relative;z-index:1;text-shadow:0 2px 8px #001b48}
+@keyframes shine{0%,65%{left:-50%}100%{left:130%}}
+.ring-wrap.pulse .tap{animation:pop .36s ease}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.065)}100%{transform:scale(1)}}
+.wave{position:absolute;border:2px solid #85bfffaa;border-radius:50%;inset:14%;opacity:0;pointer-events:none}
+.ring-wrap.pulse .wave{animation:ripple .6s ease-out}
+@keyframes ripple{0%{transform:scale(.72);opacity:.8}100%{transform:scale(1.35);opacity:0}}
+.complete{height:27px;margin-top:9px;color:var(--gold);font-size:18px;opacity:0;transform:translateY(6px);transition:.25s}
+.complete.show{opacity:1;transform:translateY(0);animation:bounce .55s}
+@keyframes bounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-8px)}65%{transform:translateY(2px)}}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.total-card{flex:1;background:var(--panel);border:1px solid #d8bd7533;border-radius:18px;padding:11px 15px;backdrop-filter:blur(12px);display:flex;justify-content:space-between;align-items:center}
+.total-label{color:var(--muted);font-size:13px}.total-num{color:var(--gold);font-size:22px;font-weight:bold}
+.reset{border:1px solid #d8bd7566;background:#ffffff0b;color:var(--muted);border-radius:16px;padding:12px 14px;font:inherit;font-size:13px}
+.hint{text-align:center;color:var(--muted);font-size:11px;opacity:.7;margin-top:-6px}
+@media(max-height:700px){.app{gap:10px;padding-top:12px}.stage{min-height:340px}.ring-wrap{width:min(66vw,255px);height:min(66vw,255px)}.counter{font-size:49px}}
+</style></head>
+<body>
+<canvas id="stars"></canvas>
+<main class="app">
+<header class="top">
+ <div class="brand"><div class="brand-icon">☾</div><div><h1>مسبحتي</h1><div class="sub">نورٌ يطمئن به القلب</div></div></div>
+ <div class="top-actions"><span class="moon">☾</span><button class="icon-btn" id="theme" aria-label="تبديل الوضع الليلي">☼</button></div>
+</header>
+<nav class="dhikr-list" id="dhikrList" aria-label="اختيار الذكر"></nav>
+<section class="stage">
+ <div class="selected-name" id="selectedName">سبحان الله</div>
+ <div class="counter" id="count">٠</div>
+ <div class="goal-line">الهدف <span id="goal">٣٣</span> تسبيحة</div>
+ <div class="ring-wrap" id="ringWrap">
+  <svg class="progress" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="goldgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a9"/><stop offset=".5" stop-color="#d9b65d"/><stop offset="1" stop-color="#9f702d"/></linearGradient></defs><circle class="track" cx="50" cy="50" r="45"/><circle class="arc" id="arc" cx="50" cy="50" r="45"/></svg>
+  <div class="wave"></div><button class="tap" id="tap"><span class="tap-label">سَبِّح</span></button>
+ </div>
+ <div class="complete" id="complete">ما شاء الله ✨</div>
+</section>
+<footer class="footer">
+ <div class="total-card"><span class="total-label">إجمالي الأذكار</span><strong class="total-num" id="total">٠</strong></div>
+ <button class="reset" id="reset">↺ تصفير</button>
+</footer>
+<div class="hint">اضغط على الدائرة لزيادة العدّاد • بياناتك محفوظة على جهازك</div>
+</main>
+<script>
+(()=> {
+ const items=[["سبحان الله",33],["الحمد لله",33],["الله أكبر",34],["لا إله إلا الله",100],["أستغفر الله",100]];
+ const key="misbati.v1";
+ let data={counts:{},targets:{},total:0,selected:0,dark:true};
+ try{const old=JSON.parse(localStorage.getItem(key)||"{}");data={...data,...old};}catch(e){}
+ items.forEach(([n,g],i)=>{if(!Number.isFinite(data.counts[i]))data.counts[i]=0;if(!Number.isFinite(data.targets[i])||data.targets[i]<1)data.targets[i]=g;});
+ let selected=Math.min(Math.max(0,data.selected||0),items.length-1);
+ const $=id=>document.getElementById(id),digits=n=>new Intl.NumberFormat("ar-EG").format(n);
+ const save=()=>{data.selected=selected;data.dark=!document.body.classList.contains("light");try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}};
+ function draw(){
+  $("dhikrList").innerHTML=items.map(([n],i)=>'<button class="pill '+(i===selected?'active':'')+'" data-i="'+i+'">'+n+' <small>'+digits(data.targets[i])+'</small></button>').join("");
+  $("selectedName").textContent=items[selected][0];$("count").textContent=digits(data.counts[selected]);$("goal").textContent=digits(data.targets[selected]);$("total").textContent=digits(data.total);
+  const p=Math.min(1,data.counts[selected]/data.targets[selected]);$("arc").style.strokeDashoffset=String(283*(1-p));
+  $("complete").classList.toggle("show",data.counts[selected]>=data.targets[selected]);
+ }
+ $("dhikrList").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;selected=+b.dataset.i;save();draw();});
+ $("tap").addEventListener("click",()=>{
+  data.counts[selected]++;data.total++;save();draw();
+  $("ringWrap").classList.remove("pulse");void $("ringWrap").offsetWidth;$("ringWrap").classList.add("pulse");
+  if(window.NativeHaptics){if(data.counts[selected]===data.targets[selected])NativeHaptics.complete();else NativeHaptics.tap();}
+  else if(navigator.vibrate)navigator.vibrate(data.counts[selected]===data.targets[selected]?170:20);
+ });
+ $("reset").addEventListener("click",()=>{if(!confirm("تصفير عدّاد هذا الذكر؟"))return;data.counts[selected]=0;save();draw();if(window.NativeHaptics)NativeHaptics.tap();});
+ $("goal").addEventListener("click",()=>{const v=prompt("أدخل الهدف الجديد للذكر:",String(data.targets[selected]));if(v===null)return;const n=parseInt(v,10);if(Number.isFinite(n)&&n>0&&n<=100000){data.targets[selected]=n;save();draw();}});
+ $("theme").addEventListener("click",()=>{document.body.classList.toggle("light");save();});
+ if(!data.dark)document.body.classList.add("light");
+ draw();
+ // Decorative, locally generated star field; no network resources.
+ const c=$("stars"),ctx=c.getContext("2d");let stars=[];
+ function resize(){const d=Math.min(devicePixelRatio||1,2);c.width=innerWidth*d;c.height=innerHeight*d;c.style.width=innerWidth+"px";c.style.height=innerHeight+"px";ctx.setTransform(d,0,0,d,0,0);stars=Array.from({length:65},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:.4+Math.random()*1.1,a:.2+Math.random()*.65,s:.003+Math.random()*.012}));}
+ function twinkle(){ctx.clearRect(0,0,innerWidth,innerHeight);stars.forEach(o=>{o.a+=o.s;if(o.a>.9||o.a<.18)o.s*=-1;ctx.globalAlpha=o.a;ctx.fillStyle="#f6e4b2";ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;requestAnimationFrame(twinkle);}
+ addEventListener("resize",resize);resize();twinkle();
+})();
+</script></body></html>
