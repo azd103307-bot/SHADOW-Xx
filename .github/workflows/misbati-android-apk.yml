@@ -3,6 +3,9 @@ on:
   push:
     branches: [main, build/misbati-android-app]
     paths: ['android-misbati/**', '.github/workflows/misbati-android-apk.yml']
+  pull_request:
+    branches: [main]
+    paths: ['android-misbati/**', '.github/workflows/misbati-android-apk.yml']
   workflow_dispatch:
 permissions:
   contents: read
