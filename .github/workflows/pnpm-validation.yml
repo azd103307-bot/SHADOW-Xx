@@ -1,4 +1,4 @@
-name: pnpm workspace validation
+name: quran data workspace validation
 
 on:
   pull_request:
@@ -7,7 +7,7 @@ on:
     branches: [feat/quran-data-integration]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
@@ -22,9 +22,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Clean install and generate lockfile
-        run: pnpm install --no-frozen-lockfile
-      - name: Verify frozen install
+      - name: Clean install with committed lockfile
         run: pnpm install --frozen-lockfile
       - name: Test JSON Schemas
         run: pnpm run test
@@ -32,14 +30,3 @@ jobs:
         run: pnpm run lint
       - name: Build
         run: pnpm run build
-      - name: Commit generated lockfile
-        env:
-          TARGET_BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update pnpm lockfile"
-            git push origin "HEAD:refs/heads/$TARGET_BRANCH"
-          fi
