@@ -1,0 +1,46 @@
+
+name: Quran content import and validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/quran-content-import]
+permissions:
+  contents: write
+jobs:
+  import-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Import official Tanzil and QuranEnc editions
+        run: pnpm run import:quran-content
+      - name: Commit imported content
+        env:
+          TARGET_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/quran-data/content
+          if ! git diff --cached --quiet; then
+            git commit -m "data(quran): import verified Tanzil and QuranEnc editions"
+            git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          fi
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Test schemas and imported content
+        run: pnpm run test
+      - name: Lint
+        run: pnpm run lint
+      - name: Build
+        run: pnpm run build

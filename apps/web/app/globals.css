@@ -1,52 +1,14 @@
-:root {
-  color-scheme: light;
-  background: #f7f8fa;
-  color: #172033;
-  font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-}
 
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  min-height: 100%;
-  margin: 0;
-}
-
-body {
-  direction: rtl;
-}
-
-.page {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  padding: 2rem 1.25rem;
-}
-
-.intro {
-  width: min(100%, 46rem);
-  padding: clamp(1.5rem, 5vw, 3rem);
-  border: 1px solid #e2e6ed;
-  border-radius: 1.25rem;
-  background: #ffffff;
-  box-shadow: 0 1rem 3rem rgb(23 32 51 / 6%);
-  text-align: right;
-}
-
-.intro h1 {
-  margin: 0 0 1rem;
-  font-size: clamp(1.75rem, 5vw, 2.5rem);
-  line-height: 1.5;
-}
-
-.intro p {
-  margin: 0;
-  color: #596579;
-  font-size: 1.125rem;
-  line-height: 2;
-}
+:root{color-scheme:light;background:#f8f8f6;color:#20241f;font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0}body{direction:rtl}a{color:inherit}
+.reader-shell{width:min(100% - 2rem,58rem);margin:0 auto;padding:2rem 0 3rem}
+.reader-header{padding:1rem 0 1.5rem;border-bottom:1px solid #e5e6e1}.reader-header h1,.surah-heading h1{margin:0;font-size:clamp(1.8rem,5vw,2.5rem);line-height:1.7}.reader-header p{margin:.25rem 0 0;color:#656b63;line-height:1.9}
+.surah-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.7rem;padding:1.5rem 0;margin:0;list-style:none}.surah-grid a{display:flex;align-items:center;gap:.75rem;min-height:4rem;padding:.75rem 1rem;border:1px solid #e3e5df;border-radius:.65rem;background:#fff;text-decoration:none}.surah-grid a:hover,.surah-grid a:focus-visible{border-color:#9aa69a;outline:none}
+.surah-number,.ayah-index{display:grid;place-items:center;flex:0 0 2rem;width:2rem;height:2rem;border-radius:50%;background:#f0f2ed;font-size:.9rem}.surah-name{flex:1;font-weight:600}.surah-count{color:#72796f;font-size:.85rem;white-space:nowrap}
+.source-footer{padding-top:1.5rem;border-top:1px solid #e5e6e1;color:#656b63;font-size:.85rem;line-height:2}.source-footer a{text-underline-offset:.2em}
+.back-link{display:inline-block;margin-bottom:1.5rem;color:#596558;text-decoration:none}.surah-heading{padding:.5rem 0 1.5rem;text-align:center}.surah-heading p,.surah-heading span{margin:0;color:#72796f;font-size:.9rem}.surah-heading h1{margin:.25rem 0}
+.ayah-list{display:grid;gap:.75rem;padding:.5rem 0 2rem}.ayah-card{border:1px solid #e3e5df;border-radius:.75rem;background:#fff;overflow:hidden}
+.ayah-button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.9rem;width:100%;padding:1.25rem;border:0;background:transparent;color:inherit;text-align:right;cursor:pointer}
+.ayah-text{grid-column:1/-1;font-size:clamp(1.35rem,4vw,1.8rem);line-height:2.2;text-align:justify}.ayah-index{grid-column:2}.tafsir-hint{grid-column:1;color:#536a55;font-size:.85rem}
+.tafsir-panel{padding:1rem 1.25rem 1.25rem;border-top:1px solid #e8eae5;background:#fbfcfa;line-height:2}.tafsir-panel h2{margin:0 0 .5rem;font-size:1rem}.tafsir-panel p{margin:0 0 .75rem;white-space:pre-wrap}.tafsir-panel .footnotes{color:#626a60;font-size:.9rem}.tafsir-panel small{color:#777e73}
+@media(max-width:480px){.reader-shell{width:min(100% - 1.25rem,58rem);padding-top:1rem}.ayah-button{padding:1rem}}
