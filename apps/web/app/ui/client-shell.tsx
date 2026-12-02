@@ -1,0 +1,3 @@
+"use client";
+import {useEffect} from "react";
+export default function ClientShell(){useEffect(()=>{const key="shadow-theme";const saved=localStorage.getItem(key);if(saved==="dark")document.documentElement.dataset.theme="dark";const base=process.env.NEXT_PUBLIC_BASE_PATH||"";if("serviceWorker" in navigator)navigator.serviceWorker.register(base+"/service-worker.js",{scope:base+"/"}).catch(()=>{});},[]);return <button className="theme-toggle" type="button" aria-label="تبديل الوضع الليلي" onClick={()=>{const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";localStorage.setItem("shadow-theme",dark?"dark":"light")}}>◐</button>}

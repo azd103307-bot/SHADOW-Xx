@@ -1,0 +1,15 @@
+{
+  "source": "Tanzil Project",
+  "source_url": "https://tanzil.net/",
+  "download_url": "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&marks=true&sajdah=true&rub=true&tatweel=true&agree=true",
+  "text_type": "Uthmani",
+  "version": "1.1",
+  "release_date": "2021-02-12",
+  "copyright": "Copyright (C) 2007-2021 Tanzil Project",
+  "license": "Creative Commons Attribution 3.0 (CC BY 3.0)",
+  "redistribution": "Verbatim only; text must not be changed.",
+  "sha256_source_file": "7f30c647331a61100ebf24a80507dc0fcdd9f2df97f1312b5b2dfcb982a7f326",
+  "source_rows": 6236,
+  "surah_count": 114,
+  "ayah_count": 6236
+}
