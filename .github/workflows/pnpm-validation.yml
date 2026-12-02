@@ -6,7 +6,7 @@ on:
       - main
   push:
     branches:
-      - chore/pnpm-validation
+      - feat/web-foundation
 
 permissions:
   contents: read
@@ -30,11 +30,14 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Clean frozen install
+      - name: Clean pnpm install
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Verify lockfile install
         run: pnpm install --frozen-lockfile
 
-      - name: List workspace packages
-        run: pnpm --recursive list --depth -1
+      - name: Run lint
+        run: pnpm run lint
 
-      - name: Run empty workspace build
+      - name: Build web app
         run: pnpm run build
