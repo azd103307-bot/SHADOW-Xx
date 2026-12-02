@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#164b3b"><title>المصحف الشريف</title>
+<style>
+:root{--green:#164b3b;--gold:#bd9650;--paper:#fbfaf5;--ink:#243b32;--muted:#7d887d;--line:#e5e0d2}
+*{box-sizing:border-box}body{margin:0;background:#f3f0e7;color:var(--ink);font-family:Tahoma,"Noto Naskh Arabic",sans-serif}
+header{background:var(--green);color:#fff;padding:17px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:3}
+header strong{font-size:18px}header small{display:block;color:#e7d5a8;font-size:11px;margin-top:4px}
+button,input{font:inherit}button{cursor:pointer}.header-btn{border:1px solid #ffffff55;background:transparent;color:white;border-radius:9px;padding:9px 12px}
+main{max-width:760px;margin:auto;padding:15px}.intro{background:var(--paper);border:1px solid #d8c69f;border-radius:15px;padding:22px 16px;text-align:center;margin:4px 0 18px}
+.intro .orn{font-size:27px;color:var(--gold)}h1{font-size:29px;color:var(--green);margin:8px 0}.intro p{font-size:13px;color:var(--muted);line-height:1.9;margin:0}
+.search{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:white;margin-bottom:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.surah{display:flex;align-items:center;gap:10px;text-align:right;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:12px;color:var(--ink)}
+.num{width:32px;height:32px;border:1px solid #d8c69f;border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:12px;flex-shrink:0}
+.surah b{font-size:15px}.surah small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+#reader{display:none}.back{border:0;background:transparent;color:var(--green);padding:12px 0;font-weight:bold}
+.shead{text-align:center;padding:20px;background:var(--paper);border:1px solid #d8c69f;border-radius:13px;margin-bottom:12px}.shead h2{font-size:27px;color:var(--green);margin:8px}
+.verse{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:15px;margin:10px 0}
+.qtext{font-family:"Noto Naskh Arabic",Tahoma,serif;font-size:24px;line-height:2.15;text-align:justify}
+.vnum{color:var(--gold);font-size:13px;white-space:nowrap;margin-right:5px}
+.tbtn{border:1px solid #cbb98e;color:var(--green);background:#f3f0e7;border-radius:8px;padding:7px 11px;margin-top:10px;font-size:12px}
+.tafsir{display:none;border-right:3px solid var(--gold);padding:10px 12px;margin-top:12px;background:#f4f1e8;border-radius:5px;font-size:14px;line-height:2}
+footer{text-align:center;color:var(--muted);font-size:10px;padding:22px 8px;line-height:1.8}
+.empty{text-align:center;color:var(--muted);padding:25px}
+body.dark{background:#17211d;color:#e9e5d8}body.dark .intro,body.dark .surah,body.dark .shead,body.dark .verse{background:#202b27;color:#e9e5d8;border-color:#3a4841}body.dark .search{background:#202b27;color:#e9e5d8;border-color:#3a4841}body.dark .qtext{color:#f1eddf}body.dark .tafsir,body.dark .tbtn{background:#2d3c35;color:#e9e5d8;border-color:#56695e}body.dark h1,body.dark .shead h2{color:#b4d0bd}
+@media(max-width:360px){.grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div><strong>المصحف الشريف</strong><small>القرآن الكريم والتفسير الميسر · يعمل دون إنترنت</small></div><button class="header-btn" onclick="document.body.classList.toggle('dark')">☾</button></header>
+<main>
+<section id="home"><div class="intro"><div class="orn">۞</div><p>بسم الله الرحمن الرحيم</p><h1>القرآن الكريم</h1><p>النص العثماني مع التفسير الميسر، محفوظان داخل التطبيق للقراءة دون اتصال.</p></div>
+<input id="search" class="search" placeholder="ابحث عن سورة أو رقمها" oninput="renderList()">
+<div id="list" class="grid"><p class="empty">جارٍ تحميل فهرس السور…</p></div></section>
+<section id="reader"><button class="back" onclick="goHome()">← العودة إلى الفهرس</button><div class="shead"><div style="color:var(--gold)">﴿ ۞ ﴾</div><h2 id="surahName"></h2><small id="surahMeta"></small></div><div id="verses"></div></section>
+</main><footer>القرآن الكريم: Tanzil Project · Uthmani 1.1 · CC BY 3.0<br>التفسير الميسر: مجمع الملك فهد لطباعة المصحف الشريف · QuranEnc.com · الإصدار 1.0.1</footer>
+<script>
+let surahs=[],quran={},tafsir={};
+async function loadData(){try{surahs=await (await fetch('data/surahs.json')).json();renderList()}catch(e){document.getElementById('list').innerHTML='<p class="empty">تعذر قراءة ملفات المصحف المضمنة.</p>'}}
+function renderList(){const q=(document.getElementById('search').value||'').trim();const rows=surahs.filter(s=>s.name_ar.includes(q)||String(s.number).includes(q));document.getElementById('list').innerHTML=rows.map(s=>'<button class="surah" onclick="openSurah('+s.number+')"><span class="num">'+String(s.number).padStart(2,'0')+'</span><span><b>'+s.name_ar+'</b><small>'+s.ayah_count+' آية</small></span></button>').join('')||'<p class="empty">لا توجد نتائج</p>'}
+async function openSurah(n){try{const [q,t]=await Promise.all([getJson('data/quran/'+pad(n)+'.json',quran,n),getJson('data/tafsir/'+pad(n)+'.json',tafsir,n)]);document.getElementById('home').style.display='none';document.getElementById('reader').style.display='block';document.getElementById('surahName').textContent=q.name_ar;document.getElementById('surahMeta').textContent=q.ayahs.length+' آية';const byAyah=new Map(t.entries.map(x=>[x.ayah,x]));document.getElementById('verses').innerHTML=q.ayahs.map(a=>{const item=byAyah.get(a.number);const explanation=item?item.translation:'لا يتوفر تفسير لهذه الآية ضمن النسخة المحفوظة.';return '<article class="verse"><div class="qtext">'+a.text_uthmani+' <span class="vnum">۞ '+a.number+'</span></div><button class="tbtn" onclick="toggleTafsir(this)">عرض التفسير الميسر</button><div class="tafsir">'+escapeHtml(explanation)+'</div></article>'}).join('');window.scrollTo(0,0)}catch(e){alert('تعذر فتح السورة من ملفات التطبيق: '+e.message)}}
+function pad(n){return String(n).padStart(3,'0')}
+async function getJson(path,cache,n){if(cache[n])return cache[n];const data=await (await fetch(path)).json();cache[n]=data;return data}
+function toggleTafsir(btn){const panel=btn.nextElementSibling;const open=panel.style.display==='block';panel.style.display=open?'none':'block';btn.textContent=open?'عرض التفسير الميسر':'إخفاء التفسير'}
+function goHome(){document.getElementById('reader').style.display='none';document.getElementById('home').style.display='block';window.scrollTo(0,0)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+loadData();
+</script></body></html>

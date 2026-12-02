@@ -1,0 +1,49 @@
+name: Build offline Android APK
+on:
+  push:
+    branches: [build/android-offline-apk]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare offline Quran and tafsir assets
+        env:
+          TAFSIR_SOURCE_COMMIT: 49613cf4ebba5155257915bbde003a0cea276020
+        run: |
+          mkdir -p android/app/src/main/assets/data/quran android/app/src/main/assets/data/tafsir
+          cp packages/quran-data/content/surahs.json android/app/src/main/assets/data/surahs.json
+          cp packages/quran-data/content/tanzil/surahs/*.json android/app/src/main/assets/data/quran/
+          mkdir -p /tmp/quranenc
+          git archive "$TAFSIR_SOURCE_COMMIT" packages/quran-data/content/quranenc/arabic-moyassar | tar -x -C /tmp/quranenc
+          cp /tmp/quranenc/packages/quran-data/content/quranenc/arabic-moyassar/surahs/*.json android/app/src/main/assets/data/tafsir/
+          cp /tmp/quranenc/packages/quran-data/content/quranenc/arabic-moyassar/manifest.json android/app/src/main/assets/data/tafsir-manifest.json
+          cp /tmp/quranenc/packages/quran-data/content/quranenc/arabic-moyassar/REPUBLICATION-TERMS.txt android/app/src/main/assets/data/TAFSIR-REPUBLICATION-TERMS.txt
+          test "$(find android/app/src/main/assets/data/quran -name '*.json' | wc -l)" -eq 114
+          test "$(find android/app/src/main/assets/data/tafsir -name '*.json' | wc -l)" -eq 114
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mushaf-offline-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
