@@ -11,7 +11,7 @@ git clone --recurse-submodules https://github.com/azd103307-bot/SHADOW-Xx.git
 cd SHADOW-Xx/tools/FreeAIGateway
 
 ENCRYPTION_KEY="$(openssl rand -hex 32)"
-printf "ENCRYPTION_KEY=%s\nPORT=3001\nDASHBOARD_ORIGINS=https://localhost\n" "$ENCRYPTION_KEY" > .env
+printf "ENCRYPTION_KEY=%s\nPORT=3001\nDASHBOARD_ORIGINS=http://localhost\n" "$ENCRYPTION_KEY" > .env
 
 docker compose up -d
 ```
@@ -22,7 +22,7 @@ docker compose up -d
 
 - استخدم نطاق HTTPS وشهادة TLS صحيحة.
 - اجعل reverse proxy يمرر الطلبات إلى المنفذ الداخلي 3001.
-- اضبط `DASHBOARD_ORIGINS=https://localhost` في بيئة الخادم للسماح بأصل تطبيق Capacitor على Android.
+- اضبط `DASHBOARD_ORIGINS=http://localhost` في بيئة الخادم للسماح بأصل تطبيق Capacitor على Android.
 - أعد تشغيل الحاوية بعد تعديل متغيرات البيئة.
 - لا تفتح منفذ 3001 مباشرة للإنترنت ولا تستخدم `HOST_BIND=0.0.0.0` على خادم عام. المشروع الأصلي مصمم لمستخدم واحد؛ ضع reverse proxy مع TLS وقيود وصول إضافية، ولا تشارك مفتاح البوابة.
 
