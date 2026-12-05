@@ -30,10 +30,15 @@ jobs:
       - name: Install dependencies
         working-directory: games/2048
         run: npm install
+      - name: Prepare offline web assets
+        working-directory: games/2048
+        run: |
+          mkdir -p www
+          cp -R index.html js style meta favicon.ico www/
       - name: Generate Android project
         working-directory: games/2048
         run: npx cap add android
-      - name: Copy game into Android app
+      - name: Sync offline game into Android app
         working-directory: games/2048
         run: npx cap sync android
       - name: Build debug APK
