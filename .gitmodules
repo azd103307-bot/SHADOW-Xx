@@ -1,0 +1,3 @@
+[submodule "tools/FreeAIGateway"]
+	path = tools/FreeAIGateway
+	url = https://github.com/Hansade2005/FreeAIGateway.git
