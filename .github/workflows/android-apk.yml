@@ -38,24 +38,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: apps/android-client/package.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
-      - name: Install dependencies
-        working-directory: apps/android-client
-        run: npm install
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+          run_install: false
+
+      - name: Install Android client dependencies
+        run: pnpm install --filter shadow-ai-android-client --no-frozen-lockfile
 
       - name: Build web client
-        working-directory: apps/android-client
-        run: npm run build
+        run: pnpm --filter shadow-ai-android-client build
 
       - name: Generate Android project
         working-directory: apps/android-client
-        run: npx cap add android
+        run: pnpm exec cap add android
 
       - name: Sync Capacitor
         working-directory: apps/android-client
-        run: npx cap sync android
+        run: pnpm exec cap sync android
 
       - name: Build debug APK
         working-directory: apps/android-client/android
