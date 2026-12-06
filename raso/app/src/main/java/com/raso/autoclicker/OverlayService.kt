@@ -19,7 +19,6 @@ import org.json.JSONObject
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private var bubble: View? = null
-    private var panel: View? = null
     private var radialMenu: View? = null
     private val points = mutableListOf<TapPoint>()
     private val prefs by lazy { getSharedPreferences("raso", MODE_PRIVATE) }
@@ -120,9 +119,15 @@ class OverlayService : Service() {
     }
 
     private fun showBubble() {
-        val b = roundControl("راسو", 0xFF0759B8.toInt()) { toggleRadialMenu() }.apply {
-            textSize = 15f
+        val b = roundControl("●", Color.WHITE) { toggleRadialMenu() }.apply {
+            textSize = 28f
+            setTextColor(0xFF1677D2.toInt())
             typeface = android.graphics.Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.WHITE)
+                setStroke(dp(2), 0xFF1677D2.toInt())
+            }
         }
         bubble = b
         val p = WindowManager.LayoutParams(
@@ -171,24 +176,31 @@ class OverlayService : Service() {
             lp.setMargins(dp(5), dp(5), dp(5), dp(5))
             menu.addView(v, lp)
         }
-        add("تسجيل", 0xFF8A4BC2.toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL) {
-            Toast.makeText(this, "تسجيل اللمسات داخل التطبيقات غير متاح حالياً على Android. استخدم «نقطة» لإدخال الإحداثيات.", Toast.LENGTH_LONG).show()
+        add("نقطة", 0xFF087F8C.toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL) {
+            toggleRadialMenu(); showPointDialog()
         }
-        add("نقطة", 0xFF087F8C.toInt(), Gravity.CENTER_VERTICAL or Gravity.LEFT) { toggleRadialMenu(); showPanel() }
-        add("تشغيل", 0xFF16834A.toInt(), Gravity.CENTER_VERTICAL or Gravity.RIGHT) {
+        add("التكرار", 0xFF42536D.toInt(), Gravity.CENTER_VERTICAL or Gravity.LEFT) {
+            toggleRadialMenu(); showLoopsDialog()
+        }
+        add("السرعة", 0xFF42536D.toInt(), Gravity.CENTER_VERTICAL or Gravity.RIGHT) {
+            toggleRadialMenu(); showSpeedDialog()
+        }
+        add("تشغيل", 0xFF16834A.toInt(), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) {
             toggleRadialMenu()
-            if (points.isEmpty()) Toast.makeText(this, "أضف نقطة أولاً من زر «نقطة»", Toast.LENGTH_LONG).show()
+            if (points.isEmpty()) Toast.makeText(this, "أضف نقطة أولاً", Toast.LENGTH_LONG).show()
             else if (!isRASOAccessibilityEnabled()) Toast.makeText(this, "فعّل خدمة راسو من تسهيل الاستخدام", Toast.LENGTH_LONG).show()
             else startWhenServiceConnected(points.toList(), loops, speed)
         }
-        add("إيقاف", 0xFFB83232.toInt(), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) {
+        add("إيقاف", 0xFFB83232.toInt(), Gravity.BOTTOM or Gravity.LEFT) {
+            toggleRadialMenu()
             ClickAccessibilityService.instance?.stop()
             Toast.makeText(this, "تم إيقاف النقر", Toast.LENGTH_SHORT).show()
         }
-        add("إعدادات", 0xFF42536D.toInt(), Gravity.TOP or Gravity.LEFT) { toggleRadialMenu(); showPanel() }
-        add("نقاط: ${points.size}", 0xFF34445C.toInt(), Gravity.TOP or Gravity.RIGHT) { toggleRadialMenu(); showPanel() }
-        add("×", 0xFF17243A.toInt(), Gravity.BOTTOM or Gravity.LEFT) { toggleRadialMenu() }
-        add("×", 0xFF17243A.toInt(), Gravity.BOTTOM or Gravity.RIGHT) { toggleRadialMenu() }
+        add("مسح", 0xFF8A3434.toInt(), Gravity.BOTTOM or Gravity.RIGHT) {
+            toggleRadialMenu()
+            points.clear(); persist()
+            Toast.makeText(this, "تم حذف جميع النقاط", Toast.LENGTH_SHORT).show()
+        }
         val p = WindowManager.LayoutParams(
             size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
@@ -203,62 +215,79 @@ class OverlayService : Service() {
         wm.addView(menu, p)
     }
 
-    private fun showPanel() {
-        if (panel != null) { try { wm.removeView(panel) } catch (_: Exception) {}; panel=null; return }
-        val content = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(14,10,14,10); setBackgroundColor(0xF21B2940.toInt()) }
-        val scroll = ScrollView(this).apply { addView(content) }
-        panel=scroll
-        fun button(t:String, f:()->Unit) { content.addView(Button(this).apply { text=t; setOnClickListener { f() } }) }
-        fun field(h:String, v:String="") = EditText(this).apply { hint=h; setSingleLine(true); setText(v) }
-        content.addView(TextView(this).apply { text="راسو — لوحة التحكم"; textSize=18f; setTextColor(-1) })
-        val x=field("X بالبكسل","500"); val y=field("Y بالبكسل","900"); val d=field("التأخير الإضافي ms","0")
-        content.addView(x); content.addView(y); content.addView(d)
-        button("إضافة نقطة") {
-            val xx=x.text.toString().toFloatOrNull(); val yy=y.text.toString().toFloatOrNull(); val dd=d.text.toString().toLongOrNull() ?: 0
-            val dm=resources.displayMetrics
-            if (xx==null || yy==null || dd<0 || xx<0 || yy<0 || xx>=dm.widthPixels || yy>=dm.heightPixels) {
-                Toast.makeText(this,"تحقق من الإحداثيات والتأخير",Toast.LENGTH_SHORT).show()
-            } else { points.add(TapPoint(xx,yy,dd.coerceAtMost(5000))); persist(); Toast.makeText(this,"تمت إضافة النقطة",Toast.LENGTH_SHORT).show() }
+    private fun showPointDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
         }
-        val loopField=field("عدد الإعادات",loops.toString()); content.addView(loopField)
-        val speedSpinner=Spinner(this)
-        val speeds=listOf("1","10","20","50","90","1000")
-        speedSpinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,speeds)
-        speedSpinner.setSelection(speeds.indexOf(speed.toString()).coerceAtLeast(0)); content.addView(speedSpinner)
-        button("حفظ الإعدادات") {
-            loops=loopField.text.toString().toIntOrNull()?.coerceIn(1,100000) ?: loops
-            speed=speeds[speedSpinner.selectedItemPosition].toInt(); persist()
-            Toast.makeText(this,"تم الحفظ",Toast.LENGTH_SHORT).show()
+        fun field(hintText: String, value: String) = EditText(this).apply {
+            hint = hintText
+            setSingleLine(true)
+            setText(value)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
-        button("تشغيل") {
-            loops=loopField.text.toString().toIntOrNull()?.coerceIn(1,100000) ?: loops
-            speed=speeds[speedSpinner.selectedItemPosition].toInt(); persist()
-            if (points.isEmpty()) {
-                Toast.makeText(this,"أضف نقطة نقر واحدة على الأقل أولاً",Toast.LENGTH_LONG).show()
-            } else if (!isRASOAccessibilityEnabled()) {
-                Toast.makeText(this,"خدمة راسو غير مفعّلة في إعدادات تسهيل الاستخدام",Toast.LENGTH_LONG).show()
-            } else {
-                startWhenServiceConnected(points.toList(), loops, speed)
+        val x = field("إحداثي X", "500")
+        val y = field("إحداثي Y", "900")
+        val delay = field("التأخير بالمللي ثانية", "0")
+        box.addView(x); box.addView(y); box.addView(delay)
+        AlertDialog.Builder(this)
+            .setTitle("إضافة نقطة نقر")
+            .setView(box)
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("إضافة") { _, _ ->
+                val xx = x.text.toString().toFloatOrNull()
+                val yy = y.text.toString().toFloatOrNull()
+                val dd = delay.text.toString().toLongOrNull() ?: 0L
+                val dm = resources.displayMetrics
+                if (xx == null || yy == null || dd < 0 || xx < 0 || yy < 0 ||
+                    xx >= dm.widthPixels || yy >= dm.heightPixels) {
+                    Toast.makeText(this, "تحقق من الإحداثيات والتأخير", Toast.LENGTH_SHORT).show()
+                } else {
+                    points.add(TapPoint(xx, yy, dd.coerceAtMost(5000)))
+                    persist()
+                    Toast.makeText(this, "أضيفت النقطة. الإجمالي: ${points.size}", Toast.LENGTH_SHORT).show()
+                }
+            }.show()
+    }
+
+    private fun showLoopsDialog() {
+        val input = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(loops.toString())
+            hint = "عدد مرات التكرار"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("عدد التكرارات")
+            .setView(input)
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("حفظ") { _, _ ->
+                loops = input.text.toString().toIntOrNull()?.coerceIn(1, 100000) ?: loops
+                persist()
+                Toast.makeText(this, "تم حفظ التكرار: $loops", Toast.LENGTH_SHORT).show()
+            }.show()
+    }
+
+    private fun showSpeedDialog() {
+        val choices = arrayOf("1", "10", "20", "50", "90", "1000")
+        val selected = choices.indexOf(speed.toString()).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("سرعة النقر")
+            .setSingleChoiceItems(choices, selected) { dialog, which ->
+                speed = choices[which].toInt()
+                persist()
+                dialog.dismiss()
+                Toast.makeText(this, "تم حفظ السرعة: $speed", Toast.LENGTH_SHORT).show()
             }
-        }
-        button("إيقاف فوري") { ClickAccessibilityService.instance?.stop() }
-        button("حذف جميع النقاط") { points.clear(); persist(); Toast.makeText(this,"حُذفت النقاط",Toast.LENGTH_SHORT).show() }
-        button("إغلاق اللوحة") { showPanel() }
-        val p=WindowManager.LayoutParams(
-            (resources.displayMetrics.widthPixels*0.86f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM,
-            PixelFormat.TRANSLUCENT
-        ).apply { gravity=Gravity.CENTER }
-        wm.addView(scroll,p)
+            .setNegativeButton("إغلاق", null)
+            .show()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int)=START_STICKY
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
         ClickAccessibilityService.instance?.stop()
-        try { radialMenu?.let { wm.removeView(it) }; panel?.let { wm.removeView(it) }; bubble?.let { wm.removeView(it) } } catch (_: Exception) {}
-        panel=null; radialMenu=null; bubble=null
+        try { radialMenu?.let { wm.removeView(it) }; bubble?.let { wm.removeView(it) } } catch (_: Exception) {}
+        radialMenu=null; bubble=null
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
