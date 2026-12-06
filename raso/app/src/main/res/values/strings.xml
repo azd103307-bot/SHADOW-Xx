@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">راسو RASO</string>
-    <string name="accessibility_description">تنفيذ النقرات التي يحددها المستخدم بموافقته.</string>
+    <string name="accessibility_service_label">راسو RASO - خدمة النقر</string>
+    <string name="accessibility_description">خدمة راسو لتنفيذ النقرات التي يحددها المستخدم على الشاشة بعد تفعيلها يدوياً.</string>
 </resources>
