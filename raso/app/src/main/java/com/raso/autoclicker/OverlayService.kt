@@ -1,6 +1,7 @@
 package com.raso.autoclicker
 
 import android.app.*
+import android.accessibilityservice.GestureDescription
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
