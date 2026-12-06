@@ -1,10 +1,14 @@
 package com.raso.autoclicker
 
 import android.app.*
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.view.*
 import android.widget.*
 import org.json.JSONArray
@@ -16,6 +20,7 @@ class OverlayService : Service() {
     private var panel: View? = null
     private val points = mutableListOf<TapPoint>()
     private val prefs by lazy { getSharedPreferences("raso", MODE_PRIVATE) }
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var loops = 10
     private var speed = 10
 
@@ -33,6 +38,42 @@ class OverlayService : Service() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         restore()
         showBubble()
+    }
+
+    private fun isRASOAccessibilityEnabled(): Boolean {
+        val component = ComponentName(this, ClickAccessibilityService::class.java)
+        val enabledServices = Settings.Secure.getString(
+            contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+        return enabledServices.split(':').any { item ->
+            ComponentName.unflattenFromString(item) == component
+        }
+    }
+
+    private fun startWhenServiceConnected(
+        selectedPoints: List<TapPoint>,
+        selectedLoops: Int,
+        selectedSpeed: Int,
+        attemptsLeft: Int = 10
+    ) {
+        val accessibility = ClickAccessibilityService.instance
+        if (accessibility != null) {
+            accessibility.play(selectedPoints, selectedLoops, selectedSpeed)
+            Toast.makeText(this, "بدأ راسو تنفيذ النقرات", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (attemptsLeft > 0) {
+            mainHandler.postDelayed({
+                startWhenServiceConnected(selectedPoints, selectedLoops, selectedSpeed, attemptsLeft - 1)
+            }, 300)
+        } else {
+            Toast.makeText(
+                this,
+                "إعدادات Android تؤكد تفعيل خدمة راسو، لكن النظام لم يشغّلها. أوقف خدمة راسو من تسهيل الاستخدام ثم فعّلها مجدداً، وبعدها أعد المحاولة.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun restore() {
@@ -95,7 +136,7 @@ class OverlayService : Service() {
         button("إضافة نقطة") {
             val xx=x.text.toString().toFloatOrNull(); val yy=y.text.toString().toFloatOrNull(); val dd=d.text.toString().toLongOrNull() ?: 0
             val dm=resources.displayMetrics
-            if (xx==null || yy==null || xx<0 || yy<0 || xx>=dm.widthPixels || yy>=dm.heightPixels || dd<0) {
+            if (xx==null || yy==null || dd<0 || xx<0 || yy<0 || xx>=dm.widthPixels || yy>=dm.heightPixels) {
                 Toast.makeText(this,"تحقق من الإحداثيات والتأخير",Toast.LENGTH_SHORT).show()
             } else { points.add(TapPoint(xx,yy,dd.coerceAtMost(5000))); persist(); Toast.makeText(this,"تمت إضافة النقطة",Toast.LENGTH_SHORT).show() }
         }
@@ -112,9 +153,13 @@ class OverlayService : Service() {
         button("تشغيل") {
             loops=loopField.text.toString().toIntOrNull()?.coerceIn(1,100000) ?: loops
             speed=speeds[speedSpinner.selectedItemPosition].toInt(); persist()
-            val service=ClickAccessibilityService.instance
-            if (service==null) Toast.makeText(this,"فعّل خدمة إمكانية الوصول أولاً",Toast.LENGTH_LONG).show()
-            else { service.play(points.toList(),loops,speed); Toast.makeText(this,"بدأ التشغيل",Toast.LENGTH_SHORT).show() }
+            if (points.isEmpty()) {
+                Toast.makeText(this,"أضف نقطة نقر واحدة على الأقل أولاً",Toast.LENGTH_LONG).show()
+            } else if (!isRASOAccessibilityEnabled()) {
+                Toast.makeText(this,"خدمة راسو غير مفعّلة في إعدادات تسهيل الاستخدام",Toast.LENGTH_LONG).show()
+            } else {
+                startWhenServiceConnected(points.toList(), loops, speed)
+            }
         }
         button("إيقاف فوري") { ClickAccessibilityService.instance?.stop() }
         button("حذف جميع النقاط") { points.clear(); persist(); Toast.makeText(this,"حُذفت النقاط",Toast.LENGTH_SHORT).show() }
@@ -130,6 +175,7 @@ class OverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int)=START_STICKY
     override fun onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null)
         ClickAccessibilityService.instance?.stop()
         try { panel?.let { wm.removeView(it) }; bubble?.let { wm.removeView(it) } } catch (_: Exception) {}
         panel=null; bubble=null
