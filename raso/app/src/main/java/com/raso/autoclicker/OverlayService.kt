@@ -4,6 +4,8 @@ import android.app.*
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.os.Handler
@@ -18,6 +20,7 @@ class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private var bubble: View? = null
     private var panel: View? = null
+    private var radialMenu: View? = null
     private val points = mutableListOf<TapPoint>()
     private val prefs by lazy { getSharedPreferences("raso", MODE_PRIVATE) }
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -100,10 +103,36 @@ class OverlayService : Service() {
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
     ).apply { gravity = Gravity.TOP or Gravity.START; x = prefs.getInt("bx", 20); y = prefs.getInt("by", 220) }
 
+    private fun roundControl(label: String, color: Int, action: () -> Unit): TextView {
+        return TextView(this).apply {
+            text = label
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+                setStroke(2, 0xFF8CCBFF.toInt())
+            }
+            elevation = 10f
+            setOnClickListener { action() }
+        }
+    }
+
     private fun showBubble() {
-        val b = Button(this).apply { text = "RASO"; setOnClickListener { showPanel() } }
+        val b = roundControl("راسو", 0xFF0759B8.toInt()) { toggleRadialMenu() }.apply {
+            textSize = 15f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
         bubble = b
-        val p = params()
+        val p = WindowManager.LayoutParams(
+            dp(64), dp(64), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = prefs.getInt("bx", 20)
+            y = prefs.getInt("by", 220)
+        }
         b.setOnTouchListener(object : View.OnTouchListener {
             var sx = 0f; var sy = 0f; var ox = 0; var oy = 0; var moved = false
             override fun onTouch(v: View, e: MotionEvent): Boolean {
@@ -113,14 +142,65 @@ class OverlayService : Service() {
                         val dx=(e.rawX-sx).toInt(); val dy=(e.rawY-sy).toInt()
                         if (kotlin.math.abs(dx)+kotlin.math.abs(dy)>8) moved=true
                         p.x=(ox+dx).coerceAtLeast(0); p.y=(oy+dy).coerceAtLeast(0)
-                        wm.updateViewLayout(b,p); prefs.edit().putInt("bx",p.x).putInt("by",p.y).apply(); return true
+                        wm.updateViewLayout(b,p)
+                        prefs.edit().putInt("bx",p.x).putInt("by",p.y).apply()
+                        return true
                     }
-                    MotionEvent.ACTION_UP -> { if (!moved) showPanel(); return true }
+                    MotionEvent.ACTION_UP -> { if (!moved) toggleRadialMenu(); return true }
                 }
                 return false
             }
         })
         wm.addView(b,p)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun toggleRadialMenu() {
+        radialMenu?.let {
+            try { wm.removeView(it) } catch (_: Exception) {}
+            radialMenu = null
+            return
+        }
+        val menu = FrameLayout(this)
+        menu.setBackgroundColor(Color.TRANSPARENT)
+        val size = dp(224)
+        fun add(label: String, color: Int, gravity: Int, action: () -> Unit) {
+            val v = roundControl(label, color, action)
+            val lp = FrameLayout.LayoutParams(dp(62), dp(62), gravity)
+            lp.setMargins(dp(5), dp(5), dp(5), dp(5))
+            menu.addView(v, lp)
+        }
+        add("تسجيل", 0xFF8A4BC2.toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL) {
+            Toast.makeText(this, "تسجيل اللمسات داخل التطبيقات غير متاح حالياً على Android. استخدم «نقطة» لإدخال الإحداثيات.", Toast.LENGTH_LONG).show()
+        }
+        add("نقطة", 0xFF087F8C.toInt(), Gravity.CENTER_VERTICAL or Gravity.LEFT) { toggleRadialMenu(); showPanel() }
+        add("تشغيل", 0xFF16834A.toInt(), Gravity.CENTER_VERTICAL or Gravity.RIGHT) {
+            toggleRadialMenu()
+            if (points.isEmpty()) Toast.makeText(this, "أضف نقطة أولاً من زر «نقطة»", Toast.LENGTH_LONG).show()
+            else if (!isRASOAccessibilityEnabled()) Toast.makeText(this, "فعّل خدمة راسو من تسهيل الاستخدام", Toast.LENGTH_LONG).show()
+            else startWhenServiceConnected(points.toList(), loops, speed)
+        }
+        add("إيقاف", 0xFFB83232.toInt(), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) {
+            ClickAccessibilityService.instance?.stop()
+            Toast.makeText(this, "تم إيقاف النقر", Toast.LENGTH_SHORT).show()
+        }
+        add("إعدادات", 0xFF42536D.toInt(), Gravity.TOP or Gravity.LEFT) { toggleRadialMenu(); showPanel() }
+        add("نقاط: ${points.size}", 0xFF34445C.toInt(), Gravity.TOP or Gravity.RIGHT) { toggleRadialMenu(); showPanel() }
+        add("×", 0xFF17243A.toInt(), Gravity.BOTTOM or Gravity.LEFT) { toggleRadialMenu() }
+        add("×", 0xFF17243A.toInt(), Gravity.BOTTOM or Gravity.RIGHT) { toggleRadialMenu() }
+        val p = WindowManager.LayoutParams(
+            size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            val bx = prefs.getInt("bx", 20)
+            val by = prefs.getInt("by", 220)
+            x = (bx - dp(80)).coerceAtLeast(0)
+            y = (by - dp(80)).coerceAtLeast(0)
+        }
+        radialMenu = menu
+        wm.addView(menu, p)
     }
 
     private fun showPanel() {
@@ -177,8 +257,8 @@ class OverlayService : Service() {
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
         ClickAccessibilityService.instance?.stop()
-        try { panel?.let { wm.removeView(it) }; bubble?.let { wm.removeView(it) } } catch (_: Exception) {}
-        panel=null; bubble=null
+        try { radialMenu?.let { wm.removeView(it) }; panel?.let { wm.removeView(it) }; bubble?.let { wm.removeView(it) } } catch (_: Exception) {}
+        panel=null; radialMenu=null; bubble=null
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
