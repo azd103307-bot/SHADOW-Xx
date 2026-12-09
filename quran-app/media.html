@@ -97,7 +97,7 @@ async function idigbioImages(q){
  const j=await r.json();
  return (j.items||[]).map(x=>{
   const d=x.data||{};
-  const raw=d['dcterms:identifier']||d['http://purl.org/dc/terms/identifier']||'';
+  const raw=d['ac:accessURI']||d['dcterms:identifier']||d['http://purl.org/dc/terms/identifier']||'';
   const src=Array.isArray(raw)?raw[0]:raw;
   const title=d['dwc:scientificName']||d['dwc:genus']||d['dcterms:title']||'صورة عينة من متحف تاريخ طبيعي';
   const record=(x.indexTerms&&x.indexTerms.records||[])[0]||'';
