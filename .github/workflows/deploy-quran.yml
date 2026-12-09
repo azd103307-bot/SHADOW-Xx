@@ -3,9 +3,6 @@ name: Deploy Quran App to GitHub Pages
 on:
   push:
     branches: [main]
-    paths:
-      - "quran-app/**"
-      - ".github/workflows/deploy-quran.yml"
   workflow_dispatch:
 
 permissions:
