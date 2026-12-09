@@ -1,4 +1,5 @@
 name: Build Bayerl Android APK
+# Rebuild APK after expanding media search results and per-item removal.
 # Rebuild after removing external archive links.
 # Rebuild APK after the latest Bayerl media archive updates.
 
