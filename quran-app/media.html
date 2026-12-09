@@ -33,8 +33,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma
 #imageViewer img{max-width:100%;max-height:86vh;object-fit:contain}
 #imageViewer button{position:absolute;top:15px;right:15px;border:0;border-radius:50%;width:42px;height:42px;background:#222;color:white;font-size:24px}
 #imageViewer a{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#302719;color:#f4d98e;padding:10px 15px;border-radius:10px;text-decoration:none;font-size:12px}
-.empty{padding:24px;border:1px dashed #6c5933;border-radius:12px;text-align:center;color:var(--muted)}
-.kindTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.webPreview{padding:13px 14px 5px;color:#d5d0c5;font-size:13px;line-height:1.7;overflow-wrap:anywhere}.webDomain{color:#a99c80;font-size:10px;margin-top:5px;direction:ltr;text-align:right}.empty{padding:24px;border:1px dashed #6c5933;border-radius:12px;text-align:center;color:var(--muted)}
+.kindTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
 .kindTabs button{border:1px solid #49402f;border-radius:12px;padding:12px;background:#171613;color:#d8d0c0;font:inherit;font-weight:650}
 .kindTabs button.active{background:#3a2e19;border-color:#d5b15e;color:#f5d98c;box-shadow:inset 0 0 0 1px #d5b15e55}
 .globalSources{display:flex;gap:7px;overflow-x:auto;padding:3px 0 11px;scrollbar-width:thin}
@@ -42,7 +42,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma
 .globalLabel{font-size:11px;color:#a99c80;padding:0 2px 5px}
 @media(min-width:800px){.app{padding:14px}.card{border-radius:16px}.body{padding:13px 16px 15px}.card h3{font-size:16px}}
 </style></head><body><main class="app"><form id="form" class="search"><input id="q" type="search" placeholder="مثلاً: غزال، طبيعة، سماء..." required><button>⌕ بحث</button></form>
-<div class="kindTabs" role="group" aria-label="اختيار نوع الوسائط"><button type="button" data-kind="images" class="active" aria-pressed="true">🖼️ الصور</button><button type="button" data-kind="videos" aria-pressed="false">🎬 الفيديوهات</button></div>
+<div class="kindTabs" role="group" aria-label="اختيار نوع الوسائط"><button type="button" data-kind="images" class="active" aria-pressed="true">🖼️ الصور</button><button type="button" data-kind="videos" aria-pressed="false">🎬 الفيديوهات</button><button type="button" data-kind="web" aria-pressed="false">🌐 بحث الويب</button></div>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#171613;color:#f5f0e5;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
 const $=s=>document.querySelector(s);let kind='images';let searchRun=0;const limit=()=>45;const searchTerm=q=>q;
@@ -50,22 +50,31 @@ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.datase
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
 function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target="_blank" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
 function makeCard(x){
- const c=node('article','card'),isVideo=!!(x.video||x.embed),media=node('div','mediaFrame');
- if(isVideo){
-  media.className='mediaFrame videoPreview';media.style.aspectRatio='16/9';
-  if(x.poster){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt='معاينة '+(x.title||'الفيديو');im.src=x.poster;media.append(im)}
-  else{const ph=node('div','preview');ph.style.display='grid';ph.style.placeItems='center';ph.textContent='▶ معاينة الفيديو';media.append(ph)}
-  const play=node('button','open','▶');play.type='button';play.setAttribute('aria-label','تشغيل الفيديو');
-  play.onclick=()=>{if(x.embed){const frame=node('iframe','preview');frame.src=x.embed;frame.title=x.title||'مشغل فيديو';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;media.replaceChildren(frame)}else if(x.src){const v=node('video','preview');v.controls=true;v.preload='none';v.playsInline=true;if(x.poster)v.poster=x.poster;v.src=x.src;media.replaceChildren(v);v.play().catch(()=>{})}else if(x.href)window.open(x.href,'_blank','noopener')};
-  media.append(play);
- }else if(x.poster||x.src){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt=x.title||'صورة';im.src=x.poster||x.src;im.onclick=()=>showImage(im.src,x.href);media.append(im)}
- c.append(media);
- const b=node('div','body');b.append(node('span','source',(isVideo?'فيديو':'صورة')+' · '+(x.source||'مصدر مفتوح')));b.append(node('h3','',x.title||'وسيط بدون عنوان'));
- const details=[x.creator,x.license].filter(Boolean).join(' · ');if(details)b.append(node('div','meta',details));
+ const c=node('article','card'),isWeb=!!x.web,isVideo=!!(x.video||x.embed),media=node('div','mediaFrame');
+ if(isWeb){
+  media.className='webPreview';
+  if(x.snippet)media.textContent=x.snippet;
+  if(x.domain){const domain=node('div','webDomain',x.domain);media.append(domain)}
+  c.append(media);
+ }else{
+  if(isVideo){
+   media.className='mediaFrame videoPreview';media.style.aspectRatio='16/9';
+   if(x.poster){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt='معاينة '+(x.title||'الفيديو');im.src=x.poster;media.append(im)}
+   else{const ph=node('div','preview');ph.style.display='grid';ph.style.placeItems='center';ph.textContent='▶ معاينة الفيديو';media.append(ph)}
+   const play=node('button','open','▶');play.type='button';play.setAttribute('aria-label','تشغيل الفيديو');
+   play.onclick=()=>{if(x.embed){const frame=node('iframe','preview');frame.src=x.embed;frame.title=x.title||'مشغل فيديو';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;media.replaceChildren(frame)}else if(x.src){const v=node('video','preview');v.controls=true;v.preload='none';v.playsInline=true;if(x.poster)v.poster=x.poster;v.src=x.src;media.replaceChildren(v);v.play().catch(()=>{})}else if(x.href)window.open(x.href,'_blank','noopener')};
+   media.append(play);
+  }else if(x.poster||x.src){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt=x.title||'صورة';im.src=x.poster||x.src;im.onclick=()=>showImage(im.src,x.href);media.append(im)}
+  c.append(media);
+ }
+ const b=node('div','body');
+ b.append(node('span','source',isWeb?'بحث ويب · '+(x.source||'محرك بحث عام'):(isVideo?'فيديو':'صورة')+' · '+(x.source||'مصدر مفتوح')));
+ b.append(node('h3','',x.title||'نتيجة بدون عنوان'));
+ const details=[x.creator,x.license,x.language,x.published_at].filter(Boolean).join(' · ');if(details)b.append(node('div','meta',details));
  const actions=node('div','feedActions');
  const like=node('button','feedAction','♡ إعجاب');like.type='button';like.onclick=()=>{const on=like.classList.toggle('active');like.textContent=on?'♥ أعجبني':'♡ إعجاب'};
  const share=node('button','feedAction','↗ مشاركة');share.type='button';share.onclick=async()=>{const data={title:x.title||'بايرل',url:x.href||x.src||location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);share.textContent='✓ تم نسخ الرابط'}}catch(e){}};
- const a=node('a','open','فتح المصدر ↗');a.href=x.href||'#';a.target='_blank';a.rel='noopener noreferrer';
+ const a=node('a','open','فتح النتيجة ↗');a.href=x.href||'#';a.target='_blank';a.rel='noopener noreferrer';
  actions.append(like,share,a);b.append(actions);c.append(b);
  const del=node('button','deleteResult','×');del.type='button';del.setAttribute('aria-label','حذف');del.onclick=()=>{c.remove();updateVisibleCount()};c.append(del);
  return c
@@ -75,6 +84,18 @@ async function commons(q){const p=new URLSearchParams({action:'query',generator:
 async function commonsVideo(q){const p=new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:video',gsrnamespace:'6',gsrlimit:String(limit()),prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',format:'json',origin:'*'});const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p);if(!r.ok)throw Error();const j=await r.json();return Object.values(j.query?.pages||{}).map(x=>{const i=x.imageinfo?.[0]||{},m=i.extmetadata||{},url=i.url||'',isVideo=/\.(webm|ogv|mp4)(?:$|[?#])/i.test(url);return{title:x.title?.replace(/^File:/,''),src:isVideo?url:(i.thumburl||url),poster:i.thumburl||'',video:isVideo,href:i.descriptionurl,source:'Wikimedia Commons',license:m.LicenseShortName?.value||'',creator:m.Artist?.value||''}}).filter(x=>x.video)}
 async function archiveVideo(q){const u=new URL('https://archive.org/advancedsearch.php');u.searchParams.set('q','('+q+') AND mediatype:movies');u.searchParams.append('fl[]','identifier');u.searchParams.append('fl[]','title');u.searchParams.set('rows',String(limit()));u.searchParams.set('output','json');const r=await fetch(u);if(!r.ok)throw Error();const j=await r.json();return Promise.all((j.response?.docs||[]).map(async x=>{const id=x.identifier;let src='';try{const mr=await fetch('https://archive.org/metadata/'+encodeURIComponent(id));if(mr.ok){const meta=await mr.json();const file=(meta.files||[]).find(f=>/\.(mp4|webm|ogv)$/i.test(f.name||''));if(file)src='https://archive.org/download/'+encodeURIComponent(id)+'/'+(file.name||'').split('/').map(encodeURIComponent).join('/');}}catch(e){}return{title:x.title||id,src,poster:'https://archive.org/services/img/'+encodeURIComponent(id),video:!!src,href:'https://archive.org/details/'+encodeURIComponent(id),source:'Internet Archive',license:'راجع صفحة العنصر'};}))}
 
+async function freeSerp(q){
+ const u=new URL('https://freeserp.ai/api.php');
+ u.searchParams.set('index','web');u.searchParams.set('q',q);u.searchParams.set('size','30');
+ const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('FreeSerp');
+ const j=await r.json();if(j.ok===false)throw Error(j.error||'FreeSerp response');
+ return(j.results||[]).map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.snippet||x.description||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),language:x.language||'',published_at:x.published_at||'',source:'FreeSerp · فهرس ويب عام'})).filter(x=>x.href)
+}
+async function mwmbl(q){
+ const u=new URL('https://api.mwmbl.org/api/v2/search/');u.searchParams.set('q',q);
+ const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('Mwmbl');
+ const j=await r.json();return(j.results||[]).map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.snippet||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),source:'Mwmbl · بحث ويب مستقل'})).filter(x=>x.href)
+}
 function renderRegionalArchives(){const box=$('#regionalArchives');box.replaceChildren();}
 function renderSourceList(){renderRegionalArchives();const names=kind==='images'?['Openverse','Wikimedia Commons','Library of Congress','The Met Museum','Art Institute of Chicago','Cleveland Museum of Art','NASA Images','Victoria and Albert Museum · بريطانيا','Wellcome Collection · بريطانيا','Minneapolis Institute of Art · الولايات المتحدة','Rijksmuseum · هولندا','SMK National Gallery · الدنمارك','Japan Search · اليابان']:['Wikimedia Commons · منصة ملفات عامة','Internet Archive · مكتبة وسائط عامة','Library of Congress · أرشيف عام','NASA Video · أرشيف فيديو','PeerTube · منصة فيديو مفتوحة','media.ccc.de · أرشيف فيديو','Invidious · بحث فيديو عام'];const box=$('#sourceList');box.replaceChildren();names.forEach(name=>box.append(node('span','sourceTag',name)))}
 function secureLink(v){return String(v||'').replace(/^http:\/\//i,'https://')}
@@ -119,6 +140,7 @@ async function search(q){
  $('#feed').replaceChildren();
  const jobsI=[()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
  const jobsV=[()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q))];
+ const jobsW=[()=>freeSerp(q),()=>mwmbl(q)];
  const seen=new Set();let count=0;
  const append=(rows)=>{
   if(run!==searchRun)return;
@@ -130,7 +152,7 @@ async function search(q){
   async function worker(){while(cursor<jobs.length&&run===searchRun){const i=cursor++;try{const rows=await jobs[i]();append(rows)}catch(e){}}}
   await Promise.all(Array.from({length:5},worker));
  };
- await runGroup(kind==='images'?jobsI:jobsV);
+ await runGroup(kind==='images'?jobsI:(kind==='videos'?jobsV:jobsW));
 }
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
 $('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};$('#q').value='';
