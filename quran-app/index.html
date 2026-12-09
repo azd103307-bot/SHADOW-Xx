@@ -21,6 +21,10 @@
   <button class="tile red" onclick="showSection('reciters')"><span class="symbol">🎙️</span><strong>القرّاء</strong><small>30 قارئاً وتلاوات المصحف</small></button>
   <button class="tile blue" onclick="showSection('library')"><span class="symbol">📥</span><strong>مكتبتي دون إنترنت</strong><small>السور المحفوظة على جهازك</small></button>
  </div>
+ <div class="tiles" style="margin-top:12px">
+  <a class="tile" href="./media.html" style="background:linear-gradient(140deg,#277b70,#17483f);text-decoration:none"><span class="symbol">🖼️</span><strong>الصور والفيديوهات</strong><small>بحث في مكتبات الوسائط المفتوحة</small></a>
+  <a class="tile" href="./sounds.html" style="background:linear-gradient(140deg,#8a6a32,#493516);text-decoration:none"><span class="symbol">🎧</span><strong>الأصوات</strong><small>بحث وتشغيل الملفات الصوتية</small></a>
+ </div>
  <section id="home" class="section active"><div class="section-head"><h2>ابدأ رحلتك</h2></div><div class="empty">اختر الأيقونة الحمراء لاستعراض القرّاء، أو الزرقاء للاستماع إلى محفوظاتك دون إنترنت.</div><p class="notice">يتم جلب أسماء القرّاء والتلاوات من خدمة MP3Quran العامة. يلزم الإنترنت للتصفح والاستماع لأول مرة.</p></section>
  <section id="reciters" class="section"><div class="section-head"><div><h2>القرّاء</h2><div class="muted">اختر قارئاً لعرض السور المتاحة</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><input class="search" id="reciterSearch" placeholder="ابحث عن قارئ..." oninput="filterReciters()"><div id="reciterList" class="list"><div class="empty">جارٍ تحميل القرّاء...</div></div></section>
  <section id="surahs" class="section"><div class="section-head"><div><h2 id="selectedReciter">السور</h2><div class="muted">تشغيل مباشر أو تنزيل للحفظ</div></div><button class="back" onclick="showSection('reciters')">القرّاء</button></div><div id="surahList" class="surah-grid"><div class="empty">جارٍ تحميل السور...</div></div></section>
