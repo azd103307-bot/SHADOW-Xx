@@ -1,4 +1,4 @@
-name: Build Quran Audio Android APK
+name: Build Bayerl Android APK
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Prepare Quran audio app interface
+      - name: Prepare Bayerl app interface
         run: |
           test -s quran-app/index.html
           mkdir -p android/app/src/main/assets
@@ -39,7 +39,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: mushafi-quran-audio-android-apk
+          name: bayerl-android-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
