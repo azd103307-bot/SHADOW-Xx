@@ -42,6 +42,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma
 .globalLabel{font-size:11px;color:#a99c80;padding:0 2px 5px}
 @media(min-width:800px){.app{padding:14px}.card{border-radius:16px}.body{padding:13px 16px 15px}.card h3{font-size:16px}}
 </style></head><body><main class="app"><form id="form" class="search"><input id="q" type="search" placeholder="مثلاً: غزال، طبيعة، سماء..." required><button>⌕ بحث</button></form>
+<div class="kindTabs" role="group" aria-label="اختيار نوع الوسائط"><button type="button" data-kind="images" class="active" aria-pressed="true">🖼️ الصور</button><button type="button" data-kind="videos" aria-pressed="false">🎬 الفيديوهات</button></div><div class="globalLabel">مصادر عالمية إضافية — افتحها للبحث مباشرة</div><nav id="globalSources" class="globalSources" aria-label="مصادر بحث عالمية"></nav>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#171613;color:#f5f0e5;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
 const $=s=>document.querySelector(s);let kind='images';let searchRun=0;const limit=()=>45;const searchTerm=q=>q;
