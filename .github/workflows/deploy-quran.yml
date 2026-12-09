@@ -1,4 +1,4 @@
-name: Deploy Quran App to GitHub Pages
+name: Deploy Bayerl App to GitHub Pages
 
 on:
   push:
