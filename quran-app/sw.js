@@ -1,4 +1,4 @@
-const CACHE='mushafi-shell-v4';
+const CACHE='mushafi-shell-v5';
 const FILES=['./','./index.html','./media.html','./sounds.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
