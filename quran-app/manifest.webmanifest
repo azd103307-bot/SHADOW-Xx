@@ -1,1 +1,19 @@
-{"name":"مصحفي - القرآن الكريم","short_name":"مصحفي","lang":"ar","dir":"rtl","start_url":"./","display":"standalone","background_color":"#090909","theme_color":"#090909","description":"استمع للقرآن واحفظ السور للاستماع دون إنترنت."}
+{
+  "name": "بايرل",
+  "short_name": "بايرل",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07152f",
+  "theme_color": "#07152f",
+  "description": "بايرل: تطبيق للبحث عن الصور والفيديوهات والأصوات والاستماع إلى التلاوات.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
