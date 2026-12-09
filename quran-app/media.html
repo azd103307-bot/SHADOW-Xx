@@ -10,19 +10,29 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma
 .search button{border:1px solid #8e7136;background:#302719;color:#f4d98e;border-radius:14px;padding:10px 17px;font:inherit}
 .compactTools{display:flex;justify-content:flex-end;margin:0 2px 10px;font-size:11px}
 .compactTools select{font-size:11px;padding:5px!important;margin:0 4px!important;border-radius:8px;background:#171613;color:#f5f0e5;border:1px solid var(--line)}
-#feed{display:flex;flex-direction:column;gap:14px}
-.card{width:100%;overflow:hidden;border:1px solid #29251e;border-radius:14px;background:#111;position:relative}
-.preview{width:100%;aspect-ratio:16/9;object-fit:cover;background:#25221b;display:block}
+#feed{display:flex;flex-direction:column;gap:13px;padding-bottom:28px}
+.card{width:100%;overflow:hidden;border:1px solid #292929;border-radius:13px;background:#101010;position:relative;box-shadow:0 3px 14px #0005}
+.mediaFrame{position:relative;background:#191919;overflow:hidden}
+.preview{width:100%;aspect-ratio:16/9;object-fit:contain;background:#080808;display:block}
+.mediaFrame img.preview{object-fit:cover;cursor:zoom-in}
 .videoPreview{position:relative;overflow:hidden;background:#171717}
-.body{display:block;padding:10px 12px 12px}
-.card h3{font-size:14px;line-height:1.5;margin:4px 0 7px;color:#f3eee2;font-weight:600}
+.body{display:block;padding:10px 13px 11px}
+.card h3{font-size:15px;line-height:1.55;margin:5px 0 7px;color:#f3eee2;font-weight:600}
 .source{display:block;color:#c7a75c;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{display:block;color:#9e978a;font-size:10px;line-height:1.5;margin-top:5px}
 .deleteResult{position:absolute;top:9px;right:9px;z-index:3;width:30px;height:30px;border:1px solid #ffffff70;border-radius:50%;background:#090909c9;color:#fff;font:inherit;font-size:18px;line-height:1}
-.open{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;padding:7px 11px;border-radius:9px;background:#302719;color:#e5c778;text-decoration:none;font-size:11px}
-.videoPreview .open{position:absolute;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:54px;height:54px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:19px;background:#090909c9;border:1px solid #ffffffa0;color:white}
+.open{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:7px 11px;border-radius:9px;background:#302719;color:#e5c778;text-decoration:none;font-size:11px}
+.videoPreview .open{position:absolute;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:58px;height:58px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:19px;background:#090909c9;border:1px solid #ffffffa0;color:white}
 .kindTag{display:inline-block;margin-left:6px;padding:3px 7px;border-radius:6px;background:#27231c;color:#e8d49c;font-size:10px}
+.feedActions{display:flex;align-items:center;gap:9px;border-top:1px solid #292929;padding:9px 12px}
+.feedAction{flex:1;border:0;border-radius:9px;background:#1b1b1b;color:#ddd;padding:9px 5px;font:inherit;font-size:12px}
+.feedAction.active{color:#f1cd75;background:#342a19}
 .status{display:none}
+#imageViewer{position:fixed;inset:0;z-index:99;background:#000e;display:none;align-items:center;justify-content:center;padding:12px}
+#imageViewer.show{display:flex}
+#imageViewer img{max-width:100%;max-height:86vh;object-fit:contain}
+#imageViewer button{position:absolute;top:15px;right:15px;border:0;border-radius:50%;width:42px;height:42px;background:#222;color:white;font-size:24px}
+#imageViewer a{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#302719;color:#f4d98e;padding:10px 15px;border-radius:10px;text-decoration:none;font-size:12px}
 .empty{padding:24px;border:1px dashed #6c5933;border-radius:12px;text-align:center;color:var(--muted)}
 @media(min-width:800px){.app{padding:14px}.card{border-radius:16px}.body{padding:13px 16px 15px}.card h3{font-size:16px}}
 </style></head><body><main class="app"><form id="form" class="search"><input id="q" type="search" placeholder="مثلاً: غزال، طبيعة، سماء..." required><button>⌕ بحث</button></form>
@@ -31,7 +41,28 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma
 const $=s=>document.querySelector(s);let kind='images';let searchRun=0;const limit=()=>45;const searchTerm=q=>$('#region').value==='US'?q+' United States':q;
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x===b));if($('#q').value.trim())search($('#q').value.trim())});
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
-function makeCard(x){const c=node('article','card');if(x.video||x.embed){const wrap=node('div','videoPreview');wrap.style.position='relative';wrap.style.aspectRatio='16/10';wrap.style.background='#25221b';if(x.poster){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt='معاينة '+(x.title||'الفيديو');im.src=x.poster;wrap.append(im)}else{const ph=node('div','preview');ph.style.display='grid';ph.style.placeItems='center';ph.textContent='🎬 معاينة الفيديو';wrap.append(ph)}const play=node('button','open','▶ تشغيل الفيديو');play.style.position='absolute';play.style.inset='50% auto auto 50%';play.style.transform='translate(-50%,-50%)';play.onclick=()=>{if(x.embed){const frame=node('iframe','preview');frame.src=x.embed;frame.title=x.title||'مشغل فيديو';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;wrap.replaceChildren(frame)}else if(x.src){const v=node('video','preview');v.controls=true;v.preload='none';v.playsInline=true;if(x.poster)v.poster=x.poster;v.src=x.src;wrap.replaceChildren(v);v.play().catch(()=>{})}else if(x.href)window.open(x.href,'_blank','noopener')};wrap.append(play);c.append(wrap)}else if(x.poster||x.src){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt=x.title||'صورة';im.src=x.poster||x.src;c.append(im)}const b=node('div','body');b.append(node('span','source',(x.video||x.embed?'فيديو':'صورة')+' · '+(x.source||'مصدر مفتوح')));b.append(node('h3','',x.title||'وسيط بدون عنوان'));b.append(node('div','meta',[x.creator,x.license].filter(Boolean).join(' · ')||'راجع صفحة المصدر للترخيص'));const a=node('a','open','عرض في المصدر ↗');a.href=x.href||'#';a.target='_blank';a.rel='noopener noreferrer';b.append(a);const del=node('button','deleteResult','×');del.type='button';del.setAttribute('aria-label','حذف');del.onclick=()=>{c.remove();updateVisibleCount()};c.append(del);c.append(b);return c}
+function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target="_blank" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
+function makeCard(x){
+ const c=node('article','card'),isVideo=!!(x.video||x.embed),media=node('div','mediaFrame');
+ if(isVideo){
+  media.className='mediaFrame videoPreview';media.style.aspectRatio='16/9';
+  if(x.poster){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt='معاينة '+(x.title||'الفيديو');im.src=x.poster;media.append(im)}
+  else{const ph=node('div','preview');ph.style.display='grid';ph.style.placeItems='center';ph.textContent='▶ معاينة الفيديو';media.append(ph)}
+  const play=node('button','open','▶');play.type='button';play.setAttribute('aria-label','تشغيل الفيديو');
+  play.onclick=()=>{if(x.embed){const frame=node('iframe','preview');frame.src=x.embed;frame.title=x.title||'مشغل فيديو';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;media.replaceChildren(frame)}else if(x.src){const v=node('video','preview');v.controls=true;v.preload='none';v.playsInline=true;if(x.poster)v.poster=x.poster;v.src=x.src;media.replaceChildren(v);v.play().catch(()=>{})}else if(x.href)window.open(x.href,'_blank','noopener')};
+  media.append(play);
+ }else if(x.poster||x.src){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt=x.title||'صورة';im.src=x.poster||x.src;im.onclick=()=>showImage(im.src,x.href);media.append(im)}
+ c.append(media);
+ const b=node('div','body');b.append(node('span','source',(isVideo?'فيديو':'صورة')+' · '+(x.source||'مصدر مفتوح')));b.append(node('h3','',x.title||'وسيط بدون عنوان'));
+ const details=[x.creator,x.license].filter(Boolean).join(' · ');if(details)b.append(node('div','meta',details));
+ const actions=node('div','feedActions');
+ const like=node('button','feedAction','♡ إعجاب');like.type='button';like.onclick=()=>{const on=like.classList.toggle('active');like.textContent=on?'♥ أعجبني':'♡ إعجاب'};
+ const share=node('button','feedAction','↗ مشاركة');share.type='button';share.onclick=async()=>{const data={title:x.title||'بايرل',url:x.href||x.src||location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);share.textContent='✓ تم نسخ الرابط'}}catch(e){}};
+ const a=node('a','open','فتح المصدر ↗');a.href=x.href||'#';a.target='_blank';a.rel='noopener noreferrer';
+ actions.append(like,share,a);b.append(actions);c.append(b);
+ const del=node('button','deleteResult','×');del.type='button';del.setAttribute('aria-label','حذف');del.onclick=()=>{c.remove();updateVisibleCount()};c.append(del);
+ return c
+}
 async function openverse(q){const u=new URL('https://api.openverse.org/v1/images/');u.searchParams.set('q',q);u.searchParams.set('page_size',String(limit()));const r=await fetch(u);if(!r.ok)throw Error();const j=await r.json();return(j.results||[]).map(x=>({title:x.title,src:x.thumbnail||x.url,href:x.foreign_landing_url||x.detail_url,source:'Openverse · '+(x.source||'مكتبة مفتوحة'),license:[x.license,x.license_version].filter(Boolean).join(' '),creator:x.creator}))}
 async function commons(q){const p=new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:'6',gsrlimit:String(limit()),prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',format:'json',origin:'*'});const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p);if(!r.ok)throw Error();const j=await r.json();return Object.values(j.query?.pages||{}).map(x=>{const i=x.imageinfo?.[0]||{},m=i.extmetadata||{},v=k=>m[k]?.value?.replace(/<[^>]*>/g,' ').trim()||'';return{title:x.title?.replace(/^File:/,''),src:i.thumburl||i.url,href:i.descriptionurl||'https://commons.wikimedia.org/wiki/'+encodeURIComponent(x.title),source:'Wikimedia Commons',license:v('LicenseShortName'),creator:v('Artist')}})}
 async function commonsVideo(q){const p=new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:video',gsrnamespace:'6',gsrlimit:String(limit()),prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',format:'json',origin:'*'});const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p);if(!r.ok)throw Error();const j=await r.json();return Object.values(j.query?.pages||{}).map(x=>{const i=x.imageinfo?.[0]||{},m=i.extmetadata||{},url=i.url||'',isVideo=/\.(webm|ogv|mp4)(?:$|[?#])/i.test(url);return{title:x.title?.replace(/^File:/,''),src:isVideo?url:(i.thumburl||url),poster:i.thumburl||'',video:isVideo,href:i.descriptionurl,source:'Wikimedia Commons',license:m.LicenseShortName?.value||'',creator:m.Artist?.value||''}}).filter(x=>x.video)}
