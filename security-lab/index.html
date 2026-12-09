@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر الأمن الأخلاقي - اختبار فتح صورة</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101014;color:#f5f0df;font-family:system-ui,Arial,sans-serif;padding:24px;line-height:1.7}.wrap{max-width:620px;margin:auto}.card{background:#1c1c23;border:1px solid #b99a50;border-radius:18px;padding:20px;margin:16px 0}h1{font-size:1.45rem;color:#e4c777}button{border:0;border-radius:12px;padding:13px 18px;background:#d5b45f;color:#17130a;font-weight:700;font-size:1rem}img{width:100%;max-height:520px;object-fit:contain;background:#333;border-radius:12px}.muted{color:#c2bdaf;font-size:.92rem}.result{white-space:pre-wrap;word-break:break-word;background:#111;padding:12px;border-radius:10px}
+</style>
+</head>
+<body><main class="wrap">
+<h1>مختبر الأمن الأخلاقي 🔐</h1>
+<p>تجربة توعوية آمنة: هذه الصفحة تعرض صورة وتسجل محلياً أن زر الاختبار ضُغط. لا يوجد استغلال ثغرات أو وصول خفي إلى الهاتف.</p>
+<section class="card">
+<h2>صورة الاختبار</h2>
+<img alt="صورة شاشة القفل المرفقة للاختبار" src="data:image/webp;base64,">
+</section>
+<section class="card">
+<h2>نتيجة الفحص المحلي</h2>
+<button id="start">ابدأ الاختبار</button>
+<div id="result" class="result" aria-live="polite">لم يبدأ الاختبار بعد.</div>
+<p class="muted">المعلومات المعروضة تبقى على هذه الصفحة ولا تُرسل إلى أي خادم.</p>
+</section>
+<script>
+document.getElementById('start').addEventListener('click',()=>{
+ const info={النتيجة:'تم فتح صفحة الاختبار بنجاح',المتصفح: navigator.userAgent,اللغة:navigator.language,الشاشة:screen.width+' × '+screen.height,الوقت:new Date().toLocaleString()};
+ document.getElementById('result').textContent=JSON.stringify(info,null,2);
+});
+</script>
+</main></body></html>
