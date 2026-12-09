@@ -24,7 +24,8 @@ jobs:
       - name: Prepare Quran audio app interface
         run: |
           test -s quran-app/index.html
-          cp quran-app/index.html android/app/src/main/assets/index.html
+          mkdir -p android/app/src/main/assets
+          cp -R quran-app/. android/app/src/main/assets/
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
