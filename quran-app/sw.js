@@ -1,4 +1,4 @@
-const CACHE='mushafi-shell-v6';
+const CACHE='bayerl-shell-v7';
 const FILES=['./','./index.html','./media.html','./sounds.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
@@ -13,7 +13,7 @@ self.addEventListener('activate',event=>{
   event.waitUntil(
     caches.keys()
       .then(keys=>Promise.all(
-        keys.filter(key=>key.startsWith('mushafi-shell-')&&key!==CACHE)
+        keys.filter(key=>key.startsWith('bayerl-shell-')&&key!==CACHE)
           .map(key=>caches.delete(key))
       ))
       .then(()=>self.clients.claim())
