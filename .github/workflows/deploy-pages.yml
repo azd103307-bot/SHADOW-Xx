@@ -27,6 +27,8 @@ jobs:
       - run: pnpm run test
       - run: pnpm run lint
       - run: GITHUB_ACTIONS=true pnpm run build
+      - name: Include Mushafi Quran app
+        run: mkdir -p apps/web/out/quran-app && cp -R quran-app/. apps/web/out/quran-app/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/out
