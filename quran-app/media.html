@@ -34,12 +34,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma
 #imageViewer button{position:absolute;top:15px;right:15px;border:0;border-radius:50%;width:42px;height:42px;background:#222;color:white;font-size:24px}
 #imageViewer a{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#302719;color:#f4d98e;padding:10px 15px;border-radius:10px;text-decoration:none;font-size:12px}
 .empty{padding:24px;border:1px dashed #6c5933;border-radius:12px;text-align:center;color:var(--muted)}
+.kindTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.kindTabs button{border:1px solid #49402f;border-radius:12px;padding:12px;background:#171613;color:#d8d0c0;font:inherit;font-weight:650}
+.kindTabs button.active{background:#3a2e19;border-color:#d5b15e;color:#f5d98c;box-shadow:inset 0 0 0 1px #d5b15e55}
+.globalSources{display:flex;gap:7px;overflow-x:auto;padding:3px 0 11px;scrollbar-width:thin}
+.globalSources a{flex:0 0 auto;border:1px solid #393124;border-radius:9px;padding:7px 10px;color:#d9c38b;text-decoration:none;font-size:11px;white-space:nowrap}
+.globalLabel{font-size:11px;color:#a99c80;padding:0 2px 5px}
 @media(min-width:800px){.app{padding:14px}.card{border-radius:16px}.body{padding:13px 16px 15px}.card h3{font-size:16px}}
 </style></head><body><main class="app"><form id="form" class="search"><input id="q" type="search" placeholder="مثلاً: غزال، طبيعة، سماء..." required><button>⌕ بحث</button></form>
-<div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#171613;color:#f5f0e5;border:1px solid var(--line)"><option value="US" selected>الولايات المتحدة 🇺🇸</option><option value="world">كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
+<div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#171613;color:#f5f0e5;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
-const $=s=>document.querySelector(s);let kind='images';let searchRun=0;const limit=()=>45;const searchTerm=q=>$('#region').value==='US'?q+' United States':q;
-document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x===b));if($('#q').value.trim())search($('#q').value.trim())});
+const $=s=>document.querySelector(s);let kind='images';let searchRun=0;const limit=()=>45;const searchTerm=q=>q;
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});if($('#q').value.trim())search($('#q').value.trim())});
+function renderGlobalSources(){const q=encodeURIComponent($('#q').value.trim());const items=kind==='images'?[['Europeana','https://www.europeana.eu/en/search?query='+q],['Flickr Commons','https://www.flickr.com/commons'],['Gallica · فرنسا','https://gallica.bnf.fr/Search? A='+q],['British Museum','https://www.britishmuseum.org/collection/search?keyword='+q],['Smithsonian','https://www.si.edu/search/collection?q='+q],['DigitalNZ · نيوزيلندا','https://digitalnz.org/records?text='+q],['Google Arts & Culture','https://artsandculture.google.com/search?q='+q]]:[['YouTube','https://www.youtube.com/results?search_query='+q],['Dailymotion','https://www.dailymotion.com/search/'+q+'/videos'],['Vimeo','https://vimeo.com/search?q='+q],['Internet Archive','https://archive.org/search?query='+q+'&mediatype=movies'],['PeerTube','https://sepiasearch.org/search?search='+q],['NASA Videos','https://images.nasa.gov/search?q='+q+'&media_type=video'],['LOC Films','https://www.loc.gov/film-and-videos/?q='+q]];const box=$('#globalSources');box.replaceChildren();items.forEach(([name,url])=>{const a=node('a','',name+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';box.append(a)})}
+
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
 function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target="_blank" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
 function makeCard(x){
@@ -104,8 +112,8 @@ async function search(q){
   async function worker(){while(cursor<jobs.length&&run===searchRun){const i=cursor++;try{const rows=await jobs[i]();append(rows)}catch(e){}}}
   await Promise.all(Array.from({length:5},worker));
  };
- await Promise.all([runGroup(jobsI),runGroup(jobsV)]);
+ await runGroup(kind==='images'?jobsI:jobsV);
 }
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
-$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};$('#q').value='';
+$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};renderGlobalSources();$('#q').value='';
 </script></body></html>
