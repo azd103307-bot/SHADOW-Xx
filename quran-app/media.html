@@ -150,7 +150,7 @@ async function search(q){
  const runGroup=async(jobs)=>{
   let cursor=0;
   async function worker(){while(cursor<jobs.length&&run===searchRun){const i=cursor++;try{const rows=await jobs[i]();append(rows)}catch(e){}}}
-  await Promise.all(Array.from({length:5},worker));
+  await Promise.all(Array.from({length:7},worker));
  };
  await runGroup(kind==='images'?jobsI:(kind==='videos'?jobsV:jobsW));
 }
