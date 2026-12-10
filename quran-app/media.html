@@ -260,12 +260,13 @@ async function jinaSearch(q){
  }finally{clearTimeout(timer)}
 }
 const SEARXNG_HOSTS=['https://searx.tiekoetter.com','https://searx.ro','https://search.chocolatemoo53.com','https://searx.be'];
-async function searxngApi(q,category='',language='all'){
+async function searxngApi(q,category='',language='all',timeRange=''){
  let lastError=null;
  for(const host of SEARXNG_HOSTS){
   try{
    const u=new URL(host+'/search');u.searchParams.set('q',q);u.searchParams.set('language',language||'all');u.searchParams.set('format','json');
    if(category)u.searchParams.set('categories',category);
+   if(timeRange)u.searchParams.set('time_range',timeRange);
    const r=await fetch(u,{headers:{Accept:'application/json'}});
    if(!r.ok)throw Error('HTTP '+r.status);
    const j=await r.json();if(!Array.isArray(j.results))throw Error('JSON API غير متاح');
@@ -305,7 +306,7 @@ async function translateSearchQuery(q,target='en'){
 async function searchDomainGroup(q,domains,category,label,target='ar'){
  const translated=target==='ar'?q:await translateSearchQuery(q,target);
  const scope='('+domains.map(d=>'site:'+d).join(' OR ')+') '+translated;
- const {rows,host}=await searxngApi(scope,category,target);
+ const {rows,host}=await searxngApi(scope,category,target,resultSort==='new'?'month':'');
  return rows.map(x=>{
   const href=x.url||x.link||'';let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
   const matched=domains.find(d=>domain===d||domain.endsWith('.'+d));
@@ -427,7 +428,7 @@ async function search(q){
 const VIDEO_SEARCH_GROUPS=[["youtube.com","vimeo.com","dailymotion.com","tiktok.com","facebook.com"],["instagram.com","x.com","reddit.com","twitch.tv","rumble.com"],["odysee.com","peertube.tv","bitchute.com","brighteon.com","d.tube"],["archive.org","commons.wikimedia.org","nasa.gov","loc.gov","europeana.eu"],["britishpathe.com","ted.com","khanacademy.org","coursera.org","edx.org"],["udemy.com","ocw.mit.edu","pbs.org","dw.com","bbc.com"],["reuters.com","apnews.com","aljazeera.com","france24.com","arte.tv"],["cbc.ca","nhk.or.jp","bilibili.com","nicovideo.jp","rutube.ru"]];
 async function searchVideoSiteGroup(q,domains,index){
  const scope='('+domains.map(d=>'site:'+d).join(' OR ')+') '+q;
- const {rows,host}=await searxngApi(scope,'videos');
+ const {rows,host}=await searxngApi(scope,'videos','all',resultSort==='new'?'month':'');
  const allowed=new Set(domains);
  return rows.map(x=>{
   let domain='';try{domain=new URL(x.url||'').hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
