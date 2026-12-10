@@ -301,7 +301,7 @@ async function jinaSearch(q){
   return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.description||x.content||x.snippet||'',href:x.url||x.link||'',domain:(()=>{try{return new URL(x.url||x.link).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_at||x.date||x.timestamp||''),source:'Jina Search · بحث ويب'})).filter(x=>x.href);
  }finally{clearTimeout(timer)}
 }
-const SEARXNG_HOSTS=['https://www.isci.si','https://search.utilibre.org','https://shrt.win','https://sx.xo.st','https://search.lumy.live','https://searxng.shreven.org','https://searx.tiekoetter.com','https://search.chocolatemoo53.com','https://searx.ro','https://searx.be'];
+const SEARXNG_HOSTS=['https://www.isci.si','https://search.utilibre.org','https://shrt.win','https://sx.xo.st','https://search.lumy.live','https://search.pi.vps.pw','https://searxng.shreven.org','https://search.hbubli.cc','https://searx.tiekoetter.com','https://search.chocolatemoo53.com','https://searx.ro'];
 async function searxngApi(q,category='',language='all',timeRange=''){
  if(!timeRange&&resultSort==='new')timeRange='month';
  let lastError=null;
