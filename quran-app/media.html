@@ -102,6 +102,21 @@ async function searxngLink(q){
  const u=new URL('https://searx.be/search');u.searchParams.set('q',q);u.searchParams.set('language','all');
  return [{web:true,title:'فتح البحث في SearXNG',snippet:'إذا تعذّر تحميل النتائج داخل التطبيق، افتح البحث مباشرة في SearXNG.',href:u.toString(),domain:'searx.be',source:'SearXNG · رابط احتياطي'}]
 }
+async function searxngCategory(q,category){
+ const u=new URL('https://searx.be/search');u.searchParams.set('q',q);u.searchParams.set('language','all');u.searchParams.set('categories',category);u.searchParams.set('format','json');
+ const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('SearXNG '+category);
+ const j=await r.json(),rows=j.results||[];
+ if(category==='images')return rows.map(x=>({title:x.title||'صورة',src:x.img_src||x.thumbnail_src||'',poster:x.thumbnail_src||x.img_src||'',href:x.url||x.img_src||'',source:'SearXNG صور · '+(x.engine||'بحث مفتوح'),license:'تحقق من حقوق الصورة'})).filter(x=>x.src&&x.href);
+ if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||'',embed:x.iframe_src||'',href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||'بحث مفتوح'),video:true,published_at:x.publishedDate?new Date(Number(x.publishedDate)*1000).toISOString():''})).filter(x=>x.href);
+ return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:x.publishedDate?new Date(Number(x.publishedDate)*1000).toISOString():'',source:'SearXNG نصوص · '+(x.engine||'بحث مفتوح')})).filter(x=>x.href);
+}
+async function grepAppCode(q){
+ const u=new URL('https://grep.app/api/search');u.searchParams.set('q',q);u.searchParams.set('page','1');
+ const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('Code search unavailable');
+ const j=await r.json(),hits=(j.hits&&j.hits.hits)||[],repos=[...new Set(hits.map(x=>x.repo&&x.repo.raw).filter(Boolean))].slice(0,12);
+ const dates={};await Promise.all(repos.map(async repo=>{try{const x=await fetch('https://api.github.com/repos/'+repo,{headers:{Accept:'application/vnd.github+json'}});if(x.ok){const d=await x.json();dates[repo]=d.pushed_at||''}}catch(e){}}));
+ return hits.map(x=>{const repo=x.repo&&x.repo.raw||'',path=x.path&&x.path.raw||'',snippet=String(x.content&&x.content.snippet||'').replace(/<[^>]*>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');return{web:true,title:(repo?repo+' / ':'')+path,snippet:snippet.slice(0,700),href:repo&&path?'https://github.com/'+repo+'/blob/HEAD/'+path:'https://grep.app/search?q='+encodeURIComponent(q),domain:'github.com',published_at:dates[repo]||'',source:'grep.app · بحث أكواد مفتوحة'}}).filter(x=>x.href&&isSince2025(x.published_at));
+}
 async function mwmbl(q){
  const u=new URL('https://api.mwmbl.org/api/v2/search/');u.searchParams.set('q',q);
  const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('Mwmbl');
@@ -152,7 +167,7 @@ async function search(q){
  const jobsI=[()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
  const jobsV=[()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q))];
  const dated=fn=>async()=>(await fn()).filter(x=>isSince2025(x.published_at));
- const jobsW=[dated(()=>searxngResults(q)),()=>searxngLink(q),dated(()=>freeSerp(q)),dated(()=>openverse(q)),dated(()=>commons(q)),dated(()=>commonsVideo(q)),dated(()=>archiveImages(q)),dated(()=>nasaImages(q)),dated(()=>locImages(q)),dated(()=>locVideos(q)),dated(()=>peertubeVideos(q)),dated(()=>nasaVideos(q)),dated(()=>archiveVideo(q)),dated(()=>cccVideos(q))];
+ const jobsW=[dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>searxngCategory(q,'images')),dated(()=>searxngCategory(q,'videos')),dated(()=>grepAppCode(q)),()=>searxngLink(q),dated(()=>freeSerp(q)),dated(()=>openverse(q)),dated(()=>commons(q)),dated(()=>commonsVideo(q)),dated(()=>archiveImages(q)),dated(()=>nasaImages(q)),dated(()=>locImages(q)),dated(()=>locVideos(q)),dated(()=>peertubeVideos(q)),dated(()=>nasaVideos(q)),dated(()=>archiveVideo(q)),dated(()=>cccVideos(q))];
  const seen=new Set();let count=0;
  const append=(rows)=>{
   if(run!==searchRun)return;
