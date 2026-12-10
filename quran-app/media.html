@@ -136,23 +136,34 @@ async function freeSerp(q){
  const j=await r.json();if(j.ok===false)throw Error(j.error||'FreeSerp response');
  return(j.results||[]).map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.snippet||x.description||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),language:x.language||'',published_at:x.published_at||'',source:'FreeSerp · فهرس ويب عام'})).filter(x=>x.href&&isSince2025(x.published_at))
 }
+const SEARXNG_HOSTS=['https://searx.tiekoetter.com','https://searx.ro','https://search.chocolatemoo53.com','https://searx.be'];
+async function searxngApi(q,category=''){
+ let lastError=null;
+ for(const host of SEARXNG_HOSTS){
+  try{
+   const u=new URL(host+'/search');u.searchParams.set('q',q);u.searchParams.set('language','all');u.searchParams.set('format','json');
+   if(category)u.searchParams.set('categories',category);
+   const r=await fetch(u,{headers:{Accept:'application/json'}});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const j=await r.json();if(!Array.isArray(j.results))throw Error('JSON API غير متاح');
+   return {rows:j.results,host};
+  }catch(e){lastError=e}
+ }
+ throw lastError||Error('لا يوجد خادم SearXNG متاح');
+}
 async function searxngResults(q){
- const u=new URL('https://searx.be/search');u.searchParams.set('q',q);u.searchParams.set('language','all');u.searchParams.set('format','json');
- const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('SearXNG unavailable');
- const j=await r.json();
- return(j.results||[]).map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.description||'',href:x.url||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'SearXNG · '+(x.engine||'بحث ويب مفتوح')})).filter(x=>x.href&&isSince2025(x.published_at));
+ const {rows,host}=await searxngApi(q);
+ return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.description||'',href:x.url||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'SearXNG · '+(x.engine||new URL(host).hostname)})).filter(x=>x.href&&isSince2025(x.published_at));
 }
 async function searxngLink(q){
- const u=new URL('https://searx.be/search');u.searchParams.set('q',q);u.searchParams.set('language','all');
- return [{web:true,title:'فتح البحث في SearXNG',snippet:'إذا تعذّر تحميل النتائج داخل التطبيق، افتح البحث مباشرة في SearXNG.',href:u.toString(),domain:'searx.be',source:'SearXNG · رابط احتياطي'}]
+ const u=new URL(SEARXNG_HOSTS[0]+'/search');u.searchParams.set('q',q);u.searchParams.set('language','all');
+ return [{web:true,title:'فتح البحث في SearXNG',snippet:'افتح البحث على خادم SearXNG مباشرة إذا لم تتوفر واجهة JSON داخل التطبيق.',href:u.toString(),domain:new URL(SEARXNG_HOSTS[0]).hostname,source:'SearXNG · رابط احتياطي'}]
 }
 async function searxngCategory(q,category){
- const u=new URL('https://searx.be/search');u.searchParams.set('q',q);u.searchParams.set('language','all');u.searchParams.set('categories',category);u.searchParams.set('format','json');
- const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('SearXNG '+category);
- const j=await r.json(),rows=j.results||[];
- if(category==='images')return rows.map(x=>({title:x.title||'صورة',src:x.img_src||x.thumbnail_src||'',poster:x.thumbnail_src||x.img_src||'',href:x.url||x.img_src||'',source:'SearXNG صور · '+(x.engine||'بحث مفتوح'),license:'تحقق من حقوق الصورة',published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.src&&x.href);
- if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',embed:x.iframe_src||x.embed_url||'',href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||'بحث مفتوح'),video:true,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.href);
- return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.description||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'SearXNG نصوص · '+(x.engine||'بحث مفتوح')})).filter(x=>x.href);
+ const {rows,host}=await searxngApi(q,category),server=new URL(host).hostname;
+ if(category==='images')return rows.map(x=>({title:x.title||'صورة',src:x.img_src||x.thumbnail_src||'',poster:x.thumbnail_src||x.img_src||'',href:x.url||x.img_src||'',source:'SearXNG صور · '+(x.engine||server),license:'تحقق من حقوق الصورة',published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.src&&x.href&&isSince2025(x.published_at));
+ if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',embed:x.iframe_src||x.embed_url||'',href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||server),video:true,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.href&&isSince2025(x.published_at));
+ return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.description||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'SearXNG نصوص · '+(x.engine||server)})).filter(x=>x.href&&isSince2025(x.published_at));
 }
 async function grepAppCode(q){
  const u=new URL('https://grep.app/api/search');u.searchParams.set('q',q);u.searchParams.set('page','1');
