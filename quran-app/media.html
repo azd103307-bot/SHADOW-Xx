@@ -498,7 +498,7 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
  else if(kind==='videos'){activeJobs=[...jobsV,...arabicJobs];priorityJobs=activeJobs.slice(0,3);extraJobs=activeJobs.slice(3)}
  else if(kind==='posts'){activeJobs=jobsPosts;priorityJobs=activeJobs.slice(0,3);extraJobs=activeJobs.slice(3)}
  else if(kind==='sites'){activeJobs=jobsSites;priorityJobs=jobsSites}
- else {activeJobs=jobsW.concat(arabicJobs,globalJobs);priorityJobs=[...jobsGeneral.slice(0,3)];extraJobs=[...jobsGeneral.slice(3),...jobsI,...jobsV,...arabicJobs,...globalJobs]}
+ else {activeJobs=jobsW.concat(arabicJobs,globalJobs);priorityJobs=[...jobsGeneral.slice(0,3)];extraJobs=[...jobsGeneral.slice(3),...jobsI,...jobsV]}
  await runGroup(priorityJobs);
  if(run!==searchRun)return;
  if(count===0)$('#status').textContent='لم تصل نتائج بعد؛ جارٍ تجربة مصادر إضافية...';
