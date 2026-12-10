@@ -188,6 +188,17 @@ const DIRECT_SEARCH_ENGINES=[
  ['You.com','https://you.com/search?q=']
 ];
 let selectedSearchEngine='Google';
+const SEARCH_STATE_KEY='bayerl_search_state_v1';
+function saveSearchState(){try{sessionStorage.setItem(SEARCH_STATE_KEY,JSON.stringify({query:$('#q').value,kind,engine:selectedSearchEngine}));}catch(e){}}
+function restoreSearchState(){
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(SEARCH_STATE_KEY)||'null');if(!saved)return;
+  if(typeof saved.query==='string')$('#q').value=saved.query;
+  if(['web','images','videos','posts','sites'].includes(saved.kind))kind=saved.kind;
+  if(DIRECT_SEARCH_ENGINES.some(([name])=>name===saved.engine))selectedSearchEngine=saved.engine;
+  document.querySelectorAll('[data-kind]').forEach(b=>{const active=b.dataset.kind===kind;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+ }catch(e){}
+}
 function buildDirectSearchUrl(name,term,searchKind){
  const q=term.trim();
  const encoded=encodeURIComponent(q);
@@ -226,6 +237,7 @@ function openDirectSearch(name,term){
  selectedSearchEngine=name;
  const destination=buildDirectSearchUrl(name,query,kind);
  $('#status').textContent='فتح نتائج '+name+' الأصلية داخل بايرل · '+(kind==='images'?'صور':kind==='videos'?'فيديوهات':kind==='posts'?'منشورات':'بحث ويب')+'.';
+ saveSearchState();
  $('#feed').replaceChildren();
  const audit=$('#sourceAudit');if(audit)audit.remove();
  window.location.href=destination;
@@ -682,8 +694,11 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
 }
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
 document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{resultSort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('active',x===b));if(activeResultRenderer)activeResultRenderer()});
-$('#q').addEventListener('input',updateDirectSearchEngines);updateDirectSearchEngines();
-$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)openDirectSearch(selectedSearchEngine,q)};$('#q').value='';updateDirectSearchEngines();
+$('#q').addEventListener('input',updateDirectSearchEngines);
+restoreSearchState();
+updateDirectSearchEngines();
+$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)openDirectSearch(selectedSearchEngine,q)};
+window.addEventListener('pagehide',saveSearchState);
 
 const backTop=node('button','','↑');backTop.id='backTop';backTop.type='button';backTop.setAttribute('aria-label','العودة إلى أعلى الصفحة');backTop.title='العودة إلى الأعلى';document.body.append(backTop);
 backTop.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
