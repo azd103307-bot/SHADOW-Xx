@@ -158,7 +158,7 @@ public class MainActivity extends Activity {
                 .setTitle("فتح رابط داخل بايرل")
                 .setMessage(safeTarget)
                 .setNegativeButton("إلغاء", (dialog, which) -> dialog.dismiss())
-                .setPositiveButton("فتح", (dialog, which) -> webView.loadUrl(safeTarget))
+                .setPositiveButton("فتح", (dialog, which) -> loadKnownPageOrUrl(destination))
                 .show();
             return true;
         }
@@ -175,6 +175,28 @@ public class MainActivity extends Activity {
 
         showCommandMessage("أمر بايرل غير معروف.");
         return true;
+    }
+
+    // Open Bayerl pages from the bundled APK instead of sending users to a GitHub Pages URL.
+    // This avoids a 404 when an assistant command points to one of the app's own pages.
+    private void loadKnownPageOrUrl(Uri destination) {
+        String host = destination.getHost();
+        String path = destination.getPath() == null ? "" : destination.getPath();
+        if ("azd103307-bot.github.io".equalsIgnoreCase(host)
+                && path.startsWith("/SHADOW-Xx/quran-app/")) {
+            String file = path.substring("/SHADOW-Xx/quran-app/".length());
+            if (file.isEmpty() || "index.html".equals(file)) file = "index.html";
+            if ("media.html".equals(file) || "sounds.html".equals(file)
+                    || "files.html".equals(file) || "index.html".equals(file)) {
+                String localUrl = "file:///android_asset/" + file;
+                if (destination.getEncodedQuery() != null) {
+                    localUrl += "?" + destination.getEncodedQuery();
+                }
+                webView.loadUrl(localUrl);
+                return;
+            }
+        }
+        webView.loadUrl(destination.toString());
     }
 
     @Override
