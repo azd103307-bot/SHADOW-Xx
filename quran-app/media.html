@@ -137,6 +137,13 @@ html,body{background:#000!important;color:#f5f5f5!important}
 #imageViewer{background:#000f!important}
 
 .sortBtn{padding:8px 14px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);font-size:12px}.sortBtn.active{background:#262626;color:#fff;border-color:#666}#dateSort{direction:rtl}
+#sourceAudit{margin:12px 0 18px;padding:11px;border:1px solid #333;border-radius:12px;background:#090909;color:#eee;font-size:12px}
+#sourceAudit summary{cursor:pointer;font-weight:700;list-style-position:inside}
+.sourceAuditInfo{color:#aaa;font-size:11px;line-height:1.7;margin:9px 0}
+.sourceAuditList{display:grid;grid-template-columns:1fr;gap:6px;max-height:360px;overflow:auto}
+.sourceAuditRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 8px;border-bottom:1px solid #222;direction:ltr;text-align:left;overflow-wrap:anywhere}
+.sourceAuditOk{flex:0 0 auto;color:#9bd7a7;font-size:10px;direction:rtl}
+.sourceAuditNone{flex:0 0 auto;color:#d2bd83;font-size:10px;direction:rtl}
 </style></head><body><main class="app"><div class="topBar"><span class="brandMini">BAIREL</span><span>بحث الويب</span><span class="profile" aria-label="بايرل">B</span></div>
 <div class="brand" aria-label="بايرل"><b>B</b><b>a</b><b>i</b><b>r</b><b>e</b><b>l</b></div><div class="brandSub">اكتشف الويب من مكان واحد</div>
 <form id="form" class="search"><span aria-hidden="true" style="color:#9aa0a6;font-size:19px">⌕</span><input id="q" type="search" placeholder="ابحث في الويب..." required><button type="button" class="toolBtn" id="voiceBtn" aria-label="البحث بالصوت">🎙</button><button type="button" class="toolBtn" id="cameraBtn" aria-label="اختيار صورة">▣</button><button type="submit" aria-label="بحث">⌕</button></form>
@@ -268,10 +275,13 @@ async function searxngApi(q,category='',language='all',timeRange=''){
    const u=new URL(host+'/search');u.searchParams.set('q',q);u.searchParams.set('language',language||'all');u.searchParams.set('format','json');
    if(category)u.searchParams.set('categories',category);
    if(timeRange)u.searchParams.set('time_range',timeRange);
-   const r=await fetch(u,{headers:{Accept:'application/json'}});
-   if(!r.ok)throw Error('HTTP '+r.status);
-   const j=await r.json();if(!Array.isArray(j.results))throw Error('JSON API غير متاح');
-   return {rows:j.results,host};
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+   try{
+    const r=await fetch(u,{headers:{Accept:'application/json'},signal:controller.signal});
+    if(!r.ok)throw Error('HTTP '+r.status);
+    const j=await r.json();if(!Array.isArray(j.results))throw Error('JSON API غير متاح');
+    return {rows:j.results,host};
+   }finally{clearTimeout(timer)}
   }catch(e){lastError=e}
  }
  throw lastError||Error('لا يوجد خادم SearXNG متاح');
@@ -380,8 +390,11 @@ async function grepAppCode(q){
 }
 async function mwmbl(q){
  const u=new URL('https://api.mwmbl.org/api/v2/search/');u.searchParams.set('q',q);
- const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('Mwmbl');
- const j=await r.json();return(j.results||[]).map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.snippet||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),source:'Mwmbl · بحث ويب مستقل'})).filter(x=>x.href)
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ try{
+  const r=await fetch(u,{headers:{Accept:'application/json'},signal:controller.signal});if(!r.ok)throw Error('Mwmbl HTTP '+r.status);
+  const j=await r.json();return(j.results||[]).map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.snippet||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),source:'Mwmbl · بحث ويب احتياطي'})).filter(x=>x.href)
+ }finally{clearTimeout(timer)}
 }
 function renderRegionalArchives(){const box=$('#regionalArchives');box.replaceChildren();}
 function renderSourceList(){
@@ -528,6 +541,9 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
  if(run!==searchRun)return;
  if(count===0)$('#status').textContent='لم تصل نتائج بعد؛ جارٍ تجربة مصادر إضافية...';
  if(extraJobs.length)await runGroup(extraJobs);
+ if(run===searchRun&&count===0&&(kind==='web'||kind==='posts')){
+  try{append(await mwmbl(q));}catch(error){failed++}
+ }
  if(run===searchRun){
   renderResults();
   if(count===0){
@@ -537,6 +553,24 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
    const targetSites=kind==='images'?[...ARABIC_MEDIA_SITES]:(kind==='videos'?[...new Set([...ARABIC_MEDIA_SITES,...VIDEO_SEARCH_SITES])]:kind==='sites'?[]:[...ARABIC_MEDIA_SITES,...GLOBAL_WEB_POST_SITES]);
    const returnedSites=new Set();
    rankedResults.forEach(item=>{const host=String(item.domain||'').toLowerCase().replace(/^www\./,'');const match=targetSites.find(domain=>host===domain||host.endsWith('.'+domain));if(match)returnedSites.add(match)});
+   if(targetSites.length){
+    let audit=$('#sourceAudit');
+    if(!audit){
+     audit=node('details','sourceAudit');audit.id='sourceAudit';
+     const summary=node('summary','','تفاصيل نتائج المواقع لهذه العبارة');
+     const info=node('p','sourceAuditInfo');info.id='sourceAuditInfo';
+     const list=node('div','sourceAuditList');list.id='sourceAuditList';
+     audit.append(summary,info,list);$('#status').after(audit);
+    }
+    $('#sourceAuditInfo').textContent='ظهرت نتائج من '+returnedSites.size+' من '+targetSites.length+' نطاقًا. عدم ظهور نطاق هنا لا يعني أن الموقع متوقف؛ قد لا تكون هناك نتيجة مفهرسة لعبارة البحث الحالية.';
+    const list=$('#sourceAuditList');list.replaceChildren();
+    targetSites.forEach(domain=>{
+     const row=node('div','sourceAuditRow');
+     row.append(node('span','',domain));
+     row.append(node('span',returnedSites.has(domain)?'sourceAuditOk':'sourceAuditNone',returnedSites.has(domain)?'ظهرت نتيجة':'لم يظهر في النتائج'));
+     list.append(row);
+    });
+   }else if($('#sourceAudit'))$('#sourceAudit').remove();
    const siteReport=targetSites.length?' · مواقع مستهدفة أعادت نتائج لهذه العبارة: '+returnedSites.size+' من '+targetSites.length:'';
    $('#status').textContent='اكتمل البحث: '+count+' نتيجة · تم فحص '+completed+' مصدرًا'+(failed?' · تعذر اتصال '+failed+' مصادر':'')+siteReport+'.';
   }
