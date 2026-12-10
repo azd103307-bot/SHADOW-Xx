@@ -1,48 +1,62 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090909"><title>بايرل | الصور والفيديوهات</title>
 <style>
-:root{color-scheme:dark;--bg:#090909;--paper:#171613;--ink:#f5f0e5;--muted:#b5aa91;--line:#393124;--gold:#d5b15e}
+:root{color-scheme:light;--bg:#fff;--paper:#f1f3f4;--ink:#202124;--muted:#70757a;--line:#dadce0;--gold:#1a73e8}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,Arial,sans-serif}
-.app{max-width:780px;margin:auto;min-height:100vh;padding:8px}
-.search{display:grid;grid-template-columns:1fr auto;gap:8px;position:sticky;top:0;z-index:10;padding:8px 0;background:#090909}
-.search input{min-width:0;padding:13px 14px;border:1px solid #49402f;border-radius:14px;background:#171613;color:var(--ink);font:inherit}
-.search button{border:1px solid #8e7136;background:#302719;color:#f4d98e;border-radius:14px;padding:10px 17px;font:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Roboto,system-ui,Tahoma,sans-serif}
+.app{max-width:780px;margin:auto;min-height:100vh;padding:12px 14px 28px}
+.brand{display:flex;justify-content:center;align-items:center;gap:3px;padding:34px 0 25px;font-size:36px;font-weight:500;letter-spacing:-1.8px;color:#4285f4}
+.brand b:nth-child(2){color:#ea4335}.brand b:nth-child(3){color:#fbbc05}.brand b:nth-child(4){color:#4285f4}.brand b:nth-child(5){color:#34a853}.brand b:nth-child(6){color:#ea4335}
+.search{display:flex;align-items:center;gap:9px;position:sticky;top:0;z-index:10;padding:7px 12px;background:#fff;border:1px solid #dfe1e5;border-radius:28px;box-shadow:0 1px 6px #20212422}
+.search:focus-within{box-shadow:0 1px 8px #20212435}
+.search input{min-width:0;flex:1;padding:9px 2px;border:0;outline:0;background:transparent;color:#202124;font:16px Arial,Roboto,sans-serif}
+.search button{border:0;background:transparent;color:#4285f4;border-radius:50%;padding:7px 9px;font-size:19px}
+.search button[type=submit]{font-size:20px}
+.search .toolBtn{color:#5f6368}
+.quickLinks{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0 22px}
+.quickLinks a{min-width:64px;text-align:center;text-decoration:none;color:#3c4043;font-size:11px}
+.quickLinks i{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 6px;border-radius:50%;background:#f1f3f4;font-style:normal;font-size:19px}
+.sectionLabel{font-size:13px;color:#5f6368;margin:10px 4px}
+
 .compactTools{display:flex;justify-content:flex-end;margin:0 2px 10px;font-size:11px}
 .compactTools select{font-size:11px;padding:5px!important;margin:0 4px!important;border-radius:8px;background:#171613;color:#f5f0e5;border:1px solid var(--line)}
 #feed{display:flex;flex-direction:column;gap:13px;padding-bottom:28px}
-.card{width:100%;overflow:hidden;border:1px solid #292929;border-radius:13px;background:#101010;position:relative;box-shadow:0 3px 14px #0005}
+.card{width:100%;overflow:hidden;border:1px solid #dadce0;border-radius:12px;background:#fff;position:relative;box-shadow:0 1px 3px #20212412}
 .mediaFrame{position:relative;background:#191919;overflow:hidden}
-.preview{width:100%;aspect-ratio:16/9;object-fit:contain;background:#080808;display:block}
+.preview{width:100%;aspect-ratio:16/9;object-fit:contain;background:#f1f3f4;display:block}
 .mediaFrame img.preview{object-fit:cover;cursor:zoom-in}
 .videoPreview{position:relative;overflow:hidden;background:#171717}
 .body{display:block;padding:10px 13px 11px}
-.card h3{font-size:15px;line-height:1.55;margin:5px 0 7px;color:#f3eee2;font-weight:600}
-.source{display:block;color:#c7a75c;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card h3{font-size:15px;line-height:1.55;margin:5px 0 7px;color:#202124;font-weight:600}
+.source{display:block;color:#5f6368;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{display:block;color:#9e978a;font-size:10px;line-height:1.5;margin-top:5px}
 .deleteResult{position:absolute;top:9px;right:9px;z-index:3;width:30px;height:30px;border:1px solid #ffffff70;border-radius:50%;background:#090909c9;color:#fff;font:inherit;font-size:18px;line-height:1}
-.open{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:7px 11px;border-radius:9px;background:#302719;color:#e5c778;text-decoration:none;font-size:11px}
+.open{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:7px 11px;border-radius:9px;background:#e8f0fe;color:#1967d2;text-decoration:none;font-size:11px}
 .videoPreview .open{position:absolute;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:58px;height:58px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:19px;background:#090909c9;border:1px solid #ffffffa0;color:white}
 .kindTag{display:inline-block;margin-left:6px;padding:3px 7px;border-radius:6px;background:#27231c;color:#e8d49c;font-size:10px}
-.feedActions{display:flex;align-items:center;gap:9px;border-top:1px solid #292929;padding:9px 12px}
-.feedAction{flex:1;border:0;border-radius:9px;background:#1b1b1b;color:#ddd;padding:9px 5px;font:inherit;font-size:12px}
-.feedAction.active{color:#f1cd75;background:#342a19}
+.feedActions{display:flex;align-items:center;gap:9px;border-top:1px solid #dadce0;padding:9px 12px}
+.feedAction{flex:1;border:0;border-radius:9px;background:#f1f3f4;color:#3c4043;padding:9px 5px;font:inherit;font-size:12px}
+.feedAction.active{color:#1a73e8;background:#e8f0fe}
 .status{display:none}
 #imageViewer{position:fixed;inset:0;z-index:99;background:#000e;display:none;align-items:center;justify-content:center;padding:12px}
 #imageViewer.show{display:flex}
 #imageViewer img{max-width:100%;max-height:86vh;object-fit:contain}
 #imageViewer button{position:absolute;top:15px;right:15px;border:0;border-radius:50%;width:42px;height:42px;background:#222;color:white;font-size:24px}
 #imageViewer a{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#302719;color:#f4d98e;padding:10px 15px;border-radius:10px;text-decoration:none;font-size:12px}
-.webPreview{padding:13px 14px 5px;color:#d5d0c5;font-size:13px;line-height:1.7;overflow-wrap:anywhere}.webDomain{color:#a99c80;font-size:10px;margin-top:5px;direction:ltr;text-align:right}.empty{padding:24px;border:1px dashed #6c5933;border-radius:12px;text-align:center;color:var(--muted)}
-.kindTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
-.kindTabs button{border:1px solid #49402f;border-radius:12px;padding:12px;background:#171613;color:#d8d0c0;font:inherit;font-weight:650}
-.kindTabs button.active{background:#3a2e19;border-color:#d5b15e;color:#f5d98c;box-shadow:inset 0 0 0 1px #d5b15e55}
+.webPreview{padding:13px 14px 5px;color:#3c4043;font-size:13px;line-height:1.7;overflow-wrap:anywhere}.webDomain{color:#70757a;font-size:10px;margin-top:5px;direction:ltr;text-align:right}.empty{padding:24px;border:1px dashed #6c5933;border-radius:12px;text-align:center;color:var(--muted)}
+.kindTabs{display:flex;gap:24px;overflow-x:auto;margin:0 0 12px;padding:0 4px;border-bottom:1px solid #dadce0}
+.kindTabs button{flex:0 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;padding:11px 5px 10px;background:transparent;color:#5f6368;font:inherit;font-size:13px;font-weight:600}
+.kindTabs button.active{border-bottom-color:#1a73e8;color:#1a73e8;box-shadow:none}
 .globalSources{display:flex;gap:7px;overflow-x:auto;padding:3px 0 11px;scrollbar-width:thin}
 .globalSources a{flex:0 0 auto;border:1px solid #393124;border-radius:9px;padding:7px 10px;color:#d9c38b;text-decoration:none;font-size:11px;white-space:nowrap}
 .globalLabel{font-size:11px;color:#a99c80;padding:0 2px 5px}
 @media(min-width:800px){.app{padding:14px}.card{border-radius:16px}.body{padding:13px 16px 15px}.card h3{font-size:16px}}
-</style></head><body><main class="app"><form id="form" class="search"><input id="q" type="search" placeholder="مثلاً: غزال، طبيعة، سماء..." required><button>⌕ بحث</button></form>
-<div class="kindTabs" role="group" aria-label="اختيار نوع الوسائط"><button type="button" data-kind="images" class="active" aria-pressed="true">🖼️ الصور</button><button type="button" data-kind="videos" aria-pressed="false">🎬 الفيديوهات</button><button type="button" data-kind="web" aria-pressed="false">🌐 بحث الويب</button></div>
+</style></head><body><main class="app"><div class="brand" aria-label="بايرل"><b>B</b><b>a</b><b>i</b><b>r</b><b>e</b><b>l</b></div>
+<form id="form" class="search"><span aria-hidden="true" style="color:#9aa0a6;font-size:19px">⌕</span><input id="q" type="search" placeholder="ابحث في الويب..." required><button type="button" class="toolBtn" id="voiceBtn" aria-label="البحث بالصوت">🎙</button><button type="button" class="toolBtn" id="cameraBtn" aria-label="اختيار صورة">▣</button><button type="submit" aria-label="بحث">⌕</button></form>
+<input id="imagePicker" type="file" accept="image/*" capture="environment" hidden>
+<div class="quickLinks" aria-label="اختصارات البحث"><a href="https://www.google.com" target="_blank" rel="noopener"><i>G</i>Google</a><a href="https://images.google.com" target="_blank" rel="noopener"><i>▧</i>صور</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><i>▶</i>فيديو</a><a href="https://news.google.com" target="_blank" rel="noopener"><i>▤</i>أخبار</a><a href="https://github.com" target="_blank" rel="noopener"><i>⌘</i>أكواد</a></div>
+<div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" aria-pressed="false">الكل</button><button type="button" data-kind="images" class="active" aria-pressed="true">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button></div>
+<div class="sectionLabel">نتائج البحث من الويب</div>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#171613;color:#f5f0e5;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
 const $=s=>document.querySelector(s);let kind='images';let searchRun=0;const limit=()=>45;const searchTerm=q=>q;
@@ -183,4 +197,7 @@ async function search(q){
 }
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
 $('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};$('#q').value='';
+$('#cameraBtn').onclick=()=>$('#imagePicker').click();
+$('#imagePicker').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f){$('#q').value=f.name.replace(/\\.[^.]+$/,'');$('#q').focus()}};
+$('#voiceBtn').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('البحث الصوتي غير مدعوم في هذا المتصفح.');return}const rec=new SR();rec.lang='ar';rec.onresult=e=>{$('#q').value=e.results[0][0].transcript};rec.start()};
 </script></body></html>
