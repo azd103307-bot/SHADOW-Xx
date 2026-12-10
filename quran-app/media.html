@@ -106,7 +106,7 @@ async function searxngCategory(q,category){
  const u=new URL('https://searx.be/search');u.searchParams.set('q',q);u.searchParams.set('language','all');u.searchParams.set('categories',category);u.searchParams.set('format','json');
  const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('SearXNG '+category);
  const j=await r.json(),rows=j.results||[];
- if(category==='images')return rows.map(x=>({title:x.title||'صورة',src:x.img_src||x.thumbnail_src||'',poster:x.thumbnail_src||x.img_src||'',href:x.url||x.img_src||'',source:'SearXNG صور · '+(x.engine||'بحث مفتوح'),license:'تحقق من حقوق الصورة'})).filter(x=>x.src&&x.href);
+ if(category==='images')return rows.map(x=>({title:x.title||'صورة',src:x.img_src||x.thumbnail_src||'',poster:x.thumbnail_src||x.img_src||'',href:x.url||x.img_src||'',source:'SearXNG صور · '+(x.engine||'بحث مفتوح'),license:'تحقق من حقوق الصورة',published_at:x.publishedDate?new Date(Number(x.publishedDate)*1000).toISOString():''})).filter(x=>x.src&&x.href);
  if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||'',embed:x.iframe_src||'',href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||'بحث مفتوح'),video:true,published_at:x.publishedDate?new Date(Number(x.publishedDate)*1000).toISOString():''})).filter(x=>x.href);
  return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:x.publishedDate?new Date(Number(x.publishedDate)*1000).toISOString():'',source:'SearXNG نصوص · '+(x.engine||'بحث مفتوح')})).filter(x=>x.href);
 }
