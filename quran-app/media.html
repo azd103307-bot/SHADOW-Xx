@@ -148,7 +148,7 @@ html,body{background:#000!important;color:#f5f5f5!important}
 <div class="discoverHead"><strong>اكتشف</strong><span>بحث وصور وفيديو من الويب</span></div>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#fff;color:#3c4043;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
-const $=s=>document.querySelector(s);let kind='web';let searchRun=0;const limit=()=>45;const searchTerm=q=>q;
+const $=s=>document.querySelector(s);let kind='web';let searchRun=0;const limit=()=>15;const searchTerm=q=>q;
 
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});if($('#siteSearchTools'))$('#siteSearchTools').style.display=kind==='sites'?'block':'none';if($('#q').value.trim())search($('#q').value.trim())});
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
@@ -396,50 +396,59 @@ async function search(q){
  const jobsI=[dated(()=>searxngCategory(q,'images')),dated(()=>socialMediaSearch(q,'images')),()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
  const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(q,'videos')),()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q))];
  const jobsGeneral=[dated(()=>jinaSearch(q)),dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>socialMediaText(q)),dated(()=>grepAppCode(q)),dated(()=>freeSerp(q))];
- // وضع «الكل» يجمع نتائج كل التخصصات في بحث واحد، مع تشغيل كل محرك في مهمته.
+ const jobsPosts=[dated(()=>socialMediaText(q))];
+ const jobsSites=[dated(()=>searchInsideSites(q))];
  const jobsW=[...jobsGeneral,...jobsI,...jobsV];
  const seen=new Set();let count=0,failed=0,completed=0;const rankedResults=[];
- $('#status').textContent='جار البحث في المصادر المتاحة...';
- const append=(rows)=>{
+ $('#status').textContent='بحث سريع... تظهر النتائج فور وصولها';
+ const renderResults=()=>{
   if(run!==searchRun)return;
-  rows.forEach(x=>{const k=x.href||x.src||x.title;if(!k||seen.has(k))return;seen.add(k);if(count>=260)return;rankedResults.push(x);count++;});
+  const terms=q.toLocaleLowerCase('ar').split(/[\\s\\p{P}\\p{S}]+/u).filter(t=>t.length>1);
+  const rankResult=x=>{
+   const text=[x.title,x.snippet,x.domain,x.source,x.creator].filter(Boolean).join(' ').toLocaleLowerCase('ar');
+   const hits=terms.reduce((n,t)=>n+(text.includes(t)?1:0),0);
+   const date=normalizePublishedDate(x.published_at);
+   return {relevance:terms.length?hits/terms.length:0,freshness:date?new Date(date).getTime():0};
+  };
+  rankedResults.sort((a,b)=>{const A=rankResult(a),B=rankResult(b);return (B.relevance-A.relevance)||(B.freshness-A.freshness)});
+  $('#feed').replaceChildren(...rankedResults.map(makeCard));
+  if(count)$('#status').textContent='وصلت '+count+' نتيجة · جارٍ استكمال البحث في بقية المصادر...';
+ };
+ const append=rows=>{
+  if(run!==searchRun)return;
+  let changed=false;
+  (rows||[]).forEach(x=>{const k=x.href||x.src||x.title;if(!k||seen.has(k)||count>=120)return;seen.add(k);rankedResults.push(x);count++;changed=true});
+  if(changed)renderResults();
  };
  const runGroup=async(jobs)=>{
   let cursor=0;
   async function worker(){
    while(cursor<jobs.length&&run===searchRun){
     const i=cursor++;
-    try{const rows=await jobs[i]();completed++;append(rows||[])}
-    catch(e){failed++;completed++}
+    try{append(await jobs[i]());}
+    catch(e){failed++}
+    completed++;
    }
   }
-  await Promise.all(Array.from({length:5},worker));
+  await Promise.all(Array.from({length:3},worker));
  };
- const jobsPosts=[dated(()=>socialMediaText(q))];
- const jobsSites=[dated(()=>searchInsideSites(q))];
- const activeJobs=(kind==='images'?jobsI:(kind==='videos'?jobsV:(kind==='posts'?jobsPosts:(kind==='sites'?jobsSites:jobsW))));
- await runGroup(activeJobs);
+ let activeJobs,priorityJobs,extraJobs=[];
+ if(kind==='images'){activeJobs=jobsI;priorityJobs=jobsI.slice(0,3);extraJobs=jobsI.slice(3)}
+ else if(kind==='videos'){activeJobs=jobsV;priorityJobs=jobsV.slice(0,3);extraJobs=jobsV.slice(3)}
+ else if(kind==='posts'){activeJobs=jobsPosts;priorityJobs=jobsPosts}
+ else if(kind==='sites'){activeJobs=jobsSites;priorityJobs=jobsSites}
+ else {activeJobs=jobsW;priorityJobs=[...jobsGeneral.slice(0,3)];extraJobs=[...jobsGeneral.slice(3),...jobsI,...jobsV]}
+ await runGroup(priorityJobs);
+ if(run!==searchRun)return;
+ if(count===0)$('#status').textContent='لم تصل نتائج بعد؛ جارٍ تجربة مصادر إضافية...';
+ if(extraJobs.length)await runGroup(extraJobs);
  if(run===searchRun){
-  const terms=q.toLocaleLowerCase('ar').split(/[\\s\\p{P}\\p{S}]+/u).filter(t=>t.length>1);
-  const rankResult=x=>{
-   const text=[x.title,x.snippet,x.domain,x.source,x.creator].filter(Boolean).join(' ').toLocaleLowerCase('ar');
-   const hits=terms.reduce((n,t)=>n+(text.includes(t)?1:0),0);
-   const relevance=terms.length?hits/terms.length:0;
-   const date=normalizePublishedDate(x.published_at);
-   const freshness=date?new Date(date).getTime():0;
-   return {relevance,freshness};
-  };
-  rankedResults.sort((a,b)=>{
-   const A=rankResult(a),B=rankResult(b);
-   return (B.relevance-A.relevance)||(B.freshness-A.freshness);
-  });
-  $('#feed').replaceChildren(...rankedResults.map(makeCard));
-  updateVisibleCount();
+  renderResults();
   if(count===0){
    $('#status').textContent=failed===activeJobs.length?'تعذر الاتصال بمصادر البحث. تحقق من الإنترنت ثم أعد المحاولة.':'لم تظهر نتائج. جرّب عبارة أخرى أو أعد المحاولة لاحقًا.';
    $('#feed').append(node('div','empty',$('#status').textContent));
   }else{
-   $('#status').textContent='اكتمل البحث الشامل: '+count+' نتيجة متنوعة · تم فحص '+completed+' محركًا'+(failed?' · تعذر اتصال '+failed+' محركات':'')+' · دون تقييد بتاريخ النشر.';
+   $('#status').textContent='اكتمل البحث: '+count+' نتيجة · تم فحص '+completed+' مصدرًا'+(failed?' · تعذر اتصال '+failed+' مصادر':'')+'.';
   }
  }
 }
