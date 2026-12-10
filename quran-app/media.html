@@ -291,6 +291,27 @@ async function searchInsideSites(q){
  }));
  return results.filter(x=>x.status==='fulfilled').flatMap(x=>x.value);
 }
+const translationCache=new Map();
+async function translateSearchQuery(q,target='en'){
+ const key=target+'|'+q;if(translationCache.has(key))return translationCache.get(key);
+ try{
+  const u=new URL('https://translate.googleapis.com/translate_a/single');
+  u.searchParams.set('client','gtx');u.searchParams.set('sl','auto');u.searchParams.set('tl',target);u.searchParams.set('dt','t');u.searchParams.set('q',q);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+  try{const r=await fetch(u,{signal:controller.signal});if(!r.ok)throw Error('translation');const j=await r.json();const out=(j[0]||[]).map(x=>x&&x[0]||'').join('').trim()||q;translationCache.set(key,out);return out}finally{clearTimeout(timer)}
+ }catch(e){return q}
+}
+async function searchDomainGroup(q,domains,category,label,target='ar'){
+ const translated=target==='ar'?q:await translateSearchQuery(q,target);
+ const scope='('+domains.map(d=>'site:'+d).join(' OR ')+') '+translated;
+ const {rows,host}=await searxngApi(scope,category);
+ return rows.map(x=>{
+  const href=x.url||x.link||'';let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
+  const matched=domains.find(d=>domain===d||domain.endsWith('.'+d));
+  const poster=x.thumbnail||x.thumbnail_src||x.img_src||x.image||'';
+  return {web:category==='general',video:category==='videos',title:x.title||href||'نتيجة بحث',snippet:x.content||x.description||x.snippet||'',href,src:category==='images'?(x.img_src||x.thumbnail||x.url||''):'',poster,domain,source:label+(matched?' · '+matched:'')+' · '+(target==='ar'?'بحث عربي':'ترجمة إلى '+target.toUpperCase())+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||x.published_at||'')};
+ }).filter(x=>x.href&&(!x.domain||domains.some(d=>x.domain===d||x.domain.endsWith('.'+d))));
+}
 async function searxngResults(q){
  const {rows,host}=await searxngApi(q);
  return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.description||'',href:x.url||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'SearXNG · '+(x.engine||new URL(host).hostname)})).filter(x=>x.href);
@@ -423,8 +444,14 @@ async function searchVideoEngine(q,bang,label){
 }
 const VIDEO_ENGINE_SEARCHES=[['!biv','Bing Videos'],['!brvid','Brave Videos'],['!gov','Google Videos'],['!qwv','Qwant Videos'],['!360sov','360search Videos'],['!bil','Bilibili'],['!bit','BitChute'],['!dm','Dailymotion'],['!ddv','DuckDuckGo Videos'],['!fifv','Findfiles Videos'],['!firev','Fireball Videos'],['!gpm','Google Play Movies'],['!c3tv','media.ccc.de'],['!od','Odysee'],['!ptb','PeerTube'],['!pixv','Pixabay Videos'],['!pwv','PrivacyWall Videos'],['!ru','Rumble'],['!sep','SepiaSearch'],['!tuv','TuskSearch Videos'],['!vm','Vimeo'],['!vuv','Vuhuv Videos'],['!wcv','Wikimedia Videos'],['!yt','YouTube'],['!mvw','MediathekViewWeb'],['!in','INA Archives'],['!nico','Niconico'],['!nvrv','Naver Videos'],['!acf','AcFun'],['!iq','iQIYI'],['!sogouv','Sogou Videos']];
 const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(q,'videos')),()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q)),...VIDEO_SEARCH_GROUPS.map((group,i)=>()=>searchVideoSiteGroup(q,group,i)),...VIDEO_ENGINE_SEARCHES.map(([bang,label])=>()=>searchVideoEngine(q,bang,label))];
- const jobsGeneral=[dated(()=>jinaSearch(q)),dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>socialMediaText(q)),dated(()=>grepAppCode(q)),dated(()=>freeSerp(q))];
- const jobsPosts=[dated(()=>socialMediaText(q))];
+ const ARABIC_MEDIA_SITES=['aljazeera.net','alarabiya.net','skynewsarabia.com','aawsat.com','asharq.com','alkhaleej.ae','alittihad.ae','alayam.com','alghad.com','alrai.com','ammannet.net','ammonnews.net','7iber.com','aramram.com','nawaat.org','almanassa.com','mada.masr.com','masrawy.com','youm7.com','alwatannews.net','sabq.org','okaz.com.sa','alriyadh.com','ajel.sa','alquds.com','alquds.co.uk','alakhbar.com','aljarida.com','alanba.com.kw','alqabas.com','arab48.com','palinfo.com','wafa.ps','saba.ye','yemenat.net','yemen-press.net','kooora.com','filgoal.com','shahid.mbc.net','watchit.com','jawwy.tv','roya.tv','adtv.ae','awaan.ae','mbc.net','alaraby.com','annahar.com','almodon.com','hibr.me'];
+ const ARABIC_MEDIA_GROUPS=Array.from({length:8},(_,i)=>ARABIC_MEDIA_SITES.slice(i*5,i*5+5));
+ const GLOBAL_WEB_POST_SITES=['reddit.com','medium.com','quora.com','stackoverflow.com','github.com','gitlab.com','dev.to','hashnode.com','substack.com','wordpress.com','blogger.com','tumblr.com','pinterest.com','flickr.com','unsplash.com','pexels.com','pixabay.com','behance.net','dribbble.com','producthunt.com','news.ycombinator.com','lobste.rs','mastodon.social','bsky.app','threads.net','facebook.com','instagram.com','x.com','tiktok.com','youtube.com','vimeo.com','dailymotion.com','twitch.tv','t.me','linkedin.com','researchgate.net','academia.edu','arxiv.org','archive.org','wikimedia.org','wikipedia.org','britannica.com','bbc.com','reuters.com','apnews.com','theguardian.com','nytimes.com','nature.com','techcrunch.com','engadget.com'];
+ const GLOBAL_WEB_POST_GROUPS=Array.from({length:10},(_,i)=>GLOBAL_WEB_POST_SITES.slice(i*5,i*5+5));
+ const arabicJobs=ARABIC_MEDIA_GROUPS.map((g,i)=>()=>searchDomainGroup(q,g,kind==='images'?'images':kind==='videos'?'videos':'general','مصادر عربية '+(i+1),'ar'));
+ const globalJobs=GLOBAL_WEB_POST_GROUPS.map((g,i)=>()=>searchDomainGroup(q,g,'general','ويب ومنشورات عالمية '+(i+1),'en'));
+ const jobsGeneral=[dated(()=>jinaSearch(q)),dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>socialMediaText(q)),dated(()=>grepAppCode(q)),dated(()=>freeSerp(q)),...arabicJobs,...globalJobs];
+ const jobsPosts=[dated(()=>socialMediaText(q)),...arabicJobs,...globalJobs];
  const jobsSites=[dated(()=>searchInsideSites(q))];
  const jobsW=[...jobsGeneral,...jobsI,...jobsV];
  const seen=new Set();let count=0,failed=0,completed=0;const rankedResults=[];
@@ -461,11 +488,11 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
   await Promise.all(Array.from({length:3},worker));
  };
  let activeJobs,priorityJobs,extraJobs=[];
- if(kind==='images'){activeJobs=jobsI;priorityJobs=jobsI.slice(0,3);extraJobs=jobsI.slice(3)}
- else if(kind==='videos'){activeJobs=jobsV;priorityJobs=jobsV.slice(0,3);extraJobs=jobsV.slice(3)}
- else if(kind==='posts'){activeJobs=jobsPosts;priorityJobs=jobsPosts}
+ if(kind==='images'){activeJobs=[...jobsI,...arabicJobs];priorityJobs=activeJobs.slice(0,3);extraJobs=activeJobs.slice(3)}
+ else if(kind==='videos'){activeJobs=[...jobsV,...arabicJobs];priorityJobs=activeJobs.slice(0,3);extraJobs=activeJobs.slice(3)}
+ else if(kind==='posts'){activeJobs=jobsPosts;priorityJobs=activeJobs.slice(0,3);extraJobs=activeJobs.slice(3)}
  else if(kind==='sites'){activeJobs=jobsSites;priorityJobs=jobsSites}
- else {activeJobs=jobsW;priorityJobs=[...jobsGeneral.slice(0,3)];extraJobs=[...jobsGeneral.slice(3),...jobsI,...jobsV]}
+ else {activeJobs=jobsW.concat(arabicJobs,globalJobs);priorityJobs=[...jobsGeneral.slice(0,3)];extraJobs=[...jobsGeneral.slice(3),...jobsI,...jobsV,...arabicJobs,...globalJobs]}
  await runGroup(priorityJobs);
  if(run!==searchRun)return;
  if(count===0)$('#status').textContent='لم تصل نتائج بعد؛ جارٍ تجربة مصادر إضافية...';
