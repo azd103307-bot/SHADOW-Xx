@@ -92,9 +92,15 @@ async function freeSerp(q){
  const j=await r.json();if(j.ok===false)throw Error(j.error||'FreeSerp response');
  return(j.results||[]).map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.snippet||x.description||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),language:x.language||'',published_at:x.published_at||'',source:'FreeSerp · فهرس ويب عام'})).filter(x=>x.href&&isSince2025(x.published_at))
 }
+async function searxngResults(q){
+ const u=new URL('https://searx.be/search');u.searchParams.set('q',q);u.searchParams.set('language','all');u.searchParams.set('format','json');
+ const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('SearXNG unavailable');
+ const j=await r.json();
+ return(j.results||[]).map(x=>{let published='';if(x.publishedDate){const d=new Date(Number(x.publishedDate)*1000);if(!Number.isNaN(d.getTime()))published=d.toISOString()}return{web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:published,source:'SearXNG · '+(x.engine||'بحث ويب مفتوح')}}).filter(x=>x.href&&isSince2025(x.published_at));
+}
 async function searxngLink(q){
  const u=new URL('https://searx.be/search');u.searchParams.set('q',q);u.searchParams.set('language','all');
- return [{web:true,title:'تابع البحث في SearXNG',snippet:'فتح بحثك في محرك SearXNG المستقل. ستظهر النتائج في موقع المحرك مباشرة، وقد تختلف إتاحته حسب الخادم.',href:u.toString(),domain:'searx.be',source:'SearXNG · بحث خارجي'}]
+ return [{web:true,title:'فتح البحث في SearXNG',snippet:'إذا تعذّر تحميل النتائج داخل التطبيق، افتح البحث مباشرة في SearXNG.',href:u.toString(),domain:'searx.be',source:'SearXNG · رابط احتياطي'}]
 }
 async function mwmbl(q){
  const u=new URL('https://api.mwmbl.org/api/v2/search/');u.searchParams.set('q',q);
@@ -146,7 +152,7 @@ async function search(q){
  const jobsI=[()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
  const jobsV=[()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q))];
  const dated=fn=>async()=>(await fn()).filter(x=>isSince2025(x.published_at));
- const jobsW=[()=>searxngLink(q),dated(()=>freeSerp(q)),dated(()=>openverse(q)),dated(()=>commons(q)),dated(()=>commonsVideo(q)),dated(()=>archiveImages(q)),dated(()=>nasaImages(q)),dated(()=>locImages(q)),dated(()=>locVideos(q)),dated(()=>peertubeVideos(q)),dated(()=>nasaVideos(q)),dated(()=>archiveVideo(q)),dated(()=>cccVideos(q))];
+ const jobsW=[dated(()=>searxngResults(q)),()=>searxngLink(q),dated(()=>freeSerp(q)),dated(()=>openverse(q)),dated(()=>commons(q)),dated(()=>commonsVideo(q)),dated(()=>archiveImages(q)),dated(()=>nasaImages(q)),dated(()=>locImages(q)),dated(()=>locVideos(q)),dated(()=>peertubeVideos(q)),dated(()=>nasaVideos(q)),dated(()=>archiveVideo(q)),dated(()=>cccVideos(q))];
  const seen=new Set();let count=0;
  const append=(rows)=>{
   if(run!==searchRun)return;
