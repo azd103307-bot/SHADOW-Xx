@@ -255,7 +255,7 @@ async function search(q){
   }
   await Promise.all(Array.from({length:5},worker));
  };
- const activeJobs=(kind==='images'?jobsI:(kind==='videos'?jobsV:jobsW)).map(dated);
+ const activeJobs=(kind==='images'?jobsI:(kind==='videos'?jobsV:jobsW));
  await runGroup(activeJobs);
  if(run===searchRun){
   if(count===0){
