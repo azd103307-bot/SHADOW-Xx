@@ -302,22 +302,41 @@ async function jinaSearch(q){
  }finally{clearTimeout(timer)}
 }
 const SEARXNG_HOSTS=['https://www.isci.si','https://search.utilibre.org','https://shrt.win','https://sx.xo.st','https://search.lumy.live','https://search.pi.vps.pw','https://searxng.shreven.org','https://search.hbubli.cc','https://searx.tiekoetter.com','https://search.chocolatemoo53.com','https://searx.ro'];
+let preferredSearxHost='';
+const searxHostCooldown=new Map();
 async function searxngApi(q,category='',language='all',timeRange=''){
  if(!timeRange&&resultSort==='new')timeRange='month';
+ const now=Date.now();
+ const available=SEARXNG_HOSTS.filter(host=>(searxHostCooldown.get(host)||0)<=now);
+ const hosts=[...new Set([preferredSearxHost,...available,...SEARXNG_HOSTS].filter(Boolean))];
  let lastError=null;
- for(const host of SEARXNG_HOSTS){
-  try{
-   const u=new URL(host+'/search');u.searchParams.set('q',q);u.searchParams.set('language',language||'all');u.searchParams.set('format','json');
-   if(category)u.searchParams.set('categories',category);
-   if(timeRange)u.searchParams.set('time_range',timeRange);
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+ for(let i=0;i<hosts.length;i+=3){
+  const batch=hosts.slice(i,i+3),controllers=new Map();
+  const attempts=batch.map(async host=>{
+   const controller=new AbortController();controllers.set(host,controller);
+   let timedOut=false;
+   const timer=setTimeout(()=>{timedOut=true;controller.abort()},4500);
    try{
-    const r=await fetch(u,{headers:{Accept:'application/json'},signal:controller.signal});
-    if(!r.ok)throw Error('HTTP '+r.status);
-    const j=await r.json();if(!Array.isArray(j.results))throw Error('JSON API غير متاح');
-    return {rows:j.results,host};
+    const u=new URL(host+'/search');u.searchParams.set('q',q);u.searchParams.set('language',language||'all');u.searchParams.set('format','json');
+    if(category)u.searchParams.set('categories',category);
+    if(timeRange)u.searchParams.set('time_range',timeRange);
+    const response=await fetch(u,{headers:{Accept:'application/json'},signal:controller.signal});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const data=await response.json();if(!Array.isArray(data.results))throw Error('JSON API غير متاح');
+    return {rows:data.results,host};
+   }catch(error){
+    if(timedOut||(error&&error.name!=='AbortError'))searxHostCooldown.set(host,Date.now()+120000);
+    throw error;
    }finally{clearTimeout(timer)}
-  }catch(e){lastError=e}
+  });
+  try{
+   const result=await Promise.any(attempts);
+   preferredSearxHost=result.host;
+   controllers.forEach((controller,host)=>{if(host!==result.host)controller.abort()});
+   return result;
+  }catch(error){
+   lastError=error&&error.errors&&error.errors[0]?error.errors[0]:error;
+  }
  }
  throw lastError||Error('لا يوجد خادم SearXNG متاح');
 }
