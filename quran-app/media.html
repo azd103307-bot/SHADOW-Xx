@@ -23,6 +23,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Roboto,sys
 .quickLinks i{display:grid;place-items:center;width:48px;height:48px;margin:0 auto;border-radius:50%;background:#f1f3f4;color:#5f6368;font-style:normal;font-size:20px;font-weight:600;transition:background .15s}
 .quickLinks a:active i{background:#e8eaed}
 .quickLinks a:nth-child(1) i{color:#4285f4}.quickLinks a:nth-child(2) i{color:#34a853}.quickLinks a:nth-child(3) i{color:#ea4335}.quickLinks a:nth-child(4) i{color:#fbbc04}.quickLinks a:nth-child(5) i{color:#4285f4}
+.downloadPanel{margin:0 0 15px;padding:14px;border:1px solid #dfe5ee;border-radius:15px;background:#f8fafd}
+.downloadPanelHead{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.downloadPanelHead strong{font-size:14px;color:#202124}
+.downloadPanelHead span{font-size:11px;color:#70757a}
+.downloadForm{display:flex;gap:8px;align-items:center}
+.downloadForm input{flex:1;min-width:0;padding:12px;border:1px solid #dadce0;border-radius:10px;background:#fff;color:#202124;font:14px Arial,Roboto,sans-serif;direction:ltr;text-align:left}
+.downloadForm button{flex:0 0 auto;border:0;border-radius:10px;background:#1a73e8;color:#fff;padding:12px 13px;font:600 12px Arial,Roboto,sans-serif}
+.downloadHint{margin-top:8px;color:#70757a;font-size:11px;line-height:1.6}
+@media(max-width:390px){.downloadForm{flex-direction:column;align-items:stretch}.downloadForm button{width:100%}}
 .sectionLabel{font-size:14px;color:#202124;font-weight:600;margin:20px 4px 10px}
 .discoverHead{display:flex;align-items:center;justify-content:space-between;margin:25px 3px 10px;color:#202124}
 .discoverHead strong{font-size:16px;font-weight:600}.discoverHead span{font-size:11px;color:#70757a}
@@ -81,14 +90,56 @@ a{touch-action:manipulation}
 <div class="brand" aria-label="بايرل"><b>B</b><b>a</b><b>i</b><b>r</b><b>e</b><b>l</b></div><div class="brandSub">اكتشف الويب من مكان واحد</div>
 <form id="form" class="search"><span aria-hidden="true" style="color:#9aa0a6;font-size:19px">⌕</span><input id="q" type="search" placeholder="ابحث في الويب..." required><button type="button" class="toolBtn" id="voiceBtn" aria-label="البحث بالصوت">🎙</button><button type="button" class="toolBtn" id="cameraBtn" aria-label="اختيار صورة">▣</button><button type="submit" aria-label="بحث">⌕</button></form>
 <input id="imagePicker" type="file" accept="image/*" capture="environment" hidden>
-<div class="quickLinks" aria-label="اختصارات المواقع"><a href="https://www.google.com" target="_blank" rel="noopener"><i>G</i>Google</a><a href="https://images.google.com" target="_blank" rel="noopener"><i>▧</i>صور</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><i>▶</i>YouTube</a><a href="https://news.google.com" target="_blank" rel="noopener"><i>▤</i>أخبار</a><a href="https://github.com" target="_blank" rel="noopener"><i>⌘</i>GitHub</a><a href="https://cobalt.tools" target="_blank" rel="noopener"><i>↓</i>تنزيل وسائط</a></div>
+<div class="quickLinks" aria-label="اختصارات المواقع"><a href="https://www.google.com" target="_blank" rel="noopener"><i>G</i>Google</a><a href="https://images.google.com" target="_blank" rel="noopener"><i>▧</i>صور</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><i>▶</i>YouTube</a><a href="https://news.google.com" target="_blank" rel="noopener"><i>▤</i>أخبار</a><a href="https://github.com" target="_blank" rel="noopener"><i>⌘</i>GitHub</a><a href="https://cobalt.tools" target="_self" rel="noopener"><i>↓</i>تنزيل وسائط</a></div>
+<section class="downloadPanel" id="mediaDownloader" aria-label="جلب الوسائط من رابط">
+ <div class="downloadPanelHead"><strong>جلب الصور والفيديو من رابط</strong><span>Facebook · Instagram · X · YouTube · TikTok وغيرها</span></div>
+ <form id="downloadForm" class="downloadForm">
+  <input id="downloadUrl" type="url" inputmode="url" autocomplete="url" placeholder="الصق رابط المنشور هنا" aria-label="رابط المنشور" required>
+  <button type="submit">جلب الوسائط ↓</button>
+ </form>
+ <div class="downloadHint" id="downloadHint">يفتح Cobalt بالرابط جاهزًا للمعالجة. يجب أن يكون المحتوى عامًا ويمكن الوصول إليه.</div>
+</section>
 <div class="homeHint"><b>بحث سريع</b><br>اكتب ما تريد البحث عنه، ثم اختر «الكل» أو «صور» أو «فيديو» لعرض النتائج.</div>
 <div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button></div>
 <div class="discoverHead"><strong>اكتشف</strong><span>بحث وصور وفيديو من الويب</span></div>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#fff;color:#3c4043;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
 const $=s=>document.querySelector(s);let kind='web';let searchRun=0;const limit=()=>45;const searchTerm=q=>q;
+
+const downloadForm=$('#downloadForm');
+if(downloadForm)downloadForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ const raw=$('#downloadUrl').value.trim();
+ let target;
+ try{
+  const u=new URL(raw);
+  if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('invalid');
+  const host=u.hostname.toLowerCase().replace(/^www\./,'');
+  if(!COBALT_DOMAINS.some(d=>host===d||host.endsWith('.'+d)))throw Error('unsupported');
+  u.protocol='https:';
+  target='https://cobalt.tools/#'+encodeURIComponent(u.href);
+ }catch(error){
+  $('#downloadHint').textContent=error.message==='unsupported'?'هذا الرابط ليس من المنصات المعروفة المدعومة. استخدم رابط منشور من منصة مدعومة.':'أدخل رابطًا صحيحًا يبدأ بـ https:// أو http://';
+  return;
+ }
+ $('#downloadHint').textContent='جارٍ فتح أداة جلب الوسائط...';
+ location.href=target;
+});
+
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});if($('#q').value.trim())search($('#q').value.trim())});
+
+const COBALT_DOMAINS=['youtube.com','youtu.be','instagram.com','facebook.com','fb.watch','x.com','twitter.com','tiktok.com','pinterest.com','pin.it','reddit.com','redd.it','vimeo.com','dailymotion.com','dai.ly','twitch.tv','soundcloud.com','bilibili.com','b23.tv','bsky.app','loom.com','newgrounds.com','ok.ru','rutube.ru','snapchat.com','streamable.com','tumblr.com','vk.com','vkvideo.ru'];
+function cobaltTarget(raw){
+ try{
+  const u=new URL(String(raw||''));
+  if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';
+  const host=u.hostname.toLowerCase().replace(/^www\./,'');
+  if(!COBALT_DOMAINS.some(d=>host===d||host.endsWith('.'+d)))return '';
+  if(kind==='images'&&(host==='facebook.com'||host.endsWith('.facebook.com')||host==='fb.watch'||host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'))return '';
+  u.protocol='https:';
+  return 'https://cobalt.tools/#'+encodeURIComponent(u.href);
+ }catch(e){return ''}
+}
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
 function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target="_blank" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
 function makeCard(x){
@@ -118,7 +169,13 @@ function makeCard(x){
  const like=node('button','feedAction','♡ إعجاب');like.type='button';like.onclick=()=>{const on=like.classList.toggle('active');like.textContent=on?'♥ أعجبني':'♡ إعجاب'};
  const share=node('button','feedAction','↗ مشاركة');share.type='button';share.onclick=async()=>{const data={title:x.title||'بايرل',url:x.href||x.src||location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);share.textContent='✓ تم نسخ الرابط'}}catch(e){}};
  const a=node('a','open','فتح النتيجة ↗');a.href=x.href||'#';a.target='_blank';a.rel='noopener noreferrer';
- actions.append(like,share,a);b.append(actions);c.append(b);
+const cobaltUrl=cobaltTarget(x.href);
+ if(cobaltUrl){
+  const grab=node('button','feedAction','↓ جلب الوسائط');grab.type='button';
+  grab.onclick=()=>{location.href=cobaltUrl};
+  actions.append(like,share,grab,a);
+ }else actions.append(like,share,a);
+ b.append(actions);c.append(b);
  const del=node('button','deleteResult','×');del.type='button';del.setAttribute('aria-label','حذف');del.onclick=()=>{c.remove();updateVisibleCount()};c.append(del);
  return c
 }
