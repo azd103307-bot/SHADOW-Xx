@@ -151,7 +151,7 @@ body{background:radial-gradient(ellipse at 50% -12%,#fff 0,#edf0f4 38%,#dfe3e9 1
  <div class="downloadHint" id="downloadHint">يفتح Cobalt بالرابط جاهزًا للمعالجة. يجب أن يكون المحتوى عامًا ويمكن الوصول إليه.</div>
 </details>
 <div class="homeHint"><b>بحث سريع</b><br>اكتب ما تريد البحث عنه، ثم اختر «الكل» أو «صور» أو «فيديو» لعرض النتائج.</div>
-<div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button></div>
+<div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button><button type="button" data-kind="posts" aria-pressed="false">منشورات</button></div>
 <div class="discoverHead"><strong>اكتشف</strong><span>بحث وصور وفيديو من الويب</span></div>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#fff;color:#3c4043;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
@@ -418,7 +418,8 @@ async function search(q){
   }
   await Promise.all(Array.from({length:5},worker));
  };
- const activeJobs=(kind==='images'?jobsI:(kind==='videos'?jobsV:jobsW));
+ const jobsPosts=[dated(()=>socialMediaText(q))];
+ const activeJobs=(kind==='images'?jobsI:(kind==='videos'?jobsV:(kind==='posts'?jobsPosts:jobsW)));
  await runGroup(activeJobs);
  if(run===searchRun){
   const terms=q.toLocaleLowerCase('ar').split(/[\\s\\p{P}\\p{S}]+/u).filter(t=>t.length>1);
