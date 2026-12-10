@@ -330,11 +330,16 @@ async function searxngCategory(q,category){
  if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',embed:x.iframe_src||x.embed_url||'',href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||server),video:true,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.href&&isSince2025(x.published_at));
  return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.description||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'SearXNG نصوص · '+(x.engine||server)})).filter(x=>x.href&&isSince2025(x.published_at));
 }
+const SOCIAL_SEARCH_DOMAINS=['facebook.com','fb.watch','instagram.com','x.com','twitter.com','youtube.com','youtu.be','tiktok.com','threads.net','reddit.com','pinterest.com','tumblr.com','bsky.app','linkedin.com','medium.com','vk.com','t.me','telegram.me','mastodon.social'];
+function socialScope(q){return q+' ('+SOCIAL_SEARCH_DOMAINS.map(d=>'site:'+d).join(' OR ')+')'}
+function isSocialResult(x){try{const h=new URL(x.href).hostname.toLowerCase().replace(/^www[.]/,'');return SOCIAL_SEARCH_DOMAINS.some(d=>h===d||h.endsWith('.'+d))}catch(e){return false}}
 async function socialMediaSearch(q,category){
- const domains=['facebook.com','fb.watch','instagram.com','x.com','twitter.com','youtube.com','youtu.be','tiktok.com','threads.net','reddit.com','pinterest.com'];
- const scope=' ('+domains.map(d=>'site:'+d).join(' OR ')+')';
- const rows=await searxngCategory(q+scope,category);
- return rows.filter(x=>{try{const h=new URL(x.href).hostname.toLowerCase().replace(/^www[.]/,'');return domains.some(d=>h===d||h.endsWith('.'+d))}catch(e){return false}}).map(x=>({...x,source:(category==='images'?'بحث صور اجتماعي · ':'بحث فيديو اجتماعي · ')+x.source}));
+ const rows=await searxngCategory(socialScope(q),category);
+ return rows.filter(isSocialResult).map(x=>({...x,source:(category==='images'?'بحث صور اجتماعي · ':'بحث فيديو اجتماعي · ')+x.source}));
+}
+async function socialMediaText(q){
+ const rows=await searxngCategory(socialScope(q),'general');
+ return rows.filter(isSocialResult).map(x=>({...x,source:'منشورات ومواقع اجتماعية · '+x.source}));
 }
 async function grepAppCode(q){
  const u=new URL('https://grep.app/api/search');u.searchParams.set('q',q);u.searchParams.set('page','1');
@@ -393,7 +398,9 @@ async function search(q){
  const dated=fn=>async()=>(await fn()).filter(x=>isSince2025(x.published_at));
  const jobsI=[dated(()=>searxngCategory(q,'images')),dated(()=>socialMediaSearch(q,'images')),()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
  const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(q,'videos')),()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q))];
- const jobsW=[dated(()=>jinaSearch(q)),dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>searxngCategory(q,'images')),dated(()=>searxngCategory(q,'videos')),dated(()=>grepAppCode(q)),dated(()=>freeSerp(q)),dated(()=>openverse(q)),dated(()=>commons(q)),dated(()=>commonsVideo(q)),dated(()=>archiveImages(q)),dated(()=>nasaImages(q)),dated(()=>locImages(q)),dated(()=>locVideos(q)),dated(()=>peertubeVideos(q)),dated(()=>nasaVideos(q)),dated(()=>archiveVideo(q)),dated(()=>cccVideos(q))];
+ const jobsGeneral=[dated(()=>jinaSearch(q)),dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>socialMediaText(q)),dated(()=>grepAppCode(q)),dated(()=>freeSerp(q))];
+ // وضع «الكل» يجمع نتائج كل التخصصات في بحث واحد، مع تشغيل كل محرك في مهمته.
+ const jobsW=[...jobsGeneral,...jobsI,...jobsV];
  const seen=new Set();let count=0,failed=0,completed=0;const rankedResults=[];
  $('#status').textContent='جار البحث في المصادر المتاحة...';
  const append=(rows)=>{
@@ -433,7 +440,7 @@ async function search(q){
    $('#status').textContent=failed===activeJobs.length?'تعذر الاتصال بمصادر البحث. تحقق من الإنترنت ثم أعد المحاولة.':'لم تظهر نتائج بتاريخ موثوق من 2025 فما بعد. جرّب عبارة أخرى أو أعد المحاولة لاحقًا.';
    $('#feed').append(node('div','empty',$('#status').textContent));
   }else{
-   $('#status').textContent='اكتمل البحث: '+count+' نتيجة · تم فحص '+completed+' مصدرًا'+(failed?' · تعذر اتصال '+failed+' مصادر':'')+' · فلتر 2025 مفعّل.';
+   $('#status').textContent='اكتمل البحث الشامل: '+count+' نتيجة متنوعة · تم فحص '+completed+' محركًا'+(failed?' · تعذر اتصال '+failed+' محركات':'')+' · فلتر 2025 للنتائج التي توفر تاريخ نشر موثوقًا.';
   }
  }
 }
