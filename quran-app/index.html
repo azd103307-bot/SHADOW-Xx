@@ -27,6 +27,23 @@ html,body,.app{background:#000!important;color:#f4f4f4!important}
 .nav button{color:#bbb!important}.nav button.active{background:#333!important;color:#fff!important}
 .surah button{color:#eee!important}
 
+
+/* هوية بايرل: أسود وهلال فقط */
+:root{color-scheme:dark;--bg:#000;--paper:#101010;--ink:#f5f5f5;--muted:#aaa;--line:#303030;--gold:#eee}
+html,body,.app{background:#000!important;color:#f5f5f5!important}
+.top{background:#000!important;border-bottom:1px solid #222!important;border-radius:0!important}
+.brand,.welcome strong,.section-head h2{color:#f5f5f5!important}
+.sub,.welcome,.muted,.notice{color:#aaa!important}
+.tile,.tile.red,.tile.blue{background:#101010!important;border:1px solid #303030!important;box-shadow:none!important;color:#f5f5f5!important}
+.tile .symbol{color:#eee!important}
+.item,.surah,.empty,.download-card,.search,.player,.nav{background:#101010!important;border-color:#303030!important;color:#f5f5f5!important}
+.action,.back,.controls button{background:#202020!important;border-color:#444!important;color:#eee!important}
+.action.play,.controls button.mainplay{background:#eee!important;color:#000!important}
+.nav button.active{background:#292929!important;color:#fff!important}
+body:before{content:"";position:fixed;z-index:0;top:82px;right:24px;width:54px;height:54px;border-radius:50%;background:#f4f4f4;box-shadow:0 0 18px #ffffff2a;pointer-events:none}
+body:after{content:"";position:fixed;z-index:0;top:68px;right:5px;width:54px;height:54px;border-radius:50%;background:#000;pointer-events:none}
+.app{position:relative;z-index:1}
+
 </style>
 </head>
 <body>
@@ -43,6 +60,7 @@ html,body,.app{background:#000!important;color:#f4f4f4!important}
  <div class="tiles" style="margin-top:12px">
   <a class="tile" href="./media.html" style="background:linear-gradient(140deg,#277b70,#17483f);text-decoration:none"><span class="symbol">🖼️</span><strong>الصور والفيديوهات</strong><small>بحث في مكتبات الوسائط المفتوحة</small></a>
   <a class="tile" href="./sounds.html" style="background:linear-gradient(140deg,#8a6a32,#493516);text-decoration:none"><span class="symbol">🎧</span><strong>الأصوات</strong><small>بحث وتشغيل الملفات الصوتية</small></a>
+  <a class="tile" href="./files.html" style="background:#101010;text-decoration:none"><span class="symbol">☾</span><strong>ملفاتي</strong><small>اختر ملفاتك لعرضها داخل بايرل</small></a>
   <a class="tile" href="https://chatgpt.com/" style="background:linear-gradient(140deg,#303b35,#151c18);text-decoration:none"><span class="symbol">✳️</span><strong>ChatGPT</strong><small>افتح شات جي بي تي داخل بايرل</small></a>
  </div>
  <section id="home" class="section active"><div class="section-head"><h2>ابدأ رحلتك</h2></div><div class="empty">اختر الأيقونة الحمراء لاستعراض القرّاء، أو الزرقاء للاستماع إلى محفوظاتك دون إنترنت.</div><p class="notice">يتم جلب قائمة القرّاء من خدمة AlQuran Cloud المجانية. يلزم الإنترنت لعرض القائمة وتشغيل التلاوات.</p></section>
