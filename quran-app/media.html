@@ -588,4 +588,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#imageViewer')?.c
 $('#cameraBtn').onclick=()=>$('#imagePicker').click();
 $('#imagePicker').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f){$('#q').value=f.name.replace(/\\.[^.]+$/,'');$('#q').focus()}};
 $('#voiceBtn').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('البحث الصوتي غير مدعوم في هذا المتصفح.');return}const rec=new SR();rec.lang='ar';rec.onresult=e=>{$('#q').value=e.results[0][0].transcript};rec.start()};
+
+// Open a search request only when it was explicitly approved through a Bayerl assistant link.
+(function applyAssistantSearchRequest(){
+ const params=new URLSearchParams(window.location.search);
+ const query=(params.get('assistant_query')||'').trim().slice(0,240);
+ const requestedKind=(params.get('assistant_kind')||'web').toLowerCase();
+ const allowedKinds=['web','images','videos','posts','sites'];
+ if(!query)return;
+ const kindButton=document.querySelector('[data-kind="'+(allowedKinds.includes(requestedKind)?requestedKind:'web')+'"]');
+ if(!kindButton)return;
+ $('#q').value=query;
+ kindButton.click();
+})();
 </script></body></html>
