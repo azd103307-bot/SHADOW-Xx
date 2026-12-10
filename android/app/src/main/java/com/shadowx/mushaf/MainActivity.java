@@ -1,12 +1,15 @@
 package com.shadowx.mushaf;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.net.Uri;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -33,10 +36,115 @@ public class MainActivity extends Activity {
         // The app loads its bundled interface locally and calls the HTTPS Quran audio API.
         settings.setAllowUniversalAccessFromFileURLs(true);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (!request.isForMainFrame()) return false;
+                return handleAssistantCommand(request.getUrl().toString());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleAssistantCommand(url);
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    // A narrowly scoped, user-confirmed command bridge for links sent by the assistant.
+    // It deliberately exposes no JavaScript interface and cannot read device files or screen contents.
+    private boolean handleAssistantCommand(String rawUrl) {
+        Uri command;
+        try {
+            command = Uri.parse(rawUrl);
+        } catch (Exception e) {
+            return false;
+        }
+
+        if (command == null || !"bayerl".equalsIgnoreCase(command.getScheme())) {
+            return false;
+        }
+
+        String action = command.getHost() == null ? "" : command.getHost().toLowerCase();
+        String query = command.getQueryParameter("q");
+        String kind = command.getQueryParameter("kind");
+        String target = command.getQueryParameter("url");
+
+        if ("search".equals(action)) {
+            if (query == null || query.trim().isEmpty() || query.length() > 240) {
+                showCommandMessage("طلب البحث غير صالح أو طويل جدًا.");
+                return true;
+            }
+            if (kind == null) kind = "web";
+            if (!("web".equals(kind) || "images".equals(kind) || "videos".equals(kind)
+                    || "posts".equals(kind) || "sites".equals(kind))) {
+                showCommandMessage("نوع البحث غير مدعوم.");
+                return true;
+            }
+            final String safeQuery = query.trim();
+            final String safeKind = kind;
+            new AlertDialog.Builder(this)
+                .setTitle("طلب من المساعد")
+                .setMessage("هل تسمح لبايرل بالبحث عن:\n\n" + safeQuery
+                    + "\n\nنوع البحث: " + safeKind)
+                .setNegativeButton("إلغاء", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("تنفيذ", (dialog, which) -> {
+                    Uri page = Uri.parse("file:///android_asset/media.html").buildUpon()
+                        .appendQueryParameter("assistant_query", safeQuery)
+                        .appendQueryParameter("assistant_kind", safeKind)
+                        .build();
+                    webView.loadUrl(page.toString());
+                })
+                .show();
+            return true;
+        }
+
+        if ("open".equals(action)) {
+            Uri destination;
+            try {
+                destination = Uri.parse(target == null ? "" : target);
+            } catch (Exception e) {
+                showCommandMessage("الرابط غير صالح.");
+                return true;
+            }
+            String scheme = destination.getScheme();
+            if (destination.getHost() == null
+                    || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) {
+                showCommandMessage("يسمح فقط بفتح روابط الويب HTTP أو HTTPS.");
+                return true;
+            }
+            final String safeTarget = destination.toString();
+            new AlertDialog.Builder(this)
+                .setTitle("فتح رابط داخل بايرل")
+                .setMessage(safeTarget)
+                .setNegativeButton("إلغاء", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("فتح", (dialog, which) -> webView.loadUrl(safeTarget))
+                .show();
+            return true;
+        }
+
+        if ("home".equals(action)) {
+            new AlertDialog.Builder(this)
+                .setTitle("العودة إلى بايرل")
+                .setMessage("هل تريد العودة إلى الصفحة الرئيسية للتطبيق؟")
+                .setNegativeButton("إلغاء", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("عودة", (dialog, which) -> webView.loadUrl("file:///android_asset/index.html"))
+                .show();
+            return true;
+        }
+
+        showCommandMessage("أمر بايرل غير معروف.");
+        return true;
+    }
+
+    private void showCommandMessage(String message) {
+        new AlertDialog.Builder(this)
+            .setTitle("بايرل")
+            .setMessage(message)
+            .setPositiveButton("حسنًا", (dialog, which) -> dialog.dismiss())
+            .show();
     }
 
     @Override
