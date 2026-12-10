@@ -145,7 +145,7 @@ async function jinaSearch(q){
   const j=await r.json();
   let rows=Array.isArray(j)?j:(Array.isArray(j.data)?j.data:(Array.isArray(j.results)?j.results:[]));
   if(!rows.length&&j.data&&typeof j.data.content==='string'){
-   rows=[...j.data.content.matchAll(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g)].map(m=>({title:m[1],url:m[2],content:j.data.content}));
+   rows=[...j.data.content.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g)].map(m=>({title:m[1],url:m[2],content:j.data.content}));
   }
   return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.description||x.content||x.snippet||'',href:x.url||x.link||'',domain:(()=>{try{return new URL(x.url||x.link).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_at||x.date||x.timestamp||''),source:'Jina Search · بحث ويب'})).filter(x=>x.href&&isSince2025(x.published_at));
  }finally{clearTimeout(timer)}
@@ -255,10 +255,11 @@ async function search(q){
   }
   await Promise.all(Array.from({length:5},worker));
  };
- await runGroup((kind==='images'?jobsI:(kind==='videos'?jobsV:jobsW)).map(dated));
+ const activeJobs=(kind==='images'?jobsI:(kind==='videos'?jobsV:jobsW)).map(dated);
+ await runGroup(activeJobs);
  if(run===searchRun){
   if(count===0){
-   $('#status').textContent=failed===jobsW.length?'تعذر الاتصال بمصادر البحث. تحقق من الإنترنت ثم أعد المحاولة.':'لم تظهر نتائج بتاريخ موثوق من 2025 فما بعد. جرّب عبارة أخرى أو أعد المحاولة لاحقًا.';
+   $('#status').textContent=failed===activeJobs.length?'تعذر الاتصال بمصادر البحث. تحقق من الإنترنت ثم أعد المحاولة.':'لم تظهر نتائج بتاريخ موثوق من 2025 فما بعد. جرّب عبارة أخرى أو أعد المحاولة لاحقًا.';
    $('#feed').append(node('div','empty',$('#status').textContent));
   }else{
    $('#status').textContent='اكتمل البحث: '+count+' نتيجة · تم فحص '+completed+' مصدرًا'+(failed?' · تعذر اتصال '+failed+' مصادر':'')+' · فلتر 2025 مفعّل.';
