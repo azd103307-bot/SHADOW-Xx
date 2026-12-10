@@ -534,7 +534,11 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
    $('#status').textContent=failed===activeJobs.length?'تعذر الاتصال بمصادر البحث. تحقق من الإنترنت ثم أعد المحاولة.':'لم تظهر نتائج. جرّب عبارة أخرى أو أعد المحاولة لاحقًا.';
    $('#feed').append(node('div','empty',$('#status').textContent));
   }else{
-   $('#status').textContent='اكتمل البحث: '+count+' نتيجة · تم فحص '+completed+' مصدرًا'+(failed?' · تعذر اتصال '+failed+' مصادر':'')+'.';
+   const targetSites=kind==='images'?[...ARABIC_MEDIA_SITES]:(kind==='videos'?[...new Set([...ARABIC_MEDIA_SITES,...VIDEO_SEARCH_SITES])]:kind==='sites'?[]:[...ARABIC_MEDIA_SITES,...GLOBAL_WEB_POST_SITES]);
+   const returnedSites=new Set();
+   rankedResults.forEach(item=>{const host=String(item.domain||'').toLowerCase().replace(/^www\\./,'');const match=targetSites.find(domain=>host===domain||host.endsWith('.'+domain));if(match)returnedSites.add(match)});
+   const siteReport=targetSites.length?' · مواقع مستهدفة أعادت نتائج لهذه العبارة: '+returnedSites.size+' من '+targetSites.length:'';
+   $('#status').textContent='اكتمل البحث: '+count+' نتيجة · تم فحص '+completed+' مصدرًا'+(failed?' · تعذر اتصال '+failed+' مصادر':'')+siteReport+'.';
   }
  }
 }
