@@ -7,6 +7,8 @@ name: Build Bayerl Android APK
 on:
   push:
     branches: [main, build/android-apk-trigger]
+    paths:
+      - 'android/**'
   workflow_dispatch:
 
 permissions:
