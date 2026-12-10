@@ -436,22 +436,34 @@ async function search(q){
  const jobsI=[dated(()=>searxngCategory(q,'images')),dated(()=>socialMediaSearch(q,'images')),()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
  const VIDEO_SEARCH_SITES=["youtube.com","vimeo.com","dailymotion.com","tiktok.com","facebook.com","instagram.com","x.com","reddit.com","twitch.tv","rumble.com","odysee.com","peertube.tv","bitchute.com","brighteon.com","d.tube","archive.org","commons.wikimedia.org","nasa.gov","loc.gov","europeana.eu","britishpathe.com","ted.com","khanacademy.org","coursera.org","edx.org","udemy.com","ocw.mit.edu","pbs.org","dw.com","bbc.com","reuters.com","apnews.com","aljazeera.com","france24.com","arte.tv","cbc.ca","nhk.or.jp","bilibili.com","nicovideo.jp","rutube.ru"];
 const VIDEO_SEARCH_GROUPS=[["youtube.com","vimeo.com","dailymotion.com","tiktok.com","facebook.com"],["instagram.com","x.com","reddit.com","twitch.tv","rumble.com"],["odysee.com","peertube.tv","bitchute.com","brighteon.com","d.tube"],["archive.org","commons.wikimedia.org","nasa.gov","loc.gov","europeana.eu"],["britishpathe.com","ted.com","khanacademy.org","coursera.org","edx.org"],["udemy.com","ocw.mit.edu","pbs.org","dw.com","bbc.com"],["reuters.com","apnews.com","aljazeera.com","france24.com","arte.tv"],["cbc.ca","nhk.or.jp","bilibili.com","nicovideo.jp","rutube.ru"]];
+const VIDEO_SITE_LANG={'bilibili.com':'zh-CN','nicovideo.jp':'ja','rutube.ru':'ru','acfun.cn':'zh-CN','iqiyi.com':'zh-CN','sogou.com':'zh-CN','naver.com':'ko'};
 async function searchVideoSiteGroup(q,domains,index){
- const scope='('+domains.map(d=>'site:'+d).join(' OR ')+') '+q;
- const {rows,host}=await searxngApi(scope,'videos','all',resultSort==='new'?'month':'');
- const allowed=new Set(domains);
- return rows.map(x=>{
-  let domain='';try{domain=new URL(x.url||'').hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
-  const matched=domains.find(d=>domain===d||domain.endsWith('.'+d));
-  return {...x,video:true,title:x.title||x.url||'فيديو',snippet:x.content||x.description||'',href:x.url||'',embed:x.iframe_src||x.embed_url||inAppVideoEmbed(x.url||''),poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain,source:matched?'بحث فيديو · '+matched:'بحث فيديو · مجموعة '+(index+1)+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')};
- }).filter(x=>x.href&&(!x.domain||allowed.has(x.domain)||domains.some(d=>x.domain.endsWith('.'+d))));
+ const languageGroups={};
+ domains.forEach(domain=>{const lang=VIDEO_SITE_LANG[domain]||'en';(languageGroups[lang]||(languageGroups[lang]=[])).push(domain)});
+ const output=[];
+ for(const [language,group] of Object.entries(languageGroups)){
+  try{
+   const translated=await translateSearchQuery(q,language);
+   const scope='('+group.map(d=>'site:'+d).join(' OR ')+') '+translated;
+   const {rows,host}=await searxngApi(scope,'videos',language,resultSort==='new'?'month':'');
+   output.push(...rows.map(x=>{
+    let domain='';try{domain=new URL(x.url||'').hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
+    const matched=group.find(d=>domain===d||domain.endsWith('.'+d));
+    return {...x,video:true,title:x.title||x.url||'فيديو',snippet:x.content||x.description||'',href:x.url||'',embed:x.iframe_src||x.embed_url||inAppVideoEmbed(x.url||''),poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain,source:(matched?'بحث فيديو · '+matched:'بحث فيديو · مجموعة '+(index+1))+' · '+language.toUpperCase()+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')};
+   }).filter(x=>x.href&&(!x.domain||group.some(d=>x.domain===d||x.domain.endsWith('.'+d)))));
+  }catch(error){}
+ }
+ if(!output.length)throw Error('No video engine results for group '+(index+1));
+ return output;
 }
 async function searchVideoEngine(q,bang,label){
- const {rows,host}=await searxngApi(bang+' '+q);
+ const language=(bang==='!bil'||bang==='!acf'||bang==='!iq'||bang==='!sogouv')?'zh-CN':(bang==='!nico'?'ja':(bang==='!nvrv'?'ko':(bang==='!ru'?'ru':'en')));
+ const translated=await translateSearchQuery(q,language);
+ const {rows,host}=await searxngApi(bang+' '+translated,'',language,resultSort==='new'?'month':'');
  return rows.map(x=>{
   const href=x.url||x.link||'';
   let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
-  return {video:true,title:x.title||href||'فيديو',snippet:x.content||x.description||'',href,embed:x.iframe_src||x.embed_url||inAppVideoEmbed(href),poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain,source:'محرك فيديو · '+(x.engine||label)+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')};
+  return {video:true,title:x.title||href||'فيديو',snippet:x.content||x.description||'',href,embed:x.iframe_src||x.embed_url||inAppVideoEmbed(href),poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain,source:'محرك فيديو · '+(x.engine||label)+' · '+language.toUpperCase()+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')};
  }).filter(x=>x.href);
 }
 const VIDEO_ENGINE_SEARCHES=[['!biv','Bing Videos'],['!brvid','Brave Videos'],['!gov','Google Videos'],['!qwv','Qwant Videos'],['!360sov','360search Videos'],['!bil','Bilibili'],['!bit','BitChute'],['!dm','Dailymotion'],['!ddv','DuckDuckGo Videos'],['!fifv','Findfiles Videos'],['!firev','Fireball Videos'],['!gpm','Google Play Movies'],['!c3tv','media.ccc.de'],['!od','Odysee'],['!ptb','PeerTube'],['!pixv','Pixabay Videos'],['!pwv','PrivacyWall Videos'],['!ru','Rumble'],['!sep','SepiaSearch'],['!tuv','TuskSearch Videos'],['!vm','Vimeo'],['!vuv','Vuhuv Videos'],['!wcv','Wikimedia Videos'],['!yt','YouTube'],['!mvw','MediathekViewWeb'],['!in','INA Archives'],['!nico','Niconico'],['!nvrv','Naver Videos'],['!acf','AcFun'],['!iq','iQIYI'],['!sogouv','Sogou Videos']];
