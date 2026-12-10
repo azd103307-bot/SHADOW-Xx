@@ -141,7 +141,7 @@ body{background:radial-gradient(ellipse at 50% -12%,#fff 0,#edf0f4 38%,#dfe3e9 1
 <div class="brand" aria-label="بايرل"><b>B</b><b>a</b><b>i</b><b>r</b><b>e</b><b>l</b></div><div class="brandSub">اكتشف الويب من مكان واحد</div>
 <form id="form" class="search"><span aria-hidden="true" style="color:#9aa0a6;font-size:19px">⌕</span><input id="q" type="search" placeholder="ابحث في الويب..." required><button type="button" class="toolBtn" id="voiceBtn" aria-label="البحث بالصوت">🎙</button><button type="button" class="toolBtn" id="cameraBtn" aria-label="اختيار صورة">▣</button><button type="submit" aria-label="بحث">⌕</button></form>
 <input id="imagePicker" type="file" accept="image/*" capture="environment" hidden>
-<div class="quickLinks" aria-label="اختصارات المواقع"><a href="https://www.google.com" target="_blank" rel="noopener"><i>G</i>Google</a><a href="https://images.google.com" target="_blank" rel="noopener"><i>▧</i>صور</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><i>▶</i>YouTube</a><a href="https://news.google.com" target="_blank" rel="noopener"><i>▤</i>أخبار</a><a href="https://github.com" target="_blank" rel="noopener"><i>⌘</i>GitHub</a><a href="https://cobalt.tools" target="_self" rel="noopener"><i>↓</i>تنزيل وسائط</a></div>
+<div class="quickLinks" aria-label="اختصارات المواقع"><a href="https://www.google.com" target='_self' rel="noopener"><i>G</i>Google</a><a href="https://images.google.com" target='_self' rel="noopener"><i>▧</i>صور</a><a href="https://www.youtube.com" target='_self' rel="noopener"><i>▶</i>YouTube</a><a href="https://news.google.com" target='_self' rel="noopener"><i>▤</i>أخبار</a><a href="https://github.com" target='_self' rel="noopener"><i>⌘</i>GitHub</a><a href="https://cobalt.tools" target="_self" rel="noopener"><i>↓</i>تنزيل وسائط</a></div>
 <details class="downloadPanel" id="mediaDownloader" aria-label="جلب الوسائط من رابط">
  <summary class="downloadPanelHead"><strong>جلب الصور والفيديو من رابط</strong><span>Facebook · Instagram · X · YouTube · TikTok وغيرها</span></summary>
  <form id="downloadForm" class="downloadForm">
@@ -192,7 +192,7 @@ function cobaltTarget(raw){
  }catch(e){return ''}
 }
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
-function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target="_blank" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
+function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target='_self' rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
 let offlineVideoDb=null;
 function openOfflineVideoDB(){return new Promise((resolve,reject)=>{if(offlineVideoDb){resolve(offlineVideoDb);return}const req=indexedDB.open('mushafi-audio',2);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio',{keyPath:'key'});if(!d.objectStoreNames.contains('videos'))d.createObjectStore('videos',{keyPath:'key'});};req.onsuccess=()=>{offlineVideoDb=req.result;resolve(offlineVideoDb)};req.onerror=()=>reject(req.error);});}
 async function saveVideoOffline(url,title,statusNode,button){
@@ -220,12 +220,12 @@ function playAndSaveVideo(x,media,button){
   const frame=node('iframe','preview');frame.src=x.embed;frame.title=x.title||'مشغل فيديو';frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;media.insertBefore(frame,button);
   saveVideoOffline('',x.title||'فيديو محفوظ',status,button);
  }else{
-  if(x.href)window.open(x.href,'_blank','noopener');
+  if(x.href)openInApp(x.href);
   status.textContent='تم فتح الفيديو. لا يتوفر رابط تنزيل مباشر لحفظه تلقائيًا.';
   button.textContent='▶ فتح الفيديو';
  }
 }
-function makeCard(x){
+function openInApp(value){try{const u=new URL(value,location.href);if(u.protocol==='http:'||u.protocol==='https:')location.assign(u.href)}catch(e){}}\nfunction makeCard(x){
  const c=node('article','card'),isWeb=!!x.web,isVideo=!!(x.video||x.embed),media=node('div','mediaFrame');
  if(isWeb){
   media.className='webPreview';
@@ -256,7 +256,7 @@ function makeCard(x){
  const actions=node('div','feedActions');
  const like=node('button','feedAction','♡ إعجاب');like.type='button';like.onclick=()=>{const on=like.classList.toggle('active');like.textContent=on?'♥ أعجبني':'♡ إعجاب'};
  const share=node('button','feedAction','↗ مشاركة');share.type='button';share.onclick=async()=>{const data={title:x.title||'بايرل',url:x.href||x.src||location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);share.textContent='✓ تم نسخ الرابط'}}catch(e){}};
- const a=node('a','open','فتح النتيجة ↗');a.href=x.href||'#';a.target='_blank';a.rel='noopener noreferrer';
+ const a=node('a','open','فتح النتيجة ↗');a.href=x.href||'#';a.target='_self';a.rel='noopener noreferrer';
 const cobaltUrl=cobaltTarget(x.href);
  if(cobaltUrl){
   const grab=node('button','feedAction','↓ جلب الوسائط');grab.type='button';
@@ -324,10 +324,10 @@ async function searxngLink(q){
  const u=new URL(SEARXNG_HOSTS[0]+'/search');u.searchParams.set('q',q);u.searchParams.set('language','all');
  return [{web:true,title:'فتح البحث في SearXNG',snippet:'افتح البحث على خادم SearXNG مباشرة إذا لم تتوفر واجهة JSON داخل التطبيق.',href:u.toString(),domain:new URL(SEARXNG_HOSTS[0]).hostname,source:'SearXNG · رابط احتياطي'}]
 }
-async function searxngCategory(q,category){
+function inAppVideoEmbed(value){try{const u=new URL(value),h=u.hostname.toLowerCase().replace(/^www\\./,'');let id='';if(h==='youtu.be'||h.endsWith('youtube.com')||h==='youtube-nocookie.com'){if(h==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0]||'';else if(u.pathname==='/watch')id=u.searchParams.get('v')||'';else{const m=u.pathname.match(/^\\/(?:embed|shorts|live)\\/([^/?]+)/);if(m)id=m[1]}if(id)return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?rel=0'}if(h==='vimeo.com'||h.endsWith('.vimeo.com')){id=u.pathname.split('/').filter(Boolean).find(x=>/^\\d+$/.test(x))||'';if(id)return 'https://player.vimeo.com/video/'+id}if(h==='dailymotion.com'||h.endsWith('.dailymotion.com')){const m=u.pathname.match(/\\/video\\/([a-zA-Z0-9]+)/);if(m)return 'https://www.dailymotion.com/embed/video/'+m[1]}}catch(e){}return ''}\nasync function searxngCategory(q,category){
  const {rows,host}=await searxngApi(q,category),server=new URL(host).hostname;
  if(category==='images')return rows.map(x=>({title:x.title||'صورة',src:x.img_src||x.thumbnail_src||'',poster:x.thumbnail_src||x.img_src||'',href:x.url||x.img_src||'',source:'SearXNG صور · '+(x.engine||server),license:'تحقق من حقوق الصورة',published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.src&&x.href&&isSince2025(x.published_at));
- if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',embed:x.iframe_src||x.embed_url||'',href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||server),video:true,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.href&&isSince2025(x.published_at));
+ if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',embed:x.iframe_src||x.embed_url||inAppVideoEmbed(x.url||''),href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||server),video:true,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.href&&isSince2025(x.published_at));
  return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.description||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'SearXNG نصوص · '+(x.engine||server)})).filter(x=>x.href&&isSince2025(x.published_at));
 }
 const SOCIAL_SEARCH_DOMAINS=['facebook.com','fb.watch','instagram.com','x.com','twitter.com','youtube.com','youtu.be','tiktok.com','threads.net','reddit.com','pinterest.com','tumblr.com','bsky.app','linkedin.com','medium.com','vk.com','t.me','telegram.me','mastodon.social'];
