@@ -318,7 +318,7 @@ async function searchDomainGroup(q,domains,category,label,target='ar'){
   serverLabel='Jina Search fallback';
  }
  return rows.map(x=>{
-  const href=x.url||x.link||'';let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
+  const href=x.url||x.link||'';let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\./,'')}catch(e){}
   const matched=domains.find(d=>domain===d||domain.endsWith('.'+d));
   const poster=x.thumbnail||x.thumbnail_src||x.img_src||x.image||'';
   return {web:category==='general',video:category==='videos',title:x.title||href||'نتيجة بحث',snippet:x.content||x.description||x.snippet||'',href,src:category==='images'?(x.img_src||x.thumbnail||x.url||''):'',poster,domain,source:label+(matched?' · '+matched:'')+' · '+(target==='ar'?'بحث عربي':'ترجمة إلى '+target.toUpperCase())+' · '+serverLabel,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||x.published_at||'')};
@@ -447,7 +447,7 @@ async function searchVideoSiteGroup(q,domains,index){
    const scope='('+group.map(d=>'site:'+d).join(' OR ')+') '+translated;
    const {rows,host}=await searxngApi(scope,'videos',language,resultSort==='new'?'month':'');
    output.push(...rows.map(x=>{
-    let domain='';try{domain=new URL(x.url||'').hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
+    let domain='';try{domain=new URL(x.url||'').hostname.toLowerCase().replace(/^www\./,'')}catch(e){}
     const matched=group.find(d=>domain===d||domain.endsWith('.'+d));
     return {...x,video:true,title:x.title||x.url||'فيديو',snippet:x.content||x.description||'',href:x.url||'',embed:x.iframe_src||x.embed_url||inAppVideoEmbed(x.url||''),poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain,source:(matched?'بحث فيديو · '+matched:'بحث فيديو · مجموعة '+(index+1))+' · '+language.toUpperCase()+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')};
    }).filter(x=>x.href&&(!x.domain||group.some(d=>x.domain===d||x.domain.endsWith('.'+d)))));
@@ -462,7 +462,7 @@ async function searchVideoEngine(q,bang,label){
  const {rows,host}=await searxngApi(bang+' '+translated,'',language,resultSort==='new'?'month':'');
  return rows.map(x=>{
   const href=x.url||x.link||'';
-  let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
+  let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\./,'')}catch(e){}
   return {video:true,title:x.title||href||'فيديو',snippet:x.content||x.description||'',href,embed:x.iframe_src||x.embed_url||inAppVideoEmbed(href),poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain,source:'محرك فيديو · '+(x.engine||label)+' · '+language.toUpperCase()+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')};
  }).filter(x=>x.href);
 }
@@ -536,7 +536,7 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
   }else{
    const targetSites=kind==='images'?[...ARABIC_MEDIA_SITES]:(kind==='videos'?[...new Set([...ARABIC_MEDIA_SITES,...VIDEO_SEARCH_SITES])]:kind==='sites'?[]:[...ARABIC_MEDIA_SITES,...GLOBAL_WEB_POST_SITES]);
    const returnedSites=new Set();
-   rankedResults.forEach(item=>{const host=String(item.domain||'').toLowerCase().replace(/^www\\./,'');const match=targetSites.find(domain=>host===domain||host.endsWith('.'+domain));if(match)returnedSites.add(match)});
+   rankedResults.forEach(item=>{const host=String(item.domain||'').toLowerCase().replace(/^www\./,'');const match=targetSites.find(domain=>host===domain||host.endsWith('.'+domain));if(match)returnedSites.add(match)});
    const siteReport=targetSites.length?' · مواقع مستهدفة أعادت نتائج لهذه العبارة: '+returnedSites.size+' من '+targetSites.length:'';
    $('#status').textContent='اكتمل البحث: '+count+' نتيجة · تم فحص '+completed+' مصدرًا'+(failed?' · تعذر اتصال '+failed+' مصادر':'')+siteReport+'.';
   }
