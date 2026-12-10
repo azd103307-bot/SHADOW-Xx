@@ -307,8 +307,10 @@ const searxHostCooldown=new Map();
 async function searxngApi(q,category='',language='all',timeRange=''){
  if(!timeRange&&resultSort==='new')timeRange='month';
  const now=Date.now();
- const available=SEARXNG_HOSTS.filter(host=>(searxHostCooldown.get(host)||0)<=now);
- const hosts=[...new Set([preferredSearxHost,...available,...SEARXNG_HOSTS].filter(Boolean))];
+ let available=SEARXNG_HOSTS.filter(host=>(searxHostCooldown.get(host)||0)<=now);
+ if(!available.length){searxHostCooldown.clear();available=[...SEARXNG_HOSTS];}
+ const preferred=available.includes(preferredSearxHost)?preferredSearxHost:'';
+ const hosts=[...new Set([preferred,...available].filter(Boolean))];
  let lastError=null;
  for(let i=0;i<hosts.length;i+=3){
   const batch=hosts.slice(i,i+3),controllers=new Map();
