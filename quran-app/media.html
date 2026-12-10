@@ -136,6 +136,7 @@ html,body{background:#000!important;color:#f5f5f5!important}
 #backTop{background:#171717!important;border-color:#444!important;color:#fff!important;box-shadow:0 3px 12px #000!important}
 #imageViewer{background:#000f!important}
 
+.sortBtn{padding:8px 14px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);font-size:12px}.sortBtn.active{background:#262626;color:#fff;border-color:#666}#dateSort{direction:rtl}
 </style></head><body><main class="app"><div class="topBar"><span class="brandMini">BAIREL</span><span>بحث الويب</span><span class="profile" aria-label="بايرل">B</span></div>
 <div class="brand" aria-label="بايرل"><b>B</b><b>a</b><b>i</b><b>r</b><b>e</b><b>l</b></div><div class="brandSub">اكتشف الويب من مكان واحد</div>
 <form id="form" class="search"><span aria-hidden="true" style="color:#9aa0a6;font-size:19px">⌕</span><input id="q" type="search" placeholder="ابحث في الويب..." required><button type="button" class="toolBtn" id="voiceBtn" aria-label="البحث بالصوت">🎙</button><button type="button" class="toolBtn" id="cameraBtn" aria-label="اختيار صورة">▣</button><button type="submit" aria-label="بحث">⌕</button></form>
@@ -146,9 +147,9 @@ html,body{background:#000!important;color:#f5f5f5!important}
 <div class="homeHint"><b>بحث سريع</b><br>اكتب ما تريد البحث عنه، ثم اختر «الكل» أو «صور» أو «فيديو» لعرض النتائج.</div>
 <div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button><button type="button" data-kind="posts" aria-pressed="false">منشورات</button><button type="button" data-kind="sites" aria-pressed="false">داخل المواقع</button></div><div id="siteSearchTools" style="display:none;margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><label for="siteScope" style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">موقع محدد (اختياري)</label><input id="siteScope" type="text" inputmode="url" placeholder="مثال: wikipedia.org أو اتركه فارغًا للبحث في المواقع المتاحة" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><div style="font-size:11px;color:var(--muted);margin-top:7px">يبحث داخل صفحات الموقع نفسه، أو في مجموعة مواقع عامة عند ترك الحقل فارغًا.</div></div>
 <div class="discoverHead"><strong>اكتشف</strong><span>بحث وصور وفيديو من الويب</span></div>
-<div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#fff;color:#3c4043;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
+<div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#fff;color:#3c4043;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="dateSort" role="group" aria-label="ترتيب النتائج" style="display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap"><button type="button" data-sort="latest" class="sortBtn active">الأحدث</button><button type="button" data-sort="oldest" class="sortBtn">الأقدم</button><button type="button" data-sort="new" class="sortBtn">الجديد (30 يومًا)</button></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
-const $=s=>document.querySelector(s);let kind='web';let searchRun=0;const limit=()=>15;const searchTerm=q=>q;
+const $=s=>document.querySelector(s);let kind='web';let searchRun=0;let resultSort='latest';let activeResultRenderer=null;const limit=()=>15;const searchTerm=q=>q;
 
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});if($('#siteSearchTools'))$('#siteSearchTools').style.display=kind==='sites'?'block':'none';if($('#q').value.trim())search($('#q').value.trim())});
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
@@ -374,10 +375,12 @@ async function mwmbl(q){
 function renderRegionalArchives(){const box=$('#regionalArchives');box.replaceChildren();}
 function renderSourceList(){
  renderRegionalArchives();
+ const arabicSites=['aljazeera.net','alarabiya.net','skynewsarabia.com','aawsat.com','asharq.com','alkhaleej.ae','alittihad.ae','alayam.com','alghad.com','alrai.com','ammannet.net','ammonnews.net','7iber.com','aramram.com','nawaat.org','almanassa.com','mada.masr.com','masrawy.com','youm7.com','alwatannews.com','sabq.org','okaz.com.sa','alriyadh.com','ajel.sa','alquds.com','alquds.co.uk','alakhbar.com','aljarida.com','alanba.com.kw','alqabas.com','arab48.com','palinfo.com','wafa.ps','saba.ye','yemenat.net','yemen-press.net','kooora.com','filgoal.com','shahid.mbc.net','watchit.com'];
+ const globalSites=['reddit.com','medium.com','quora.com','stackoverflow.com','github.com','gitlab.com','dev.to','hashnode.com','substack.com','wordpress.com','blogger.com','tumblr.com','pinterest.com','flickr.com','unsplash.com','pexels.com','pixabay.com','behance.net','dribbble.com','producthunt.com','news.ycombinator.com','lobste.rs','mastodon.social','bsky.app','threads.net','facebook.com','instagram.com','x.com','tiktok.com','youtube.com','vimeo.com','dailymotion.com','twitch.tv','t.me','linkedin.com','researchgate.net','academia.edu','arxiv.org','archive.org','wikimedia.org','wikipedia.org','britannica.com','bbc.com','reuters.com','apnews.com','theguardian.com','nytimes.com','nature.com','techcrunch.com','engadget.com'];
  const videoNames=['YouTube','Vimeo','Dailymotion','TikTok','Facebook Watch','Instagram','X / Twitter','Reddit','Twitch','Rumble','Odysee','PeerTube','BitChute','Brighteon','DTube','Internet Archive','Wikimedia Commons','NASA','Library of Congress','Europeana','British Pathé','TED','Khan Academy','Coursera','edX','Udemy','MIT OpenCourseWare','PBS','DW','BBC','Reuters','Associated Press','Al Jazeera','France 24','ARTE','CBC','NHK','Bilibili','Niconico','Rutube'];
- const imageNames=['Openverse','Wikimedia Commons','Library of Congress','The Met Museum','Art Institute of Chicago','Cleveland Museum of Art','NASA Images','Victoria and Albert Museum · بريطانيا','Wellcome Collection · بريطانيا','Minneapolis Institute of Art · الولايات المتحدة','Rijksmuseum · هولندا','SMK National Gallery · الدنمارك','Japan Search · اليابان'];
+ const imageNames=['Openverse','Wikimedia Commons','Library of Congress','The Met Museum','Art Institute of Chicago','Cleveland Museum of Art','NASA Images','Victoria and Albert Museum','Wellcome Collection','Minneapolis Institute of Art','Rijksmuseum','SMK National Gallery','Japan Search'];
  const videoEngineNames=['Bing Videos','Brave Videos','Google Videos','Qwant Videos','360search Videos','Bilibili','BitChute','Dailymotion','DuckDuckGo Videos','Findfiles Videos','Fireball Videos','Google Play Movies','media.ccc.de','Odysee','PeerTube','Pixabay Videos','PrivacyWall Videos','Rumble','SepiaSearch','TuskSearch Videos','Vimeo','Vuhuv Videos','Wikimedia Videos','YouTube','MediathekViewWeb','INA Archives','Niconico','Naver Videos','AcFun','iQIYI','Sogou Videos'];
- const names=kind==='images'?imageNames:(kind==='videos'?['مواقع مستهدفة للبحث — ليست كلها متصلة مباشرة',...videoNames,'— محركات SearXNG التي يجربها بايرل —',...videoEngineNames]:['SearXNG · نتائج مدمجة داخل بايرل','Wikimedia Commons · منصة ملفات عامة','Internet Archive · مكتبة وسائط عامة','Library of Congress · أرشيف عام','NASA Video · أرشيف فيديو','PeerTube · منصة فيديو مفتوحة','media.ccc.de · أرشيف فيديو','Invidious · بحث فيديو عام']);
+ const names=kind==='images'?imageNames:(kind==='videos'?['مصادر عربية (40)',...arabicSites,'— مصادر فيديو عالمية —',...videoNames,'— محركات فيديو —',...videoEngineNames]:kind==='posts'?['مصادر عربية (40)',...arabicSites,'— مواقع الويب والمنشورات (50) —',...globalSites]:['محركات بحث عامة ومصادر أرشيف','مصادر عربية (40)',...arabicSites,'— مواقع الويب والمنشورات (50) —',...globalSites]);
  const box=$('#sourceList');box.replaceChildren();names.forEach(name=>box.append(node('span','sourceTag',name)));
 }
 function secureLink(v){return String(v||'').replace(/^http:\/\//i,'https://')}
@@ -465,8 +468,11 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
    const date=normalizePublishedDate(x.published_at);
    return {relevance:terms.length?hits/terms.length:0,freshness:date?new Date(date).getTime():0};
   };
-  rankedResults.sort((a,b)=>{const A=rankResult(a),B=rankResult(b);return (B.relevance-A.relevance)||(B.freshness-A.freshness)});
-  $('#feed').replaceChildren(...rankedResults.map(makeCard));
+  activeResultRenderer=renderResults;
+  const visibleResults=rankedResults.filter(x=>resultSort!=='new'||(rankResult(x).freshness&&rankResult(x).freshness>=Date.now()-30*86400000));
+  visibleResults.sort((a,b)=>{const A=rankResult(a),B=rankResult(b);if(resultSort==='oldest')return (A.freshness||Number.MAX_SAFE_INTEGER)-(B.freshness||Number.MAX_SAFE_INTEGER);return (B.freshness-A.freshness)||(B.relevance-A.relevance)});
+  $('#feed').replaceChildren(...visibleResults.map(makeCard));
+  if(resultSort==='new'&&!visibleResults.length&&rankedResults.length)$('#status').textContent='لا توجد نتائج مؤرخة خلال آخر 30 يومًا؛ جرّب الأحدث أو الأقدم.';
   if(count)$('#status').textContent='وصلت '+count+' نتيجة · جارٍ استكمال البحث في بقية المصادر...';
  };
  const append=rows=>{
@@ -508,6 +514,7 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
  }
 }
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
+document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{resultSort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('active',x===b));if(activeResultRenderer)activeResultRenderer()});
 $('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};$('#q').value='';
 
 const backTop=node('button','','↑');backTop.id='backTop';backTop.type='button';backTop.setAttribute('aria-label','العودة إلى أعلى الصفحة');backTop.title='العودة إلى الأعلى';document.body.append(backTop);
