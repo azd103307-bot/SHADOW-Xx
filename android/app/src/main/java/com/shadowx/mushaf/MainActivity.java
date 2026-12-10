@@ -12,6 +12,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.ValueCallback;
+import android.webkit.CookieManager;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST_CODE = 501;
@@ -29,6 +30,10 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         webView.setBackgroundColor(Color.rgb(9, 9, 9));
 
+        // Keep the official ChatGPT website session in this app's WebView storage.
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(webView, true);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -193,6 +198,13 @@ public class MainActivity extends Activity {
             .show();
     }
 
+    @Override
+    protected void onPause() {
+        if (webView != null) {
+            CookieManager.getInstance().flush();
+        }
+        super.onPause();
+    }
     @Override
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) {
