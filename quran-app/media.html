@@ -261,6 +261,7 @@ async function jinaSearch(q){
 }
 const SEARXNG_HOSTS=['https://searx.tiekoetter.com','https://searx.ro','https://search.chocolatemoo53.com','https://searx.be'];
 async function searxngApi(q,category='',language='all',timeRange=''){
+ if(!timeRange&&resultSort==='new')timeRange='month';
  let lastError=null;
  for(const host of SEARXNG_HOSTS){
   try{
@@ -304,7 +305,7 @@ async function translateSearchQuery(q,target='en'){
  }catch(e){return q}
 }
 async function searchDomainGroup(q,domains,category,label,target='ar'){
- const translated=target==='ar'?q:await translateSearchQuery(q,target);
+ const translated=target==='all'?q:await translateSearchQuery(q,target);
  const scope='('+domains.map(d=>'site:'+d).join(' OR ')+') '+translated;
  const {rows,host}=await searxngApi(scope,category,target,resultSort==='new'?'month':'');
  return rows.map(x=>{
