@@ -225,7 +225,10 @@ function playAndSaveVideo(x,media,button){
   button.textContent='▶ فتح الفيديو';
  }
 }
-function openInApp(value){try{const u=new URL(value,location.href);if(u.protocol==='http:'||u.protocol==='https:')location.assign(u.href)}catch(e){}}\nfunction makeCard(x){
+function openInApp(value){
+ try{const u=new URL(value,location.href);if(u.protocol==='http:'||u.protocol==='https:')location.assign(u.href)}catch(e){}
+}
+function makeCard(x){
  const c=node('article','card'),isWeb=!!x.web,isVideo=!!(x.video||x.embed),media=node('div','mediaFrame');
  if(isWeb){
   media.className='webPreview';
@@ -239,7 +242,7 @@ function openInApp(value){try{const u=new URL(value,location.href);if(u.protocol
    if(x.poster){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt='معاينة '+(x.title||'الفيديو');im.src=x.poster;media.append(im)}
    else{const ph=node('div','preview');ph.style.display='grid';ph.style.placeItems='center';ph.textContent='▶ معاينة الفيديو';media.append(ph)}
    const play=node('button','open','▶');play.type='button';play.setAttribute('aria-label','تشغيل الفيديو');
-   play.onclick=()=>{if(x.embed){const frame=node('iframe','preview');frame.src=x.embed;frame.title=x.title||'مشغل فيديو';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;media.replaceChildren(frame)}else if(x.src){const v=node('video','preview');v.controls=true;v.preload='none';v.playsInline=true;if(x.poster)v.poster=x.poster;v.src=x.src;media.replaceChildren(v);v.play().catch(()=>{})}else if(x.href)window.open(x.href,'_blank','noopener')};
+   play.onclick=()=>{if(x.embed){const frame=node('iframe','preview');frame.src=x.embed;frame.title=x.title||'مشغل فيديو';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;media.replaceChildren(frame)}else if(x.src){const v=node('video','preview');v.controls=true;v.preload='none';v.playsInline=true;if(x.poster)v.poster=x.poster;v.src=x.src;media.replaceChildren(v);v.play().catch(()=>{})}else if(x.href)openInApp(x.href)};
    media.append(play);
   }else if(x.poster||x.src){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt=x.title||'صورة';im.src=x.poster||x.src;im.onclick=()=>showImage(im.src,x.href);media.append(im)}
   c.append(media);
@@ -324,7 +327,29 @@ async function searxngLink(q){
  const u=new URL(SEARXNG_HOSTS[0]+'/search');u.searchParams.set('q',q);u.searchParams.set('language','all');
  return [{web:true,title:'فتح البحث في SearXNG',snippet:'افتح البحث على خادم SearXNG مباشرة إذا لم تتوفر واجهة JSON داخل التطبيق.',href:u.toString(),domain:new URL(SEARXNG_HOSTS[0]).hostname,source:'SearXNG · رابط احتياطي'}]
 }
-function inAppVideoEmbed(value){try{const u=new URL(value),h=u.hostname.toLowerCase().replace(/^www\\./,'');let id='';if(h==='youtu.be'||h.endsWith('youtube.com')||h==='youtube-nocookie.com'){if(h==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0]||'';else if(u.pathname==='/watch')id=u.searchParams.get('v')||'';else{const m=u.pathname.match(/^\\/(?:embed|shorts|live)\\/([^/?]+)/);if(m)id=m[1]}if(id)return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?rel=0'}if(h==='vimeo.com'||h.endsWith('.vimeo.com')){id=u.pathname.split('/').filter(Boolean).find(x=>/^\\d+$/.test(x))||'';if(id)return 'https://player.vimeo.com/video/'+id}if(h==='dailymotion.com'||h.endsWith('.dailymotion.com')){const m=u.pathname.match(/\\/video\\/([a-zA-Z0-9]+)/);if(m)return 'https://www.dailymotion.com/embed/video/'+m[1]}}catch(e){}return ''}\nasync function searxngCategory(q,category){
+function inAppVideoEmbed(value){
+ try{
+  const u=new URL(value),h=u.hostname.toLowerCase().replace(/^www\./,'');
+  let id='';
+  const youtube=h==='youtu.be'||h==='youtube.com'||h.endsWith('.youtube.com')||h==='youtube-nocookie.com';
+  if(youtube){
+   if(h==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0]||'';
+   else if(u.pathname==='/watch')id=u.searchParams.get('v')||'';
+   else{const m=u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/);if(m)id=m[1]}
+   if(id)return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?rel=0';
+  }
+  if(h==='vimeo.com'||h.endsWith('.vimeo.com')){
+   id=u.pathname.split('/').filter(Boolean).find(x=>/^\d+$/.test(x))||'';
+   if(id)return 'https://player.vimeo.com/video/'+id;
+  }
+  if(h==='dailymotion.com'||h.endsWith('.dailymotion.com')){
+   const m=u.pathname.match(/\/video\/([a-zA-Z0-9]+)/);
+   if(m)return 'https://www.dailymotion.com/embed/video/'+m[1];
+  }
+ }catch(e){}
+ return '';
+}
+async function searxngCategory(q,category){
  const {rows,host}=await searxngApi(q,category),server=new URL(host).hostname;
  if(category==='images')return rows.map(x=>({title:x.title||'صورة',src:x.img_src||x.thumbnail_src||'',poster:x.thumbnail_src||x.img_src||'',href:x.url||x.img_src||'',source:'SearXNG صور · '+(x.engine||server),license:'تحقق من حقوق الصورة',published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.src&&x.href&&isSince2025(x.published_at));
  if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',embed:x.iframe_src||x.embed_url||inAppVideoEmbed(x.url||''),href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||server),video:true,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.href&&isSince2025(x.published_at));
