@@ -1,5 +1,5 @@
-const CACHE='bayerl-shell-v12';
-const FILES=['./','./index.html','./media.html','./sounds.html','./manifest.webmanifest'];
+const CACHE='bayerl-shell-v13';
+const FILES=['./','./index.html','./media.html','./sounds.html','./files.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(
