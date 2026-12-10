@@ -1,6 +1,15 @@
 package com.shadowx.mushaf;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.Settings;
+import android.webkit.DownloadListener;
+import android.webkit.URLUtil;
 import android.app.AlertDialog;
 import android.net.Uri;
 import android.content.Intent;
@@ -18,6 +27,27 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST_CODE = 501;
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
+    private long pendingApkDownloadId = -1;
+    private Uri pendingInstallerUri;
+    private boolean downloadReceiverRegistered = false;
+
+    private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) {
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (id == pendingApkDownloadId) {
+                    DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    pendingInstallerUri = manager.getUriForDownloadedFile(id);
+                    if (pendingInstallerUri == null) {
+                        showCommandMessage("اكتمل التنزيل لكن تعذر فتح ملف APK. تحقق من التنزيلات.");
+                        return;
+                    }
+                    openApkInstallerWhenAllowed();
+                }
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +87,37 @@ public class MainActivity extends Activity {
                 return handleAssistantCommand(url);
             }
         });
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+            boolean isApk = fileName != null && fileName.toLowerCase().endsWith(".apk");
+            if (!isApk && (mimeType == null || !mimeType.equalsIgnoreCase("application/vnd.android.package-archive"))) {
+                showCommandMessage("هذا التنزيل ليس ملف APK. يمكن تثبيت ملفات APK مباشرة من بايرل.");
+                return;
+            }
+            try {
+                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                request.setTitle(fileName == null ? "تحديث بايرل" : fileName);
+                request.setDescription("جارٍ تنزيل ملف التثبيت");
+                request.setMimeType("application/vnd.android.package-archive");
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS,
+                    fileName == null ? "update.apk" : fileName);
+                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                pendingApkDownloadId = manager.enqueue(request);
+                showCommandMessage("بدأ تنزيل ملف APK. عند اكتماله سيفتح مُثبّت أندرويد تلقائيًا.");
+            } catch (Exception e) {
+                showCommandMessage("تعذر بدء تنزيل ملف APK.");
+            }
+        });
+
+        IntentFilter downloadFilter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(downloadReceiver, downloadFilter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(downloadReceiver, downloadFilter);
+        }
+        downloadReceiverRegistered = true;
+
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(
@@ -199,6 +260,30 @@ public class MainActivity extends Activity {
         webView.loadUrl(destination.toString());
     }
 
+    private void openApkInstallerWhenAllowed() {
+        if (pendingInstallerUri == null) return;
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            try {
+                Intent settingsIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName()));
+                startActivityForResult(settingsIntent, 502);
+            } catch (Exception e) {
+                showCommandMessage("اسمح لبايرل بتثبيت التطبيقات من هذا المصدر من إعدادات أندرويد.");
+            }
+            return;
+        }
+        try {
+            Intent installIntent = new Intent(Intent.ACTION_VIEW);
+            installIntent.setDataAndType(pendingInstallerUri, "application/vnd.android.package-archive");
+            installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(installIntent);
+            pendingInstallerUri = null;
+        } catch (Exception e) {
+            showCommandMessage("تعذر فتح مُثبّت أندرويد. يمكنك فتح ملف APK من إشعار التنزيل.");
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
@@ -209,7 +294,25 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (requestCode == 502) {
+            if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
+                openApkInstallerWhenAllowed();
+            } else {
+                showCommandMessage("لم يتم منح بايرل إذن تثبيت التطبيقات من هذا المصدر.");
+            }
+            return;
+        }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (downloadReceiverRegistered) {
+            unregisterReceiver(downloadReceiver);
+            downloadReceiverRegistered = false;
+        }
+        if (webView != null) webView.destroy();
+        super.onDestroy();
     }
 
     private void showCommandMessage(String message) {
