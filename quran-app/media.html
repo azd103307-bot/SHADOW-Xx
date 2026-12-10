@@ -137,6 +137,16 @@ body{background:radial-gradient(ellipse at 50% -12%,#fff 0,#edf0f4 38%,#dfe3e9 1
 #backTop{background:linear-gradient(145deg,#fff,#dce1e9);border-color:#b9c2cf;color:#58677e;box-shadow:0 4px 12px #5c687930}
 @keyframes jewelShine{0%,100%{opacity:.48;filter:brightness(1)}50%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 5px #fff)}}
 @media(prefers-reduced-motion:reduce){.topBar:after{animation:none}}
+
+/* Restored historical source links: open inside the same Bayerl WebView */
+.restoredSources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.restoredSourceGroup{min-width:0;padding:10px;border:1px solid #c3cad4;border-radius:12px;background:linear-gradient(145deg,#fbfcfd,#e8ebf0)}
+.restoredSourceTitle{display:block;margin:0 0 8px;color:#4d596b;font-size:12px}
+.restoredSourceLinks{display:flex;flex-wrap:wrap;gap:7px}
+.restoredSourceLinks a{display:inline-flex;align-items:center;max-width:100%;padding:7px 9px;border:1px solid #c3cad4;border-radius:9px;background:linear-gradient(145deg,#fff,#e8ebf0);color:#435168;text-decoration:none;font-size:11px;line-height:1.4}
+.restoredSourceLinks a:active{background:#dce2eb}
+#restoredSourcesPanel[open] .downloadPanelHead{margin-bottom:10px}
+@media(max-width:430px){.restoredSources{grid-template-columns:1fr}}
 </style></head><body><main class="app"><div class="topBar"><span class="brandMini">BAIREL</span><span>بحث الويب</span><span class="profile" aria-label="بايرل">B</span></div>
 <div class="brand" aria-label="بايرل"><b>B</b><b>a</b><b>i</b><b>r</b><b>e</b><b>l</b></div><div class="brandSub">اكتشف الويب من مكان واحد</div>
 <form id="form" class="search"><span aria-hidden="true" style="color:#9aa0a6;font-size:19px">⌕</span><input id="q" type="search" placeholder="ابحث في الويب..." required><button type="button" class="toolBtn" id="voiceBtn" aria-label="البحث بالصوت">🎙</button><button type="button" class="toolBtn" id="cameraBtn" aria-label="اختيار صورة">▣</button><button type="submit" aria-label="بحث">⌕</button></form>
@@ -149,6 +159,11 @@ body{background:radial-gradient(ellipse at 50% -12%,#fff 0,#edf0f4 38%,#dfe3e9 1
   <button type="submit">جلب الوسائط ↓</button>
  </form>
  <div class="downloadHint" id="downloadHint">يفتح Cobalt بالرابط جاهزًا للمعالجة. يجب أن يكون المحتوى عامًا ويمكن الوصول إليه.</div>
+</details>
+<details class="downloadPanel" id="restoredSourcesPanel" aria-label="المواقع المستعادة من النسخ السابقة">
+ <summary class="downloadPanelHead"><strong>المواقع المستعادة من النسخ السابقة</strong><span>روابط الصور والفيديو والأرشيفات القديمة — تفتح داخل بايرل</span></summary>
+ <div id="restoredSites" class="restoredSources"></div>
+ <div class="downloadHint">هذه مواقع كانت موجودة في إصدارات سابقة. تفتح صفحاتها داخل نافذة بايرل نفسها؛ وقد يطلب بعضها تسجيل دخول أو يقيّد العرض حسب البلد.</div>
 </details>
 <div class="homeHint"><b>بحث سريع</b><br>اكتب ما تريد البحث عنه، ثم اختر «الكل» أو «صور» أو «فيديو» لعرض النتائج.</div>
 <div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button><button type="button" data-kind="posts" aria-pressed="false">منشورات</button><button type="button" data-kind="sites" aria-pressed="false">داخل المواقع</button></div><div id="siteSearchTools" style="display:none;margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><label for="siteScope" style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">موقع محدد (اختياري)</label><input id="siteScope" type="text" inputmode="url" placeholder="مثال: wikipedia.org أو اتركه فارغًا للبحث في المواقع المتاحة" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><div style="font-size:11px;color:var(--muted);margin-top:7px">يبحث داخل صفحات الموقع نفسه، أو في مجموعة مواقع عامة عند ترك الحقل فارغًا.</div></div>
@@ -281,6 +296,77 @@ async function commons(q){const p=new URLSearchParams({action:'query',generator:
 async function commonsVideo(q){const p=new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:video',gsrnamespace:'6',gsrlimit:String(limit()),prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',format:'json',origin:'*'});const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p);if(!r.ok)throw Error();const j=await r.json();return Object.values(j.query?.pages||{}).map(x=>{const i=x.imageinfo?.[0]||{},m=i.extmetadata||{},url=i.url||'',isVideo=/\.(webm|ogv|mp4)(?:$|[?#])/i.test(url);return{title:x.title?.replace(/^File:/,''),src:isVideo?url:(i.thumburl||url),poster:i.thumburl||'',video:isVideo,href:i.descriptionurl,source:'Wikimedia Commons',license:m.LicenseShortName?.value||'',creator:m.Artist?.value||'',published_at:i.timestamp||m.DateTimeOriginal?.value||m.DateTime?.value||''}}).filter(x=>x.video)}
 async function archiveVideo(q){const u=new URL('https://archive.org/advancedsearch.php');u.searchParams.set('q','('+q+') AND mediatype:movies AND year:[2025 TO 2026]');u.searchParams.append('fl[]','identifier');u.searchParams.append('fl[]','title');u.searchParams.append('fl[]','year');u.searchParams.set('rows',String(limit()));u.searchParams.set('output','json');const r=await fetch(u);if(!r.ok)throw Error();const j=await r.json();return Promise.all((j.response?.docs||[]).map(async x=>{const id=x.identifier;let src='';try{const mr=await fetch('https://archive.org/metadata/'+encodeURIComponent(id));if(mr.ok){const meta=await mr.json();const file=(meta.files||[]).find(f=>/\.(mp4|webm|ogv)$/i.test(f.name||''));if(file)src='https://archive.org/download/'+encodeURIComponent(id)+'/'+(file.name||'').split('/').map(encodeURIComponent).join('/');}}catch(e){}return{title:x.title||id,src,poster:'https://archive.org/services/img/'+encodeURIComponent(id),video:!!src,href:'https://archive.org/details/'+encodeURIComponent(id),source:'Internet Archive',license:'راجع صفحة العنصر',published_at:x.year?String(x.year)+'-01-01':''};}))}
 
+const RESTORED_SITE_GROUPS=[
+ {title:'مواقع الصور والفن',items:[
+  ['Europeana','https://www.europeana.eu/en/search?query='],
+  ['Flickr Commons','https://www.flickr.com/commons'],
+  ['Flickr Search','https://www.flickr.com/search/?text='],
+  ['Gallica · فرنسا','https://gallica.bnf.fr/Search?A='],
+  ['British Museum','https://www.britishmuseum.org/collection/search?keyword='],
+  ['Smithsonian','https://www.si.edu/search/collection?q='],
+  ['DigitalNZ · نيوزيلندا','https://digitalnz.org/records?text='],
+  ['Google Arts & Culture','https://artsandculture.google.com/search?q='],
+  ['Unsplash','https://unsplash.com/s/photos/'],
+  ['Pexels','https://www.pexels.com/search/'],
+  ['Pixabay','https://pixabay.com/images/search/'],
+  ['Wikimedia Commons','https://commons.wikimedia.org/w/index.php?search=']
+ ]},
+ {title:'مواقع الفيديو',items:[
+  ['YouTube','https://www.youtube.com/results?search_query='],
+  ['Dailymotion','https://www.dailymotion.com/search/'],
+  ['Vimeo','https://vimeo.com/search?q='],
+  ['Internet Archive · أفلام','https://archive.org/search?query=&mediatype=movies'],
+  ['PeerTube','https://sepiasearch.org/search?search='],
+  ['NASA Videos','https://images.nasa.gov/search?q=&media_type=video'],
+  ['Library of Congress Films','https://www.loc.gov/film-and-videos/?q='],
+  ['TED Talks','https://www.ted.com/search?q='],
+  ['Pixabay Videos','https://pixabay.com/videos/search/'],
+  ['Pexels Videos','https://www.pexels.com/search/videos/']
+ ]},
+ {title:'الأرشيفات التاريخية العشرة',items:[
+  ['Japanese Animated Film Classics','https://animation.filmarchives.jp/en/index.html'],
+  ['The Meiji Period on Film','https://meiji.filmarchives.jp/'],
+  ['EUscreen','https://euscreen.eu/'],
+  ['European Film Gateway','https://europeanfilmgateway.eu/'],
+  ['Northern Ireland Screen','https://digitalfilmarchive.net/'],
+  ['Österreichische Mediathek','https://www.mediathek.at/'],
+  ['American Archive of Public Broadcasting','https://americanarchive.org/'],
+  ['Prelinger Archives','https://archive.org/details/prelinger'],
+  ['Chinese Film Classics','https://chinesefilmclassics.org/'],
+  ['China’s Video Archive · YouTube','https://www.youtube.com/@ChinasVideoArchive']
+ ]},
+ {title:'الأرشيفات الإقليمية',items:[
+  ['Digital Benin · نيجيريا','https://digitalbenin.org/'],
+  ['الأرشيف الرقمي الفلسطيني','https://conservation.palarchive.org/?lang=en_US'],
+  ['Qatar Digital Library','https://www.qdl.qa/en'],
+  ['Brasiliana Fotográfica · البرازيل','https://brasilianafotografica.bn.gov.br/brasiliana/']
+ ]},
+ {title:'مصادر بحث أخرى كانت في النسخ السابقة',items:[
+  ['Princeton University Art Museum · المجموعات','https://artmuseum.princeton.edu/art/collections/search'],
+  ['Mwmbl · محرك بحث مفتوح','https://mwmbl.org/']
+ ]}
+];
+function renderRestoredSiteLinks(q){
+ const root=$('#restoredSites');if(!root)return;
+ const term=String(q||'').trim(),enc=encodeURIComponent(term);
+ root.replaceChildren();
+ RESTORED_SITE_GROUPS.forEach(group=>{
+  const box=node('section','restoredSourceGroup');
+  box.append(node('strong','restoredSourceTitle',group.title));
+  const links=node('div','restoredSourceLinks');
+  group.items.forEach(([label,base])=>{
+   let url=base;
+   if(enc&&/[=\/]$/.test(base))url=base+enc;
+   else if(enc&&base.includes('query=&'))url=base.replace('query=&','query='+enc+'&');
+   else if(enc&&base.includes('q=&'))url=base.replace('q=&','q='+enc+'&');
+   else if(enc&&base.includes('search?search='))url=base+enc;
+   const a=node('a','',label);
+   a.href=url;a.target='_self';a.rel='noopener noreferrer';
+   links.append(a);
+  });
+  box.append(links);root.append(box);
+ });
+}
 function normalizePublishedDate(value){if(value===null||value===undefined||value==='')return '';const raw=String(value).trim();const n=Number(raw);let d;if(Number.isFinite(n)&&n>0)d=new Date(n<1e12?n*1000:n);else d=new Date(raw);return !Number.isNaN(d.getTime())?d.toISOString():''}
 function isSince2025(value){const date=normalizePublishedDate(value);return !!date&&new Date(date).getUTCFullYear()>=2025}
 async function freeSerp(q){
@@ -436,6 +522,7 @@ async function cccVideos(q){const u=new URL('https://api.media.ccc.de/public/eve
 async function invidiousVideos(q){const hosts=['https://invidious.nerdvpn.de','https://invidious.tiekoetter.com','https://inv.nadeko.net'];for(const host of hosts){try{const u=new URL(host+'/api/v1/search');u.searchParams.set('q',q);u.searchParams.set('type','video');const r=await fetch(u);if(!r.ok)continue;const j=await r.json();const list=Array.isArray(j)?j:[];const rows=list.filter(x=>x.type==='video'&&x.videoId).slice(0,limit()).map(x=>({title:x.title,poster:(x.videoThumbnails||[]).sort((a,b)=>(b.width||0)-(a.width||0))[0]?.url||'',embed:host+'/embed/'+encodeURIComponent(x.videoId),href:host+'/watch?v='+encodeURIComponent(x.videoId),source:'Invidious · بحث فيديو عام',creator:x.author||'',license:'راجع صفحة الفيديو',video:true}));if(rows.length)return rows}catch(e){}}throw Error('Invidious instances unavailable')}
 async function runLimited(jobs,max){const output=new Array(jobs.length);let cursor=0;async function worker(){while(cursor<jobs.length){const i=cursor++;try{output[i]={status:'fulfilled',value:await jobs[i]()}}catch(error){output[i]={status:'rejected',reason:error}}}}await Promise.all(Array.from({length:Math.min(max,jobs.length)},worker));return output}
 async function search(q){
+ renderRestoredSiteLinks(q);
  const run=++searchRun;
  $('#feed').replaceChildren();
  const dated=fn=>async()=>(await fn()).filter(x=>isSince2025(x.published_at));
@@ -490,7 +577,7 @@ async function search(q){
  }
 }
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
-$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};$('#q').value='';
+$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};renderRestoredSiteLinks('');$('#q').value='';
 
 const backTop=node('button','','↑');backTop.id='backTop';backTop.type='button';backTop.setAttribute('aria-label','العودة إلى أعلى الصفحة');backTop.title='العودة إلى الأعلى';document.body.append(backTop);
 backTop.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
