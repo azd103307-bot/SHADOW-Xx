@@ -211,7 +211,7 @@ function buildDirectSearchUrl(name,term,searchKind){
  };
  const cfg=configs[name]||configs.Google;
  let url=cfg.base;
- if(cfg.paths&&cfg.paths[searchKind])url=cfg.paths[searchKind]+(name==='Bing'?'https://www.bing.com':name==='Yahoo'?'https://search.yahoo.com':name==='Brave'?'https://search.brave.com':name==='Ecosia'?'https://www.ecosia.org':name==='Swisscows'?'https://swisscows.com':'');
+ if(cfg.paths&&cfg.paths[searchKind])url=new URL(cfg.base).origin+cfg.paths[searchKind];
  const params=new URLSearchParams();
  let finalQuery=q;
  if((searchKind==='images'||searchKind==='videos')&&!((cfg.types&&cfg.types[searchKind])||(cfg.paths&&cfg.paths[searchKind])))finalQuery=q+' '+(searchKind==='images'?'images pictures':'videos');
