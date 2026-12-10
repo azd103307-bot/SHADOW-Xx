@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>ملفاتي | بايرل</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#000;color:#f5f5f5;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+html,body{margin:0;min-height:100%;background:#000;color:#f5f5f5}
+body{padding:18px 15px 42px}
+main{max-width:760px;margin:auto;position:relative;z-index:1}
+header{min-height:120px;display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid #292929;padding:8px 0 18px}
+h1{font-size:23px;margin:8px 0 5px}
+p{color:#aaa;font-size:13px;line-height:1.8;margin:7px 0}
+.moon{position:fixed;top:36px;left:30px;width:56px;height:56px;border-radius:50%;background:#f3f3f3;box-shadow:0 0 22px #ffffff20;pointer-events:none}
+.moon:after{content:"";position:absolute;top:-8px;left:-17px;width:56px;height:56px;border-radius:50%;background:#000}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}
+button,.back{border:1px solid #414141;background:#161616;color:#f5f5f5;border-radius:12px;padding:11px 15px;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+button.primary{background:#eee;color:#000;border-color:#eee;font-weight:750}
+button:disabled{opacity:.45}
+.notice{border:1px solid #333;border-radius:13px;background:#090909;padding:12px;margin:14px 0;color:#bbb;font-size:12px;line-height:1.8}
+#fileList{display:grid;gap:12px;margin-top:16px}
+.file{border:1px solid #303030;background:#101010;border-radius:15px;padding:13px;min-width:0}
+.fileHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fileName{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.fileMeta{font-size:11px;color:#999;margin-top:5px;direction:rtl}
+.preview{margin-top:12px;max-width:100%;overflow:hidden;border-radius:10px;background:#050505}
+.preview img{display:block;max-width:100%;max-height:340px;object-fit:contain;margin:auto}
+.preview video{display:block;width:100%;max-height:340px}
+.preview audio{display:block;width:100%;margin:8px 0}
+.preview pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;color:#ddd;background:#080808;padding:11px;border-radius:9px;direction:auto;text-align:left;font-size:12px}
+.fileActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.fileActions button{padding:8px 10px;font-size:12px}
+.empty{border:1px dashed #3a3a3a;border-radius:14px;padding:28px 16px;text-align:center;color:#999;font-size:13px}
+.status{font-size:12px;color:#bbb;min-height:22px;margin:10px 2px}
+footer{border-top:1px solid #222;margin-top:26px;padding-top:12px;color:#777;font-size:11px;line-height:1.8}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><a class="back" href="./index.html">الرئيسية</a><h1>ملفاتي</h1><p>اختر ملفاتك يدويًا لعرضها داخل بايرل.</p></div>
+ <span aria-hidden="true"></span>
+</header>
+<div class="actions">
+ <button class="primary" id="choose">اختيار ملفات من الهاتف</button>
+ <button id="clear" disabled>مسح القائمة</button>
+ <input id="picker" type="file" accept="*/*" multiple hidden>
+</div>
+<div class="notice">الخصوصية: لا يصل بايرل إلى ملفات الهاتف كلها. ستظهر هنا الملفات التي تختارها فقط. لا يتم رفعها إلى خادم بايرل؛ وتُمسح القائمة عند إغلاق هذه الصفحة.</div>
+<div id="status" class="status" aria-live="polite">لم تختر ملفات بعد.</div>
+<section id="fileList" aria-live="polite"><div class="empty">اضغط «اختيار ملفات من الهاتف» وامنح الإذن باختيار الملفات المطلوبة فقط.</div></section>
+<footer>المشاركة لا تتم إلا عندما تضغط زر «مشاركة» بنفسك وتختار التطبيق من قائمة أندرويد. قد لا تدعم بعض أنواع الملفات المعاينة داخل التطبيق.</footer>
+</main>
+<script>
+const picker=document.getElementById('picker');
+const list=document.getElementById('fileList');
+const statusBox=document.getElementById('status');
+const clearButton=document.getElementById('clear');
+let selected=[];
+function sizeLabel(bytes){
+ if(bytes<1024)return bytes+' بايت';
+ if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' كيلوبايت';
+ return (bytes/1024/1024).toFixed(2)+' ميغابايت';
+}
+function makeButton(label,handler,primary){
+ const b=document.createElement('button');b.textContent=label;if(primary)b.className='primary';b.addEventListener('click',handler);return b;
+}
+function releaseItem(item){if(item.url)URL.revokeObjectURL(item.url);}
+function render(){
+ list.replaceChildren();
+ clearButton.disabled=selected.length===0;
+ if(!selected.length){const e=document.createElement('div');e.className='empty';e.textContent='لا توجد ملفات مختارة.';list.append(e);return;}
+ selected.forEach((item,index)=>{
+  const f=item.file,card=document.createElement('article');card.className='file';
+  const head=document.createElement('div');head.className='fileHead';
+  const info=document.createElement('div');info.style.minWidth='0';
+  const name=document.createElement('div');name.className='fileName';name.textContent=f.name;
+  const meta=document.createElement('div');meta.className='fileMeta';meta.textContent=(f.type||'نوع غير محدد')+' • '+sizeLabel(f.size);
+  info.append(name,meta);head.append(info);card.append(head);
+  const preview=document.createElement('div');preview.className='preview';
+  if(f.type.startsWith('image/')){
+   const img=document.createElement('img');img.src=item.url;img.alt=f.name;preview.append(img);
+  }else if(f.type.startsWith('video/')){
+   const video=document.createElement('video');video.src=item.url;video.controls=true;video.preload='metadata';preview.append(video);
+  }else if(f.type.startsWith('audio/')){
+   const audio=document.createElement('audio');audio.src=item.url;audio.controls=true;audio.preload='metadata';preview.append(audio);
+  }else if(f.type==='application/pdf'){
+   const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener';link.className='back';link.textContent='فتح ملف PDF';preview.append(link);
+  }
+  if(preview.childNodes.length)card.append(preview);
+  const actions=document.createElement('div');actions.className='fileActions';
+  if(/^(text\/|application\/(json|xml))/.test(f.type)||/\.(txt|json|md|csv|html|css|js|xml)$/i.test(f.name)){
+   actions.append(makeButton('عرض النص',async()=>{
+    if(f.size>1024*1024){statusBox.textContent='الملف أكبر من 1 ميغابايت؛ لم أعرض محتواه لتجنب بطء الهاتف.';return;}
+    let pre=card.querySelector('pre');
+    if(pre){pre.remove();return;}
+    pre=document.createElement('pre');pre.textContent=await f.text();preview.append(pre);
+   }));
+  }
+  actions.append(makeButton('مشاركة',async()=>{
+   try{
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+     await navigator.share({files:[f],title:f.name,text:'ملف من بايرل'});
+     statusBox.textContent='تم فتح قائمة المشاركة. اختر التطبيق بنفسك.';
+    }else{
+     statusBox.textContent='المشاركة المباشرة غير مدعومة هنا. افتح الملف من مدير الملفات واستخدم «مشاركة».';
+    }
+   }catch(e){if(e.name!=='AbortError')statusBox.textContent='تعذرت المشاركة؛ يمكنك المحاولة من مدير الملفات.';}
+  }));
+  actions.append(makeButton('إزالة',()=>{releaseItem(item);selected.splice(index,1);render();statusBox.textContent='تمت إزالة الملف من القائمة.';}));
+  card.append(actions);list.append(card);
+ });
+}
+document.getElementById('choose').addEventListener('click',()=>picker.click());
+picker.addEventListener('change',()=>{
+ const incoming=Array.from(picker.files||[]);
+ incoming.forEach(file=>selected.push({file,url:URL.createObjectURL(file)}));
+ picker.value='';
+ render();
+ statusBox.textContent=incoming.length?'تم اختيار '+incoming.length+' ملف/ملفات.':'لم يتم اختيار ملف.';
+});
+clearButton.addEventListener('click',()=>{
+ selected.forEach(releaseItem);selected=[];render();statusBox.textContent='تم مسح قائمة الملفات.';
+});
+window.addEventListener('pagehide',()=>selected.forEach(releaseItem));
+</script>
+</body>
+</html>
