@@ -412,7 +412,16 @@ async function searchVideoSiteGroup(q,domains,index){
   return {...x,video:true,web:true,title:x.title||x.url||'فيديو',snippet:x.content||x.description||'',href:x.url||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain,source:matched?'بحث فيديو · '+matched:'بحث فيديو · مجموعة '+(index+1)+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')};
  }).filter(x=>x.href&&(!x.domain||allowed.has(x.domain)||domains.some(d=>x.domain.endsWith('.'+d))));
 }
-const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(q,'videos')),()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q)),...VIDEO_SEARCH_GROUPS.map((group,i)=>()=>searchVideoSiteGroup(q,group,i))];
+async function searchVideoEngine(q,bang,label){
+ const {rows,host}=await searxngApi(bang+' '+q);
+ return rows.map(x=>{
+  const href=x.url||x.link||'';
+  let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
+  return {video:true,web:true,title:x.title||href||'فيديو',snippet:x.content||x.description||'',href,poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain,source:'محرك فيديو · '+label+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')};
+ }).filter(x=>x.href);
+}
+const VIDEO_ENGINE_SEARCHES=[['!yt','YouTube'],['!dm','Dailymotion'],['!vm','Vimeo'],['!biv','Bing Videos'],['!brvid','Brave Videos'],['!bil','Bilibili'],['!nico','Niconico'],['!ptb','PeerTube'],['!sep','SepiaSearch'],['!od','Odysee'],['!ru','Rumble'],['!wcv','Wikimedia Videos'],['!ppd','Piped']];
+const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(q,'videos')),()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q)),...VIDEO_SEARCH_GROUPS.map((group,i)=>()=>searchVideoSiteGroup(q,group,i)),...VIDEO_ENGINE_SEARCHES.map(([bang,label])=>()=>searchVideoEngine(q,bang,label))];
  const jobsGeneral=[dated(()=>jinaSearch(q)),dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>socialMediaText(q)),dated(()=>grepAppCode(q)),dated(()=>freeSerp(q))];
  const jobsPosts=[dated(()=>socialMediaText(q))];
  const jobsSites=[dated(()=>searchInsideSites(q))];
