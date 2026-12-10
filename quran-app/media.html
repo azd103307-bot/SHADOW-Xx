@@ -192,7 +192,7 @@ function cobaltTarget(raw){
  }catch(e){return ''}
 }
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
-function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target='_self' rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
+function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target=\"_self\" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
 let offlineVideoDb=null;
 function openOfflineVideoDB(){return new Promise((resolve,reject)=>{if(offlineVideoDb){resolve(offlineVideoDb);return}const req=indexedDB.open('mushafi-audio',2);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio',{keyPath:'key'});if(!d.objectStoreNames.contains('videos'))d.createObjectStore('videos',{keyPath:'key'});};req.onsuccess=()=>{offlineVideoDb=req.result;resolve(offlineVideoDb)};req.onerror=()=>reject(req.error);});}
 async function saveVideoOffline(url,title,statusNode,button){
