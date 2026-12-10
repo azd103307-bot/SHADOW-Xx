@@ -307,12 +307,21 @@ async function translateSearchQuery(q,target='en'){
 async function searchDomainGroup(q,domains,category,label,target='ar'){
  const translated=target==='all'?q:await translateSearchQuery(q,target);
  const scope='('+domains.map(d=>'site:'+d).join(' OR ')+') '+translated;
- const {rows,host}=await searxngApi(scope,category,target,resultSort==='new'?'month':'');
+ let rows=[],serverLabel='';
+ try{
+  const response=await searxngApi(scope,category,target,resultSort==='new'?'month':'');
+  rows=response.rows;serverLabel=new URL(response.host).hostname;
+ }catch(error){
+  if(category!=='general')throw error;
+  const fallback=await jinaSearch(scope);
+  rows=fallback.map(x=>({url:x.href,title:x.title,content:x.snippet,published_at:x.published_at}));
+  serverLabel='Jina Search fallback';
+ }
  return rows.map(x=>{
   const href=x.url||x.link||'';let domain='';try{domain=new URL(href).hostname.toLowerCase().replace(/^www\\./,'')}catch(e){}
   const matched=domains.find(d=>domain===d||domain.endsWith('.'+d));
   const poster=x.thumbnail||x.thumbnail_src||x.img_src||x.image||'';
-  return {web:category==='general',video:category==='videos',title:x.title||href||'نتيجة بحث',snippet:x.content||x.description||x.snippet||'',href,src:category==='images'?(x.img_src||x.thumbnail||x.url||''):'',poster,domain,source:label+(matched?' · '+matched:'')+' · '+(target==='ar'?'بحث عربي':'ترجمة إلى '+target.toUpperCase())+' · '+new URL(host).hostname,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||x.published_at||'')};
+  return {web:category==='general',video:category==='videos',title:x.title||href||'نتيجة بحث',snippet:x.content||x.description||x.snippet||'',href,src:category==='images'?(x.img_src||x.thumbnail||x.url||''):'',poster,domain,source:label+(matched?' · '+matched:'')+' · '+(target==='ar'?'بحث عربي':'ترجمة إلى '+target.toUpperCase())+' · '+serverLabel,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||x.published_at||'')};
  }).filter(x=>x.href&&(!x.domain||domains.some(d=>x.domain===d||x.domain.endsWith('.'+d))));
 }
 async function searxngResults(q){
