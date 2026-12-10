@@ -213,6 +213,12 @@ const cobaltUrl=cobaltTarget(x.href);
   grab.onclick=()=>{location.href=cobaltUrl};
   actions.append(like,share,grab,a);
  }else actions.append(like,share,a);
+ if(isVideo){
+  const save=node('button','videoSaveBtn','⬇ حفظ دون مشاهدة');save.type='button';
+  const saveStatus=node('span','videoSaveStatus','');
+  save.onclick=()=>saveVideoOffline(x,save,saveStatus);
+  media.append(save,saveStatus);
+ }
  b.append(actions);c.append(b);
  const del=node('button','deleteResult','×');del.type='button';del.setAttribute('aria-label','حذف');del.onclick=()=>{c.remove();updateVisibleCount()};c.append(del);
  return c
