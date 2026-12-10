@@ -4,7 +4,21 @@
 :root{color-scheme:light;--bg:#fff;--paper:#f1f3f4;--ink:#202124;--muted:#70757a;--line:#dadce0;--gold:#1a73e8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Roboto,system-ui,Tahoma,sans-serif}
-.app{max-width:780px;margin:auto;min-height:100vh;padding:8px 14px 40px}
+.app{max-width:780px;margin:auto;min-height:100vh;padding:18px 16px 48px}
+/* مساحة أهدأ مع إبقاء جميع الأدوات والأزرار */
+.brand,.brandSub,.homeHint,.discoverHead{display:none!important}
+.search{margin-top:34px}
+.quickLinks{display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:12px;margin:34px 0 42px;padding:4px 2px 12px;max-width:none;scrollbar-width:thin}
+.quickLinks a{flex:0 0 64px}
+.downloadPanel{margin:0 0 34px;padding:12px 14px}
+.downloadPanelHead{cursor:pointer;list-style:none;align-items:flex-start;margin:0}
+.downloadPanelHead::-webkit-details-marker{display:none}
+.downloadPanelHead:after{content:'＋';margin-inline-start:auto;color:#1a73e8;font-size:18px}
+.downloadPanel[open] .downloadPanelHead{margin-bottom:12px}
+.downloadPanel[open] .downloadPanelHead:after{content:'−'}
+.kindTabs{margin:0 0 26px;padding-bottom:5px;gap:30px}
+.compactTools{margin:0 2px 24px}
+#status{margin:0 0 18px}
 .topBar{height:42px;display:flex;align-items:center;justify-content:space-between;color:#5f6368;font-size:13px}
 .topBar .brandMini{font-weight:700;letter-spacing:.2px;color:#4285f4}
 .topBar .profile{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:#e8f0fe;color:#1967d2;font-weight:700;border:1px solid #d2e3fc}
@@ -92,14 +106,14 @@ a{touch-action:manipulation}
 <form id="form" class="search"><span aria-hidden="true" style="color:#9aa0a6;font-size:19px">⌕</span><input id="q" type="search" placeholder="ابحث في الويب..." required><button type="button" class="toolBtn" id="voiceBtn" aria-label="البحث بالصوت">🎙</button><button type="button" class="toolBtn" id="cameraBtn" aria-label="اختيار صورة">▣</button><button type="submit" aria-label="بحث">⌕</button></form>
 <input id="imagePicker" type="file" accept="image/*" capture="environment" hidden>
 <div class="quickLinks" aria-label="اختصارات المواقع"><a href="https://www.google.com" target="_blank" rel="noopener"><i>G</i>Google</a><a href="https://images.google.com" target="_blank" rel="noopener"><i>▧</i>صور</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><i>▶</i>YouTube</a><a href="https://news.google.com" target="_blank" rel="noopener"><i>▤</i>أخبار</a><a href="https://github.com" target="_blank" rel="noopener"><i>⌘</i>GitHub</a><a href="https://cobalt.tools" target="_self" rel="noopener"><i>↓</i>تنزيل وسائط</a></div>
-<section class="downloadPanel" id="mediaDownloader" aria-label="جلب الوسائط من رابط">
- <div class="downloadPanelHead"><strong>جلب الصور والفيديو من رابط</strong><span>Facebook · Instagram · X · YouTube · TikTok وغيرها</span></div>
+<details class="downloadPanel" id="mediaDownloader" aria-label="جلب الوسائط من رابط">
+ <summary class="downloadPanelHead"><strong>جلب الصور والفيديو من رابط</strong><span>Facebook · Instagram · X · YouTube · TikTok وغيرها</span></summary>
  <form id="downloadForm" class="downloadForm">
   <input id="downloadUrl" type="url" inputmode="url" autocomplete="url" placeholder="الصق رابط المنشور هنا" aria-label="رابط المنشور" required>
   <button type="submit">جلب الوسائط ↓</button>
  </form>
  <div class="downloadHint" id="downloadHint">يفتح Cobalt بالرابط جاهزًا للمعالجة. يجب أن يكون المحتوى عامًا ويمكن الوصول إليه.</div>
-</section>
+</details>
 <div class="homeHint"><b>بحث سريع</b><br>اكتب ما تريد البحث عنه، ثم اختر «الكل» أو «صور» أو «فيديو» لعرض النتائج.</div>
 <div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button></div>
 <div class="discoverHead"><strong>اكتشف</strong><span>بحث وصور وفيديو من الويب</span></div>
