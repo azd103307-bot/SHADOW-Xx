@@ -1,5 +1,5 @@
-// Stable signing-key bootstrap build: v14
-const CACHE='bayerl-shell-v14';
+// Search updates and source list: v15
+const CACHE='bayerl-shell-v15';
 const FILES=['./','./index.html','./media.html','./sounds.html','./files.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
