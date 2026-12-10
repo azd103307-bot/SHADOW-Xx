@@ -46,6 +46,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Roboto,sys
 .preview{width:100%;aspect-ratio:16/9;object-fit:contain;background:#f1f3f4;display:block}
 .mediaFrame img.preview{object-fit:cover;cursor:zoom-in}
 .videoPreview{position:relative;overflow:hidden;background:#171717}
+.videoSaveBtn{position:absolute;top:9px;right:9px;z-index:4;border:1px solid #d5b15e;border-radius:10px;background:#211b10ed;color:#f5d98e;padding:8px 10px;font:700 11px Arial,sans-serif;box-shadow:0 2px 8px #0008}.videoSaveStatus{position:absolute;right:9px;left:9px;bottom:8px;z-index:4;padding:6px 8px;border-radius:8px;background:#090909d9;color:#fff;font-size:10px;direction:rtl}
 .body{display:block;padding:10px 13px 11px}
 .card h3{font-size:15px;line-height:1.55;margin:5px 0 7px;color:#202124;font-weight:600}
 .source{display:block;color:#5f6368;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -142,6 +143,38 @@ function cobaltTarget(raw){
 }
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
 function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target="_blank" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
+let offlineVideoDb=null;
+function openOfflineVideoDB(){return new Promise((resolve,reject)=>{if(offlineVideoDb){resolve(offlineVideoDb);return}const req=indexedDB.open('mushafi-audio',2);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio',{keyPath:'key'});if(!d.objectStoreNames.contains('videos'))d.createObjectStore('videos',{keyPath:'key'});};req.onsuccess=()=>{offlineVideoDb=req.result;resolve(offlineVideoDb)};req.onerror=()=>reject(req.error);});}
+async function saveVideoOffline(url,title,statusNode,button){
+ if(!url){if(statusNode)statusNode.textContent='تعذر الحفظ: المصدر لا يوفّر رابط ملف فيديو مباشرًا.';return false;}
+ try{
+  const d=await openOfflineVideoDB();
+  const response=await fetch(url,{mode:'cors'});
+  if(!response.ok)throw Error('download');
+  const blob=await response.blob();
+  if(!blob.size||(!blob.type.startsWith('video/')&&!/\\.(mp4|webm|ogv|mov)(?:$|[?#])/i.test(url)))throw Error('not-video');
+  const key='video-'+url;
+  await new Promise((resolve,reject)=>{const tx=d.transaction('videos','readwrite');tx.objectStore('videos').put({key,title,blob,savedAt:Date.now(),sourceUrl:url,kind:'video'});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+  if(statusNode)statusNode.textContent='✓ حُفظ الفيديو في مكتبتك دون إنترنت';
+  if(button)button.textContent='✓ محفوظ';
+  return true;
+ }catch(e){if(statusNode)statusNode.textContent='بدأ التشغيل، لكن تعذّر الحفظ من هذا المصدر (قد يمنع التنزيل أو المشاركة).';if(button)button.textContent='▶ تشغيل · تعذّر الحفظ';return false;}
+}
+function playAndSaveVideo(x,media,button){
+ let status=node('div','videoSaveStatus','جارٍ تشغيل الفيديو ومحاولة حفظه...');
+ const old=media.querySelector('.videoSaveStatus');if(old)old.remove();media.append(status);
+ if(x.src){
+  const v=node('video','preview');v.controls=true;v.preload='metadata';v.playsInline=true;v.autoplay=true;if(x.poster)v.poster=x.poster;v.src=x.src;media.insertBefore(v,button);v.play().catch(()=>{status.textContent='اضغط تشغيل داخل مشغل الفيديو.'});
+  saveVideoOffline(x.src,x.title||'فيديو محفوظ',status,button);
+ }else if(x.embed){
+  const frame=node('iframe','preview');frame.src=x.embed;frame.title=x.title||'مشغل فيديو';frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;media.insertBefore(frame,button);
+  saveVideoOffline('',x.title||'فيديو محفوظ',status,button);
+ }else{
+  if(x.href)window.open(x.href,'_blank','noopener');
+  status.textContent='تم فتح الفيديو. لا يتوفر رابط تنزيل مباشر لحفظه تلقائيًا.';
+  button.textContent='▶ فتح الفيديو';
+ }
+}
 function makeCard(x){
  const c=node('article','card'),isWeb=!!x.web,isVideo=!!(x.video||x.embed),media=node('div','mediaFrame');
  if(isWeb){
@@ -160,6 +193,11 @@ function makeCard(x){
    media.append(play);
   }else if(x.poster||x.src){const im=node('img','preview');im.loading='lazy';im.decoding='async';im.alt=x.title||'صورة';im.src=x.poster||x.src;im.onclick=()=>showImage(im.src,x.href);media.append(im)}
   c.append(media);
+ }
+ if(isVideo){
+  const savePlay=node('button','videoSaveBtn','▶ تشغيل + حفظ دون إنترنت');savePlay.type='button';
+  savePlay.onclick=()=>playAndSaveVideo(x,media,savePlay);
+  media.append(savePlay);
  }
  const b=node('div','body');
  b.append(node('span','source',isWeb?'بحث ويب · '+(x.source||'محرك بحث عام'):(isVideo?'فيديو':'صورة')+' · '+(x.source||'مصدر مفتوح')));
