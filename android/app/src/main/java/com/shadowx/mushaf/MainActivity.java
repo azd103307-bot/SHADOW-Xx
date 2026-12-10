@@ -3,6 +3,7 @@ package com.shadowx.mushaf;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.net.Uri;
+import android.content.Intent;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.webkit.WebChromeClient;
@@ -10,9 +11,12 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.ValueCallback;
 
 public class MainActivity extends Activity {
+    private static final int FILE_CHOOSER_REQUEST_CODE = 501;
     private WebView webView;
+    private ValueCallback<Uri[]> filePathCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,7 +52,28 @@ public class MainActivity extends Activity {
                 return handleAssistantCommand(url);
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(
+                    WebView view,
+                    ValueCallback<Uri[]> callback,
+                    FileChooserParams params) {
+                if (MainActivity.this.filePathCallback != null) {
+                    MainActivity.this.filePathCallback.onReceiveValue(null);
+                }
+                MainActivity.this.filePathCallback = callback;
+                try {
+                    Intent picker = params.createIntent();
+                    startActivityForResult(picker, FILE_CHOOSER_REQUEST_CODE);
+                    return true;
+                } catch (Exception e) {
+                    MainActivity.this.filePathCallback = null;
+                    callback.onReceiveValue(null);
+                    showCommandMessage("تعذر فتح منتقي الملفات على هذا الجهاز.");
+                    return false;
+                }
+            }
+        });
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
     }
@@ -145,6 +170,19 @@ public class MainActivity extends Activity {
 
         showCommandMessage("أمر بايرل غير معروف.");
         return true;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+            if (filePathCallback != null) {
+                Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     private void showCommandMessage(String message) {
