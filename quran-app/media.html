@@ -62,6 +62,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Roboto,sys
 .globalSources a{flex:0 0 auto;border:1px solid #393124;border-radius:9px;padding:7px 10px;color:#d9c38b;text-decoration:none;font-size:11px;white-space:nowrap}
 .globalLabel{font-size:11px;color:#a99c80;padding:0 2px 5px}
 @media(min-width:800px){.app{padding:14px}.card{border-radius:16px}.body{padding:13px 16px 15px}.card h3{font-size:16px}}
+
+/* تنقل أكثر سلاسة على الهاتف */
+html{scroll-behavior:smooth;scroll-padding-top:14px;-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+button,a,.quickLinks i,.card{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+button{touch-action:manipulation;cursor:pointer}
+a{touch-action:manipulation}
+#feed{scroll-margin-top:16px}
+.card{animation:cardIn .22s ease both}
+@keyframes cardIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.feedAction:active,.open:active,.search button:active{transform:scale(.97)}
+.kindTabs{scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+#backTop{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;width:44px;height:44px;border:1px solid #dadce0;border-radius:50%;background:#fff;color:#1a73e8;box-shadow:0 2px 10px #20212426;font-size:21px;display:grid;place-items:center;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,visibility .2s,transform .2s}
+#backTop.visible{opacity:1;visibility:visible;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body><main class="app"><div class="topBar"><span class="brandMini">BAIREL</span><span>بحث الويب</span><span class="profile" aria-label="بايرل">B</span></div>
 <div class="brand" aria-label="بايرل"><b>B</b><b>a</b><b>i</b><b>r</b><b>e</b><b>l</b></div><div class="brandSub">اكتشف الويب من مكان واحد</div>
 <form id="form" class="search"><span aria-hidden="true" style="color:#9aa0a6;font-size:19px">⌕</span><input id="q" type="search" placeholder="ابحث في الويب..." required><button type="button" class="toolBtn" id="voiceBtn" aria-label="البحث بالصوت">🎙</button><button type="button" class="toolBtn" id="cameraBtn" aria-label="اختيار صورة">▣</button><button type="submit" aria-label="بحث">⌕</button></form>
@@ -210,6 +225,12 @@ async function search(q){
 }
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
 $('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};$('#q').value='';
+
+const backTop=node('button','','↑');backTop.id='backTop';backTop.type='button';backTop.setAttribute('aria-label','العودة إلى أعلى الصفحة');backTop.title='العودة إلى الأعلى';document.body.append(backTop);
+backTop.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+let scrollTick=false;window.addEventListener('scroll',()=>{if(scrollTick)return;scrollTick=true;requestAnimationFrame(()=>{backTop.classList.toggle('visible',window.scrollY>420);scrollTick=false})},{passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#imageViewer')?.classList.remove('show')});
+
 $('#cameraBtn').onclick=()=>$('#imagePicker').click();
 $('#imagePicker').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f){$('#q').value=f.name.replace(/\\.[^.]+$/,'');$('#q').focus()}};
 $('#voiceBtn').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('البحث الصوتي غير مدعوم في هذا المتصفح.');return}const rec=new SR();rec.lang='ar';rec.onresult=e=>{$('#q').value=e.results[0][0].transcript};rec.start()};
