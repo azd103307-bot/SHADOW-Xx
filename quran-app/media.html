@@ -206,9 +206,9 @@ async function runLimited(jobs,max){const output=new Array(jobs.length);let curs
 async function search(q){
  const run=++searchRun;
  $('#feed').replaceChildren();
+ const dated=fn=>async()=>(await fn()).filter(x=>isSince2025(x.published_at));
  const jobsI=[dated(()=>searxngCategory(q,'images')),()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
  const jobsV=[dated(()=>searxngCategory(q,'videos')),()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q))];
- const dated=fn=>async()=>(await fn()).filter(x=>isSince2025(x.published_at));
  const jobsW=[dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>searxngCategory(q,'images')),dated(()=>searxngCategory(q,'videos')),dated(()=>grepAppCode(q)),dated(()=>freeSerp(q)),dated(()=>openverse(q)),dated(()=>commons(q)),dated(()=>commonsVideo(q)),dated(()=>archiveImages(q)),dated(()=>nasaImages(q)),dated(()=>locImages(q)),dated(()=>locVideos(q)),dated(()=>peertubeVideos(q)),dated(()=>nasaVideos(q)),dated(()=>archiveVideo(q)),dated(()=>cccVideos(q))];
  const seen=new Set();let count=0;
  const append=(rows)=>{
