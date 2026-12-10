@@ -64,6 +64,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Roboto,sys
 .globalSources{display:flex;gap:7px;overflow-x:auto;padding:3px 0 11px;scrollbar-width:thin}
 .globalSources a{flex:0 0 auto;border:1px solid #393124;border-radius:9px;padding:7px 10px;color:#d9c38b;text-decoration:none;font-size:11px;white-space:nowrap}
 .globalLabel{font-size:11px;color:#a99c80;padding:0 2px 5px}
+.enginePanel{margin:0 0 14px;padding:10px 11px;border:1px solid #dfe3e9;border-radius:13px;background:#ffffffb8}.enginePanelTitle{font-size:11px;color:#657084;margin-bottom:8px}.engineLinks{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}.engineLinks a{flex:0 0 auto;padding:7px 10px;border:1px solid #cbd2dc;border-radius:9px;background:#f7f8fa;color:#263346;text-decoration:none;font-size:11px;white-space:nowrap}.engineLinks a:active{background:#e8edf5}
 @media(min-width:800px){.app{padding:14px}.card{border-radius:16px}.body{padding:13px 16px 15px}.card h3{font-size:16px}}
 
 /* تنقل أكثر سلاسة على الهاتف */
@@ -159,7 +160,8 @@ body:after{content:"";position:fixed;z-index:0;top:62px;right:calc(clamp(24px,9v
 
 
 <div class="homeHint"><b>بحث سريع</b><br>اكتب ما تريد البحث عنه، ثم اختر «الكل» أو «صور» أو «فيديو» لعرض النتائج.</div>
-<div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button><button type="button" data-kind="posts" aria-pressed="false">منشورات</button><button type="button" data-kind="sites" aria-pressed="false">داخل المواقع</button></div><div id="siteSearchTools" style="display:none;margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><label for="siteScope" style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">موقع محدد (اختياري)</label><input id="siteScope" type="text" inputmode="url" placeholder="مثال: wikipedia.org أو اتركه فارغًا للبحث في المواقع المتاحة" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><div style="font-size:11px;color:var(--muted);margin-top:7px">يبحث داخل صفحات الموقع نفسه، أو في مجموعة مواقع عامة عند ترك الحقل فارغًا.</div></div>
+<div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button><button type="button" data-kind="posts" aria-pressed="false">منشورات</button><button type="button" data-kind="sites" aria-pressed="false">داخل المواقع</button></div>
+<div class="enginePanel"><div class="enginePanelTitle">محركات بحث مباشرة · تفتح داخل بايرل</div><div class="engineLinks" id="engineLinks"></div></div><div id="siteSearchTools" style="display:none;margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><label for="siteScope" style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">موقع محدد (اختياري)</label><input id="siteScope" type="text" inputmode="url" placeholder="مثال: wikipedia.org أو اتركه فارغًا للبحث في المواقع المتاحة" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><div style="font-size:11px;color:var(--muted);margin-top:7px">يبحث داخل صفحات الموقع نفسه، أو في مجموعة مواقع عامة عند ترك الحقل فارغًا.</div></div>
 <div class="discoverHead"><strong>اكتشف</strong><span>بحث وصور وفيديو من الويب</span></div>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#fff;color:#3c4043;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="dateSort" role="group" aria-label="ترتيب النتائج" style="display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap"><button type="button" data-sort="latest" class="sortBtn active">الأحدث</button><button type="button" data-sort="oldest" class="sortBtn">الأقدم</button><button type="button" data-sort="new" class="sortBtn">الجديد (30 يومًا)</button></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
@@ -167,6 +169,28 @@ const $=s=>document.querySelector(s);let kind='web';let searchRun=0;let resultSo
 
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});if($('#siteSearchTools'))$('#siteSearchTools').style.display=kind==='sites'?'block':'none';if($('#q').value.trim())search($('#q').value.trim())});
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
+const DIRECT_SEARCH_ENGINES=[
+ ['Brave','https://search.brave.com/search?q='],
+ ['Mojeek','https://www.mojeek.com/search?q='],
+ ['DuckDuckGo','https://duckduckgo.com/?q='],
+ ['Qwant','https://www.qwant.com/?q='],
+ ['Ecosia','https://www.ecosia.org/search?q='],
+ ['Startpage','https://www.startpage.com/sp/search?query='],
+ ['Marginalia','https://search.marginalia.nu/search?query='],
+ ['Mwmbl','https://mwmbl.org/?q='],
+ ['Wiby','https://wiby.me/?q='],
+ ['Perplexity','https://www.perplexity.ai/search?q='],
+ ['You.com','https://you.com/search?q='],
+ ['Kagi','https://kagi.com/search?q=']
+];
+function updateDirectSearchEngines(){
+ const box=$('#engineLinks');if(!box)return;
+ const q=$('#q')?$('#q').value.trim():'';
+ box.replaceChildren();
+ DIRECT_SEARCH_ENGINES.forEach(([name,base])=>{
+  const a=node('a','',name);a.href=base+encodeURIComponent(q);a.setAttribute('aria-label','البحث عن '+(q||'عبارة البحث')+' بواسطة '+name);a.rel='noopener noreferrer';a.target='_self';box.append(a);
+ });
+}
 function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target=\"_self\" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
 let offlineVideoDb=null;
 function openOfflineVideoDB(){return new Promise((resolve,reject)=>{if(offlineVideoDb){resolve(offlineVideoDb);return}const req=indexedDB.open('mushafi-audio',2);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio',{keyPath:'key'});if(!d.objectStoreNames.contains('videos'))d.createObjectStore('videos',{keyPath:'key'});};req.onsuccess=()=>{offlineVideoDb=req.result;resolve(offlineVideoDb)};req.onerror=()=>reject(req.error);});}
@@ -273,7 +297,7 @@ async function jinaSearch(q){
   return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.description||x.content||x.snippet||'',href:x.url||x.link||'',domain:(()=>{try{return new URL(x.url||x.link).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_at||x.date||x.timestamp||''),source:'Jina Search · بحث ويب'})).filter(x=>x.href);
  }finally{clearTimeout(timer)}
 }
-const SEARXNG_HOSTS=['https://searx.tiekoetter.com','https://searx.ro','https://search.chocolatemoo53.com','https://searx.be'];
+const SEARXNG_HOSTS=['https://www.isci.si','https://search.utilibre.org','https://shrt.win','https://sx.xo.st','https://search.lumy.live','https://searxng.shreven.org','https://searx.tiekoetter.com','https://search.chocolatemoo53.com','https://searx.ro','https://searx.be'];
 async function searxngApi(q,category='',language='all',timeRange=''){
  if(!timeRange&&resultSort==='new')timeRange='month';
  let lastError=null;
@@ -304,7 +328,7 @@ async function searchInsideSites(q){
  const field=$('#siteScope');
  const custom=normalizeSiteDomain(field&&field.value);
  if(field&&field.value.trim()&&!custom)throw Error('اكتب اسم نطاق صحيحًا مثل example.com');
- const domains=custom?[custom]:['wikipedia.org','reddit.com','github.com','stackoverflow.com','medium.com','archive.org','nasa.gov','youtube.com','instagram.com','tiktok.com'];
+ const domains=custom?[custom]:['wikipedia.org','reddit.com','github.com','stackoverflow.com','medium.com','archive.org','nasa.gov','youtube.com','instagram.com','tiktok.com','huggingface.co','kaggle.com','arxiv.org','openalex.org','substack.com','bsky.app','threads.net'];
  const results=await runLimited(domains.map(domain=>async()=>{
   const {rows,host}=await searxngApi('site:'+domain+' '+q);
   return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة داخل الموقع',snippet:x.content||x.description||'',href:x.url||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return domain}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'بحث داخل '+domain+' · '+(x.engine||new URL(host).hostname)})).filter(x=>x.href&&(()=>{try{return new URL(x.href).hostname===domain||new URL(x.href).hostname.endsWith('.'+domain)}catch(e){return false}})());
@@ -377,7 +401,7 @@ async function searxngCategory(q,category){
  if(category==='videos')return rows.map(x=>({title:x.title||'فيديو',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',embed:x.iframe_src||x.embed_url||inAppVideoEmbed(x.url||''),href:x.url||x.iframe_src||'',source:'SearXNG فيديو · '+(x.engine||server),video:true,published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||'')})).filter(x=>x.href);
  return rows.map(x=>({web:true,title:x.title||x.url||'نتيجة ويب',snippet:x.content||x.description||'',poster:x.thumbnail||x.thumbnail_src||x.img_src||'',href:x.url||'',domain:(()=>{try{return new URL(x.url).hostname}catch(e){return''}})(),published_at:normalizePublishedDate(x.publishedDate||x.published_date||x.date||''),source:'SearXNG نصوص · '+(x.engine||server)})).filter(x=>x.href);
 }
-const SOCIAL_SEARCH_DOMAINS=['facebook.com','fb.watch','instagram.com','x.com','twitter.com','youtube.com','youtu.be','tiktok.com','threads.net','reddit.com','pinterest.com','tumblr.com','bsky.app','linkedin.com','medium.com','vk.com','t.me','telegram.me','mastodon.social'];
+const SOCIAL_SEARCH_DOMAINS=['facebook.com','fb.watch','instagram.com','x.com','twitter.com','youtube.com','youtu.be','tiktok.com','threads.net','reddit.com','pinterest.com','tumblr.com','bsky.app','linkedin.com','medium.com','vk.com','t.me','telegram.me','mastodon.social','mastodon.online','lemmy.world','lemmy.ml','pixelfed.social','substack.com','beehiiv.com'];
 function socialScope(q){return q+' ('+SOCIAL_SEARCH_DOMAINS.map(d=>'site:'+d).join(' OR ')+')'}
 function isSocialResult(x){try{const h=new URL(x.href).hostname.toLowerCase().replace(/^www[.]/,'');return SOCIAL_SEARCH_DOMAINS.some(d=>h===d||h.endsWith('.'+d))}catch(e){return false}}
 async function socialMediaSearch(q,category){
@@ -406,7 +430,7 @@ async function mwmbl(q){
 function renderRegionalArchives(){const box=$('#regionalArchives');box.replaceChildren();}
 function renderSourceList(){
  renderRegionalArchives();
- const videoNames=['YouTube','Vimeo','Dailymotion','TikTok','Facebook Watch','Instagram','X / Twitter','Reddit','Twitch','Rumble','Odysee','PeerTube','BitChute','Brighteon','DTube','Internet Archive','Wikimedia Commons','NASA','Library of Congress','Europeana','British Pathé','TED','Khan Academy','Coursera','edX','Udemy','MIT OpenCourseWare','PBS','DW','BBC','Reuters','Associated Press','Al Jazeera','France 24','ARTE','CBC','NHK','Bilibili','Niconico','Rutube'];
+ const videoNames=['YouTube','Vimeo','Dailymotion','TikTok','Facebook Watch','Instagram','X / Twitter','Reddit','Twitch','Rumble','Odysee','PeerTube','BitChute','Brighteon','DTube','Internet Archive','Wikimedia Commons','NASA','Library of Congress','Europeana','British Pathé','TED','Khan Academy','Coursera','edX','Udemy','MIT OpenCourseware','PBS','DW','BBC','Reuters','Associated Press','Al Jazeera','France 24','ARTE','CBC','NHK','Bilibili','Niconico','Rutube','Kick','Streamable','Loom','PeerTube Social'];
  const imageNames=['Openverse','Wikimedia Commons','Library of Congress','The Met Museum','Art Institute of Chicago','Cleveland Museum of Art','NASA Images','Victoria and Albert Museum','Wellcome Collection','Minneapolis Institute of Art','Rijksmuseum','SMK National Gallery','Japan Search'];
  const videoEngineNames=['Bing Videos','Brave Videos','Google Videos','Qwant Videos','360search Videos','Bilibili','BitChute','Dailymotion','DuckDuckGo Videos','Findfiles Videos','Fireball Videos','Google Play Movies','media.ccc.de','Odysee','PeerTube','Pixabay Videos','PrivacyWall Videos','Rumble','SepiaSearch','TuskSearch Videos','Vimeo','Vuhuv Videos','Wikimedia Videos','YouTube','MediathekViewWeb','INA Archives','Niconico','Naver Videos','AcFun','iQIYI','Sogou Videos'];
  const names=kind==='images'?imageNames:(kind==='videos'?['مصادر عربية ('+ARABIC_MEDIA_SITES.length+')',...ARABIC_MEDIA_SITES,'— مصادر فيديو عالمية —',...videoNames,'— محركات فيديو —',...videoEngineNames]:kind==='posts'?['مصادر عربية ('+ARABIC_MEDIA_SITES.length+')',...ARABIC_MEDIA_SITES,'— مواقع الويب والمنشورات ('+GLOBAL_WEB_POST_SITES.length+') —',...GLOBAL_WEB_POST_SITES]:['محركات بحث عامة ومصادر أرشيف','مصادر عربية ('+ARABIC_MEDIA_SITES.length+')',...ARABIC_MEDIA_SITES,'— مواقع الويب والمنشورات ('+GLOBAL_WEB_POST_SITES.length+') —',...GLOBAL_WEB_POST_SITES]);
@@ -454,8 +478,8 @@ async function search(q){
  $('#feed').replaceChildren();
  const dated=fn=>fn;
  const jobsI=[dated(()=>searxngCategory(q,'images')),dated(()=>socialMediaSearch(q,'images')),()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
- const VIDEO_SEARCH_SITES=["youtube.com","vimeo.com","dailymotion.com","tiktok.com","facebook.com","instagram.com","x.com","reddit.com","twitch.tv","rumble.com","odysee.com","peertube.tv","bitchute.com","brighteon.com","d.tube","archive.org","commons.wikimedia.org","nasa.gov","loc.gov","europeana.eu","britishpathe.com","ted.com","khanacademy.org","coursera.org","edx.org","udemy.com","ocw.mit.edu","pbs.org","dw.com","bbc.com","reuters.com","apnews.com","aljazeera.com","france24.com","arte.tv","cbc.ca","nhk.or.jp","bilibili.com","nicovideo.jp","rutube.ru"];
-const VIDEO_SEARCH_GROUPS=[["youtube.com","vimeo.com","dailymotion.com","tiktok.com","facebook.com"],["instagram.com","x.com","reddit.com","twitch.tv","rumble.com"],["odysee.com","peertube.tv","bitchute.com","brighteon.com","d.tube"],["archive.org","commons.wikimedia.org","nasa.gov","loc.gov","europeana.eu"],["britishpathe.com","ted.com","khanacademy.org","coursera.org","edx.org"],["udemy.com","ocw.mit.edu","pbs.org","dw.com","bbc.com"],["reuters.com","apnews.com","aljazeera.com","france24.com","arte.tv"],["cbc.ca","nhk.or.jp","bilibili.com","nicovideo.jp","rutube.ru"]];
+ const VIDEO_SEARCH_SITES=["youtube.com","vimeo.com","dailymotion.com","tiktok.com","facebook.com","instagram.com","x.com","reddit.com","twitch.tv","rumble.com","odysee.com","peertube.tv","bitchute.com","brighteon.com","d.tube","archive.org","commons.wikimedia.org","nasa.gov","loc.gov","europeana.eu","britishpathe.com","ted.com","khanacademy.org","coursera.org","edx.org","udemy.com","ocw.mit.edu","pbs.org","dw.com","bbc.com","reuters.com","apnews.com","aljazeera.com","france24.com","arte.tv","cbc.ca","nhk.or.jp","bilibili.com","nicovideo.jp","rutube.ru","kick.com","streamable.com","loom.com","peertube.social"];
+const VIDEO_SEARCH_GROUPS=[["youtube.com","vimeo.com","dailymotion.com","tiktok.com","facebook.com"],["instagram.com","x.com","reddit.com","twitch.tv","rumble.com"],["odysee.com","peertube.tv","bitchute.com","brighteon.com","d.tube"],["archive.org","commons.wikimedia.org","nasa.gov","loc.gov","europeana.eu"],["britishpathe.com","ted.com","khanacademy.org","coursera.org","edx.org"],["udemy.com","ocw.mit.edu","pbs.org","dw.com","bbc.com"],["reuters.com","apnews.com","aljazeera.com","france24.com","arte.tv"],["cbc.ca","nhk.or.jp","bilibili.com","nicovideo.jp","rutube.ru"],["kick.com","streamable.com","loom.com","peertube.social"]];
 const VIDEO_SITE_LANG={'bilibili.com':'zh-CN','nicovideo.jp':'ja','rutube.ru':'ru','acfun.cn':'zh-CN','iqiyi.com':'zh-CN','sogou.com':'zh-CN','naver.com':'ko'};
 async function searchVideoSiteGroup(q,domains,index){
  const languageGroups={};
@@ -490,8 +514,8 @@ const VIDEO_ENGINE_SEARCHES=[['!biv','Bing Videos'],['!brvid','Brave Videos'],['
 const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(q,'videos')),()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q)),...VIDEO_SEARCH_GROUPS.map((group,i)=>()=>searchVideoSiteGroup(q,group,i)),...VIDEO_ENGINE_SEARCHES.map(([bang,label])=>()=>searchVideoEngine(q,bang,label))];
  const ARABIC_MEDIA_SITES=['aljazeera.net','alarabiya.net','skynewsarabia.com','aawsat.com','asharq.com','alkhaleej.ae','alittihad.ae','alayam.com','alghad.com','alrai.com','ammannet.net','ammonnews.net','7iber.com','aramram.com','nawaat.org','almanassa.com','mada.masr.com','masrawy.com','youm7.com','alwatannews.net','sabq.org','okaz.com.sa','alriyadh.com','ajel.sa','alquds.com','alquds.co.uk','alakhbar.com','aljarida.com','alanba.com.kw','alqabas.com','arab48.com','palinfo.com','wafa.ps','saba.ye','yemenat.net','yemen-press.net','kooora.com','filgoal.com','shahid.mbc.net','watchit.com'];
  const ARABIC_MEDIA_GROUPS=Array.from({length:8},(_,i)=>ARABIC_MEDIA_SITES.slice(i*5,i*5+5));
- const GLOBAL_WEB_POST_SITES=['reddit.com','medium.com','quora.com','stackoverflow.com','github.com','gitlab.com','dev.to','hashnode.com','substack.com','wordpress.com','blogger.com','tumblr.com','pinterest.com','flickr.com','unsplash.com','pexels.com','pixabay.com','behance.net','dribbble.com','producthunt.com','news.ycombinator.com','bilibili.com','mastodon.social','zhihu.com','weibo.com','facebook.com','instagram.com','x.com','tiktok.com','youtube.com','vimeo.com','dailymotion.com','nicovideo.jp','rutube.ru','linkedin.com','researchgate.net','pixiv.net','arxiv.org','archive.org','wikimedia.org','wikipedia.org','britannica.com','bbc.com','reuters.com','apnews.com','lemonde.fr','elpais.com','spiegel.de','techcrunch.com','vk.com'];
- const GLOBAL_SITE_LANG={'bilibili.com':'zh-CN','zhihu.com':'zh-CN','weibo.com':'zh-CN','nicovideo.jp':'ja','rutube.ru':'ru','pixiv.net':'ja','lemonde.fr':'fr','elpais.com':'es','spiegel.de':'de','vk.com':'ru'};
+ const GLOBAL_WEB_POST_SITES=['reddit.com','medium.com','quora.com','stackoverflow.com','github.com','gitlab.com','dev.to','hashnode.com','substack.com','wordpress.com','blogger.com','tumblr.com','pinterest.com','flickr.com','unsplash.com','pexels.com','pixabay.com','behance.net','dribbble.com','producthunt.com','news.ycombinator.com','bilibili.com','mastodon.social','zhihu.com','weibo.com','facebook.com','instagram.com','x.com','tiktok.com','youtube.com','vimeo.com','dailymotion.com','nicovideo.jp','rutube.ru','linkedin.com','researchgate.net','pixiv.net','arxiv.org','archive.org','wikimedia.org','wikipedia.org','britannica.com','bbc.com','reuters.com','apnews.com','lemonde.fr','elpais.com','spiegel.de','techcrunch.com','vk.com','huggingface.co','kaggle.com','paperswithcode.com','modelscope.cn','zenodo.org','openalex.org','semanticscholar.org','crossref.org','doaj.org','core.ac.uk','searchcode.com','codeberg.org','sourcehut.org','lobste.rs','indiehackers.com','beehiiv.com','ghost.org','write.as','buttondown.email','theverge.com','arstechnica.com','wired.com','theguardian.com','techmeme.com','t3n.de','heise.de','venturebeat.com','thenextweb.com','restofworld.org','openrouter.ai','ollama.com','replicate.com','fal.ai'];
+ const GLOBAL_SITE_LANG={'bilibili.com':'zh-CN','zhihu.com':'zh-CN','weibo.com':'zh-CN','modelscope.cn':'zh-CN','nicovideo.jp':'ja','rutube.ru':'ru','pixiv.net':'ja','lemonde.fr':'fr','elpais.com':'es','spiegel.de':'de','t3n.de':'de','heise.de':'de','vk.com':'ru'};
  const GLOBAL_WEB_POST_GROUPS=Array.from({length:10},(_,i)=>GLOBAL_WEB_POST_SITES.slice(i*5,i*5+5));
  const arabicJobs=ARABIC_MEDIA_GROUPS.map((g,i)=>()=>searchDomainGroup(q,g,kind==='images'?'images':kind==='videos'?'videos':'general','مصادر عربية '+(i+1),'ar'));
  const globalJobs=Object.entries(GLOBAL_SITE_LANG).flatMap(([domain,lang])=>[domain]).reduce((groups,domain)=>{const lang=GLOBAL_SITE_LANG[domain];(groups[lang]||(groups[lang]=[])).push(domain);return groups;},{});
@@ -585,7 +609,8 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
 }
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
 document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{resultSort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('active',x===b));if(activeResultRenderer)activeResultRenderer()});
-$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)};$('#q').value='';
+$('#q').addEventListener('input',updateDirectSearchEngines);updateDirectSearchEngines();
+$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q){updateDirectSearchEngines();search(q)}};$('#q').value='';updateDirectSearchEngines();
 
 const backTop=node('button','','↑');backTop.id='backTop';backTop.type='button';backTop.setAttribute('aria-label','العودة إلى أعلى الصفحة');backTop.title='العودة إلى الأعلى';document.body.append(backTop);
 backTop.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
