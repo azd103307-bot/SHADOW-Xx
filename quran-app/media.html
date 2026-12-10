@@ -161,13 +161,13 @@ body:after{content:"";position:fixed;z-index:0;top:62px;right:calc(clamp(24px,9v
 
 <div class="homeHint"><b>بحث سريع</b><br>اكتب ما تريد البحث عنه، ثم اختر «الكل» أو «صور» أو «فيديو» لعرض النتائج.</div>
 <div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button><button type="button" data-kind="posts" aria-pressed="false">منشورات</button><button type="button" data-kind="sites" aria-pressed="false">داخل المواقع</button></div>
-<div class="enginePanel"><div class="enginePanelTitle">مصادر بحث داخل بايرل · النتائج تظهر هنا ولا تغادر الصفحة</div><div class="engineLinks" id="engineLinks"></div></div><div id="siteSearchTools" style="display:none;margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><label for="siteScope" style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">موقع محدد (اختياري)</label><input id="siteScope" type="text" inputmode="url" placeholder="مثال: wikipedia.org أو اتركه فارغًا للبحث في المواقع المتاحة" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><div style="font-size:11px;color:var(--muted);margin-top:7px">يبحث داخل صفحات الموقع نفسه، أو في مجموعة مواقع عامة عند ترك الحقل فارغًا.</div></div>
+<div class="enginePanel"><div class="enginePanelTitle">اختر محرك البحث الأصلي · النتائج تفتح داخل بايرل</div><div class="engineLinks" id="engineLinks"></div></div><div id="siteSearchTools" style="display:none;margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><label for="siteScope" style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">موقع محدد (اختياري)</label><input id="siteScope" type="text" inputmode="url" placeholder="مثال: wikipedia.org أو اتركه فارغًا للبحث في المواقع المتاحة" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><div style="font-size:11px;color:var(--muted);margin-top:7px">يبحث داخل صفحات الموقع نفسه، أو في مجموعة مواقع عامة عند ترك الحقل فارغًا.</div></div>
 <div class="discoverHead"><strong>اكتشف</strong><span>بحث وصور وفيديو من الويب</span></div>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#fff;color:#3c4043;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="dateSort" role="group" aria-label="ترتيب النتائج" style="display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap"><button type="button" data-sort="latest" class="sortBtn active">الأحدث</button><button type="button" data-sort="oldest" class="sortBtn">الأقدم</button><button type="button" data-sort="new" class="sortBtn">الجديد (30 يومًا)</button></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
 const $=s=>document.querySelector(s);let kind='web';let searchRun=0;let resultSort='latest';let activeResultRenderer=null;const limit=()=>15;const searchTerm=q=>q;
 
-document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});if($('#siteSearchTools'))$('#siteSearchTools').style.display=kind==='sites'?'block':'none';if($('#q').value.trim())search($('#q').value.trim())});
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});if($('#siteSearchTools'))$('#siteSearchTools').style.display='none';if($('#q').value.trim())openDirectSearch(selectedSearchEngine,$('#q').value)});
 function node(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n}
 const DIRECT_SEARCH_ENGINES=[
  ['Google','https://www.google.com/search?q='],
@@ -187,22 +187,59 @@ const DIRECT_SEARCH_ENGINES=[
  ['Perplexity','https://www.perplexity.ai/search?q='],
  ['You.com','https://you.com/search?q=']
 ];
+let selectedSearchEngine='Google';
+function buildDirectSearchUrl(name,term,searchKind){
+ const q=term.trim();
+ const encoded=encodeURIComponent(q);
+ const configs={
+  Google:{base:'https://www.google.com/search',key:'q',types:{images:['tbm','isch'],videos:['tbm','vid']}},
+  Bing:{base:'https://www.bing.com/search',key:'q',paths:{images:'/images/search',videos:'/videos/search'}},
+  Yahoo:{base:'https://search.yahoo.com/search',key:'p',paths:{images:'/images/search',videos:'/video/search'}},
+  Brave:{base:'https://search.brave.com/search',key:'q',paths:{images:'/images',videos:'/videos'}},
+  DuckDuckGo:{base:'https://duckduckgo.com/',key:'q',types:{images:['iax','images'],videos:['iax','videos']},extra:{images:['ia','images'],videos:['ia','videos']}},
+  Qwant:{base:'https://www.qwant.com/',key:'q',types:{images:['t','images'],videos:['t','videos']}},
+  Ecosia:{base:'https://www.ecosia.org/search',key:'q',paths:{images:'/images',videos:'/videos'}},
+  Swisscows:{base:'https://swisscows.com/en/web',key:'query',paths:{images:'/en/images',videos:'/en/videos'}},
+  Startpage:{base:'https://www.startpage.com/sp/search',key:'query'},
+  MetaGer:{base:'https://metager.org/meta/meta.ger3',key:'eingabe'},
+  Mojeek:{base:'https://www.mojeek.com/search',key:'q'},
+  Marginalia:{base:'https://search.marginalia.nu/search',key:'query'},
+  Mwmbl:{base:'https://mwmbl.org/',key:'q'},
+  Wiby:{base:'https://wiby.me/',key:'q'},
+  Perplexity:{base:'https://www.perplexity.ai/search',key:'q'},
+  'You.com':{base:'https://you.com/search',key:'q'}
+ };
+ const cfg=configs[name]||configs.Google;
+ let url=cfg.base;
+ if(cfg.paths&&cfg.paths[searchKind])url=cfg.paths[searchKind]+(name==='Bing'?'https://www.bing.com':name==='Yahoo'?'https://search.yahoo.com':name==='Brave'?'https://search.brave.com':name==='Ecosia'?'https://www.ecosia.org':name==='Swisscows'?'https://swisscows.com':'');
+ const params=new URLSearchParams();
+ let finalQuery=q;
+ if((searchKind==='images'||searchKind==='videos')&&!((cfg.types&&cfg.types[searchKind])||(cfg.paths&&cfg.paths[searchKind])))finalQuery=q+' '+(searchKind==='images'?'images pictures':'videos');
+ params.set(cfg.key,finalQuery);
+ if(cfg.types&&cfg.types[searchKind])params.set(cfg.types[searchKind][0],cfg.types[searchKind][1]);
+ if(cfg.extra&&cfg.extra[searchKind])params.set(cfg.extra[searchKind][0],cfg.extra[searchKind][1]);
+ return url+'?'+params.toString();
+}
+function openDirectSearch(name,term){
+ const query=(term||$('#q').value).trim();
+ if(!query){$('#q').focus();$('#status').textContent='اكتب عبارة البحث أولاً.';return;}
+ selectedSearchEngine=name;
+ const destination=buildDirectSearchUrl(name,query,kind);
+ $('#status').textContent='فتح نتائج '+name+' الأصلية داخل بايرل · '+(kind==='images'?'صور':kind==='videos'?'فيديوهات':kind==='posts'?'منشورات':'بحث ويب')+'.';
+ $('#feed').replaceChildren();
+ const audit=$('#sourceAudit');if(audit)audit.remove();
+ window.location.href=destination;
+}
 function updateDirectSearchEngines(){
  const box=$('#engineLinks');if(!box)return;
  box.replaceChildren();
  DIRECT_SEARCH_ENGINES.forEach(([name])=>{
   const b=node('button','',name);b.type='button';
-  b.setAttribute('aria-label','تنفيذ بحث بايرل الداخلي بعد اختيار '+name);
-  b.title='يعرض نتائج مصادر بايرل داخل التطبيق، وليس صفحة أو نتائج '+name+' الأصلية';
-  b.onclick=()=>{
-   const term=$('#q').value.trim();
-   if(!term){$('#q').focus();$('#status').textContent='اكتب عبارة البحث أولاً.';return;}
-   kind='web';
-   document.querySelectorAll('[data-kind]').forEach(x=>{const active=x.dataset.kind==='web';x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});
-   if($('#siteSearchTools'))$('#siteSearchTools').style.display='none';
-   $('#status').textContent='جارٍ البحث داخل بايرل عبر مصادر ويب متعددة. اختيار '+name+' لا يستدعي محركه الأصلي.';
-   search(term);
-  };
+  b.setAttribute('aria-label','فتح نتائج '+name+' الأصلية داخل بايرل');
+  b.setAttribute('aria-pressed',String(selectedSearchEngine===name));
+  b.title='فتح صفحة '+name+' الأصلية داخل نافذة بايرل';
+  if(selectedSearchEngine===name)b.classList.add('active');
+  b.onclick=()=>openDirectSearch(name,$('#q').value);
   box.append(b);
  });
 }
@@ -646,7 +683,7 @@ const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(
 function updateVisibleCount(){const n=$('#feed').querySelectorAll('.card').length;const s=$('#status');if(s)s.textContent='النتائج الظاهرة: '+n+' · يمكنك حذف أي نتيجة من القائمة دون حذفها من المصدر.'}
 document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{resultSort=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.classList.toggle('active',x===b));if(activeResultRenderer)activeResultRenderer()});
 $('#q').addEventListener('input',updateDirectSearchEngines);updateDirectSearchEngines();
-$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q){updateDirectSearchEngines();search(q)}};$('#q').value='';updateDirectSearchEngines();
+$('#form').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)openDirectSearch(selectedSearchEngine,q)};$('#q').value='';updateDirectSearchEngines();
 
 const backTop=node('button','','↑');backTop.id='backTop';backTop.type='button';backTop.setAttribute('aria-label','العودة إلى أعلى الصفحة');backTop.title='العودة إلى الأعلى';document.body.append(backTop);
 backTop.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
