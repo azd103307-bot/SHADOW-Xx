@@ -1,4 +1,4 @@
-const CACHE='bayerl-shell-v8';
+const CACHE='bayerl-shell-v9';
 const FILES=['./','./index.html','./media.html','./sounds.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
