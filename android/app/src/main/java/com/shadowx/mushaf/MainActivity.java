@@ -63,11 +63,19 @@ public class MainActivity extends Activity {
             return false;
         }
 
-        if (command == null || !"bayerl".equalsIgnoreCase(command.getScheme())) {
-            return false;
-        }
+        if (command == null) return false;
 
-        String action = command.getHost() == null ? "" : command.getHost().toLowerCase();
+        boolean appScheme = "bayerl".equalsIgnoreCase(command.getScheme());
+        boolean trustedAssistantLink =
+            "https".equalsIgnoreCase(command.getScheme())
+            && "azd103307-bot.github.io".equalsIgnoreCase(command.getHost())
+            && "/SHADOW-Xx/quran-app/assistant-command".equals(command.getPath());
+
+        if (!appScheme && !trustedAssistantLink) return false;
+
+        String action = trustedAssistantLink
+            ? (command.getQueryParameter("action") == null ? "" : command.getQueryParameter("action").toLowerCase())
+            : (command.getHost() == null ? "" : command.getHost().toLowerCase());
         String query = command.getQueryParameter("q");
         String kind = command.getQueryParameter("kind");
         String target = command.getQueryParameter("url");
