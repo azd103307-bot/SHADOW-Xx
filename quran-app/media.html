@@ -161,7 +161,7 @@ body:after{content:"";position:fixed;z-index:0;top:62px;right:calc(clamp(24px,9v
 
 <div class="homeHint"><b>بحث سريع</b><br>اكتب ما تريد البحث عنه، ثم اختر «الكل» أو «صور» أو «فيديو» لعرض النتائج.</div>
 <div class="kindTabs" role="group" aria-label="اختيار نوع البحث"><button type="button" data-kind="web" class="active" aria-pressed="true">الكل</button><button type="button" data-kind="images" aria-pressed="false">صور</button><button type="button" data-kind="videos" aria-pressed="false">فيديو</button><button type="button" data-kind="posts" aria-pressed="false">منشورات</button><button type="button" data-kind="sites" aria-pressed="false">داخل المواقع</button></div>
-<div class="enginePanel"><div class="enginePanelTitle">محركات بحث مباشرة · تفتح داخل بايرل</div><div class="engineLinks" id="engineLinks"></div></div><div id="siteSearchTools" style="display:none;margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><label for="siteScope" style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">موقع محدد (اختياري)</label><input id="siteScope" type="text" inputmode="url" placeholder="مثال: wikipedia.org أو اتركه فارغًا للبحث في المواقع المتاحة" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><div style="font-size:11px;color:var(--muted);margin-top:7px">يبحث داخل صفحات الموقع نفسه، أو في مجموعة مواقع عامة عند ترك الحقل فارغًا.</div></div>
+<div class="enginePanel"><div class="enginePanelTitle">مصادر بحث داخل بايرل · النتائج تظهر هنا ولا تغادر الصفحة</div><div class="engineLinks" id="engineLinks"></div></div><div id="siteSearchTools" style="display:none;margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><label for="siteScope" style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">موقع محدد (اختياري)</label><input id="siteScope" type="text" inputmode="url" placeholder="مثال: wikipedia.org أو اتركه فارغًا للبحث في المواقع المتاحة" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><div style="font-size:11px;color:var(--muted);margin-top:7px">يبحث داخل صفحات الموقع نفسه، أو في مجموعة مواقع عامة عند ترك الحقل فارغًا.</div></div>
 <div class="discoverHead"><strong>اكتشف</strong><span>بحث وصور وفيديو من الويب</span></div>
 <div class="compactTools"><label style="color:var(--muted);font-size:12px">منطقة البحث <select id="region" style="margin:5px;padding:9px;border-radius:9px;background:#fff;color:#3c4043;border:1px solid var(--line)"><option value="world" selected>كل العالم 🌍</option></select></label></div><div id="dateSort" role="group" aria-label="ترتيب النتائج" style="display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap"><button type="button" data-sort="latest" class="sortBtn active">الأحدث</button><button type="button" data-sort="oldest" class="sortBtn">الأقدم</button><button type="button" data-sort="new" class="sortBtn">الجديد (30 يومًا)</button></div><div id="status" class="status"></div><section id="feed" aria-live="polite"></section></main>
 <script>
@@ -189,10 +189,21 @@ const DIRECT_SEARCH_ENGINES=[
 ];
 function updateDirectSearchEngines(){
  const box=$('#engineLinks');if(!box)return;
- const q=$('#q')?$('#q').value.trim():'';
  box.replaceChildren();
- DIRECT_SEARCH_ENGINES.forEach(([name,base])=>{
-  const a=node('a','',name);a.href=base+encodeURIComponent(q);a.setAttribute('aria-label','البحث عن '+(q||'عبارة البحث')+' بواسطة '+name);a.rel='noopener noreferrer';a.target='_self';box.append(a);
+ DIRECT_SEARCH_ENGINES.forEach(([name])=>{
+  const b=node('button','',name);b.type='button';
+  b.setAttribute('aria-label','تنفيذ بحث بايرل الداخلي بعد اختيار '+name);
+  b.title='يعرض نتائج مصادر بايرل داخل التطبيق، وليس صفحة أو نتائج '+name+' الأصلية';
+  b.onclick=()=>{
+   const term=$('#q').value.trim();
+   if(!term){$('#q').focus();$('#status').textContent='اكتب عبارة البحث أولاً.';return;}
+   kind='web';
+   document.querySelectorAll('[data-kind]').forEach(x=>{const active=x.dataset.kind==='web';x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});
+   if($('#siteSearchTools'))$('#siteSearchTools').style.display='none';
+   $('#status').textContent='جارٍ البحث داخل بايرل عبر مصادر ويب متعددة. اختيار '+name+' لا يستدعي محركه الأصلي.';
+   search(term);
+  };
+  box.append(b);
  });
 }
 function showImage(src,href){let v=$('#imageViewer');if(!v){v=node('div','');v.id='imageViewer';v.innerHTML='<button type="button" aria-label="إغلاق">×</button><img alt="عرض الصورة"><a target=\"_self\" rel="noopener noreferrer">فتح المصدر ↗</a>';document.body.append(v);v.querySelector('button').onclick=()=>v.classList.remove('show');v.onclick=e=>{if(e.target===v)v.classList.remove('show')}}v.querySelector('img').src=src;v.querySelector('a').href=href||'#';v.classList.add('show')}
