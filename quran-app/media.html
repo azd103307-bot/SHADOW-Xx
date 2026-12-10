@@ -300,12 +300,11 @@ async function search(q){
  const jobsI=[dated(()=>searxngCategory(q,'images')),dated(()=>socialMediaSearch(q,'images')),()=>openverse(searchTerm(q)),()=>idigbioImages(q),()=>commons(q),()=>archiveImages(q),()=>inatImages(q),()=>gbifImages(q),()=>locImages(q),()=>metImages(q),()=>articImages(q),()=>clevelandImages(q),()=>nasaImages(q),()=>vamImages(q),()=>wellcomeImages(q),()=>miaImages(q),()=>rijksImages(q),()=>smkImages(q),()=>japanSearchImages(q)];
  const jobsV=[dated(()=>searxngCategory(q,'videos')),dated(()=>socialMediaSearch(q,'videos')),()=>commonsVideo(q),()=>archiveVideo(q),()=>locVideos(q),()=>nasaVideos(q),()=>peertubeVideos(q),()=>cccVideos(q),()=>invidiousVideos(searchTerm(q))];
  const jobsW=[dated(()=>jinaSearch(q)),dated(()=>searxngResults(q)),dated(()=>searxngCategory(q,'general')),dated(()=>searxngCategory(q,'images')),dated(()=>searxngCategory(q,'videos')),dated(()=>grepAppCode(q)),dated(()=>freeSerp(q)),dated(()=>openverse(q)),dated(()=>commons(q)),dated(()=>commonsVideo(q)),dated(()=>archiveImages(q)),dated(()=>nasaImages(q)),dated(()=>locImages(q)),dated(()=>locVideos(q)),dated(()=>peertubeVideos(q)),dated(()=>nasaVideos(q)),dated(()=>archiveVideo(q)),dated(()=>cccVideos(q))];
- const seen=new Set();let count=0,failed=0,completed=0;
+ const seen=new Set();let count=0,failed=0,completed=0;const rankedResults=[];
  $('#status').textContent='جار البحث في المصادر المتاحة...';
  const append=(rows)=>{
   if(run!==searchRun)return;
-  rows.forEach(x=>{const k=x.href||x.src||x.title;if(!k||seen.has(k))return;seen.add(k);if(count>=260)return;$('#feed').append(makeCard(x));count++;});
-  updateVisibleCount();
+  rows.forEach(x=>{const k=x.href||x.src||x.title;if(!k||seen.has(k))return;seen.add(k);if(count>=260)return;rankedResults.push(x);count++;});
  };
  const runGroup=async(jobs)=>{
   let cursor=0;
@@ -321,6 +320,21 @@ async function search(q){
  const activeJobs=(kind==='images'?jobsI:(kind==='videos'?jobsV:jobsW));
  await runGroup(activeJobs);
  if(run===searchRun){
+  const terms=q.toLocaleLowerCase('ar').split(/[\\s\\p{P}\\p{S}]+/u).filter(t=>t.length>1);
+  const rankResult=x=>{
+   const text=[x.title,x.snippet,x.domain,x.source,x.creator].filter(Boolean).join(' ').toLocaleLowerCase('ar');
+   const hits=terms.reduce((n,t)=>n+(text.includes(t)?1:0),0);
+   const relevance=terms.length?hits/terms.length:0;
+   const date=normalizePublishedDate(x.published_at);
+   const freshness=date?new Date(date).getTime():0;
+   return {relevance,freshness};
+  };
+  rankedResults.sort((a,b)=>{
+   const A=rankResult(a),B=rankResult(b);
+   return (B.relevance-A.relevance)||(B.freshness-A.freshness);
+  });
+  $('#feed').replaceChildren(...rankedResults.map(makeCard));
+  updateVisibleCount();
   if(count===0){
    $('#status').textContent=failed===activeJobs.length?'تعذر الاتصال بمصادر البحث. تحقق من الإنترنت ثم أعد المحاولة.':'لم تظهر نتائج بتاريخ موثوق من 2025 فما بعد. جرّب عبارة أخرى أو أعد المحاولة لاحقًا.';
    $('#feed').append(node('div','empty',$('#status').textContent));
