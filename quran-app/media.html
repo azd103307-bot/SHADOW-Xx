@@ -183,7 +183,7 @@ async function socialMediaSearch(q,category){
  const domains=['facebook.com','fb.watch','instagram.com','x.com','twitter.com','youtube.com','youtu.be','tiktok.com','threads.net','reddit.com','pinterest.com'];
  const scope=' ('+domains.map(d=>'site:'+d).join(' OR ')+')';
  const rows=await searxngCategory(q+scope,category);
- return rows.filter(x=>{try{const h=new URL(x.href).hostname.toLowerCase().replace(/^www\\./,'');return domains.some(d=>h===d||h.endsWith('.'+d))}catch(e){return false}}).map(x=>({...x,source:(category==='images'?'بحث صور اجتماعي · ':'بحث فيديو اجتماعي · ')+x.source}));
+ return rows.filter(x=>{try{const h=new URL(x.href).hostname.toLowerCase().replace(/^www[.]/,'');return domains.some(d=>h===d||h.endsWith('.'+d))}catch(e){return false}}).map(x=>({...x,source:(category==='images'?'بحث صور اجتماعي · ':'بحث فيديو اجتماعي · ')+x.source}));
 }
 async function grepAppCode(q){
  const u=new URL('https://grep.app/api/search');u.searchParams.set('q',q);u.searchParams.set('page','1');
