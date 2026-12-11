@@ -46,17 +46,9 @@ jobs:
           from pathlib import Path
           p = Path("src/store/store.ts")
           s = p.read_text()
-          old = """    download: (blob, name) => {
-                const url = URL.createObjectURL(blob)
-                const a = document.createElement('a')
-                a.href = url
-                a.download = name
-                document.body.appendChild(a)
-                a.click()
-                a.remove()
-                setTimeout(() => URL.revokeObjectURL(url), 60_000)
-              },"""
-          new = """    download: (blob, name) => {
+          start = s.index("    download: (blob, name) => {")
+          end = s.index("\n    },", start) + len("\n    },")
+          replacement = """    download: (blob, name) => {
               const bridge = (window as typeof window & {
                 BayerlCADFiles?: {
                   startFile: (name: string, mimeType: string) => string | null
@@ -95,9 +87,7 @@ jobs:
               a.remove()
               setTimeout(() => URL.revokeObjectURL(url), 60_000)
             },"""
-          if s.count(old) != 1:
-              raise SystemExit(f"Expected one Cota download function, found {s.count(old)}")
-          p.write_text(s.replace(old, new))
+          p.write_text(s[:start] + replacement + s[end:])
           print("Patched Cota native Android file export.")
           PY
 
