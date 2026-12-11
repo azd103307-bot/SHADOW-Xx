@@ -8,7 +8,18 @@ android {
         applicationId 'com.shadowx.bayerl.files'
         minSdk 23
         targetSdk 35
-        versionCode 16
-        versionName '2.13.0'
+        versionCode 17
+        versionName '2.14.0'
+        manifestPlaceholders = [appLabel: '123']
+    }
+
+    // CI builds are side-by-side test installs. They must not replace an older
+    // APK signed by a different ephemeral GitHub Actions debug keystore.
+    buildTypes {
+        debug {
+            applicationIdSuffix '.test'
+            versionNameSuffix '-test'
+            manifestPlaceholders = [appLabel: '123 - تجربة']
+        }
     }
 }
