@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
             }
         });
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
-            String fileName = safeCADFileName(URLUtil.guessFileName(url, contentDisposition, mimeType));
+            String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
             boolean isApk = fileName.toLowerCase().endsWith(".apk")
                 || (mimeType != null && mimeType.equalsIgnoreCase("application/vnd.android.package-archive"));
             try {
