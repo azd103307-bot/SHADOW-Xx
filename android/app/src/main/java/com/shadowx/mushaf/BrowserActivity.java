@@ -1086,10 +1086,6 @@ public class BrowserActivity extends Activity {
         if (input.matches("(?i)^[\\p{L}0-9-]+(?:\\.[\\p{L}0-9-]+)+(?:\\:[0-9]+)?(?:/.*)?$")) {
             return "https://" + input;
         }
-        if (input.matches("(?i)^localhost(?::[0-9]+)?(?:/.*)?$")
-                || input.matches("^\\d{1,3}(?:\\.\\d{1,3}){3}(?::[0-9]+)?(?:/.*)?$")) {
-            return "http://" + input;
-        }
         String base;
         switch (searchEngine) {
             case "Bing": base = "https://www.bing.com/search?q="; break;
