@@ -57,44 +57,44 @@ jobs:
                 setTimeout(() => URL.revokeObjectURL(url), 60_000)
               },"""
           new = """    download: (blob, name) => {
-                const bridge = (window as typeof window & {
-                  BayerlCADFiles?: {
-                    startFile: (name: string, mimeType: string) => string | null
-                    appendFileChunk: (id: string, base64Chunk: string) => boolean
-                    finishFile: (id: string) => boolean
-                    cancelFile: (id: string) => void
-                  }
-                }).BayerlCADFiles
-                if (bridge) {
-                  const id = bridge.startFile(name, blob.type || 'application/octet-stream')
-                  if (!id) return
-                  void (async () => {
-                    try {
-                      const bytes = new Uint8Array(await blob.arrayBuffer())
-                      const chunkSize = 128 * 1024
-                      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-                        const end = Math.min(offset + chunkSize, bytes.length)
-                        let binary = ''
-                        for (let i = offset; i < end; i++) binary += String.fromCharCode(bytes[i])
-                        if (!bridge.appendFileChunk(id, btoa(binary))) throw new Error('Could not write CAD file chunk')
-                      }
-                      if (!bridge.finishFile(id)) throw new Error('Could not finish CAD file')
-                    } catch (error) {
-                      bridge.cancelFile(id)
-                      console.error('Bayerl CAD file save failed', error)
-                    }
-                  })()
-                  return
+              const bridge = (window as typeof window & {
+                BayerlCADFiles?: {
+                  startFile: (name: string, mimeType: string) => string | null
+                  appendFileChunk: (id: string, base64Chunk: string) => boolean
+                  finishFile: (id: string) => boolean
+                  cancelFile: (id: string) => void
                 }
-                const url = URL.createObjectURL(blob)
-                const a = document.createElement('a')
-                a.href = url
-                a.download = name
-                document.body.appendChild(a)
-                a.click()
-                a.remove()
-                setTimeout(() => URL.revokeObjectURL(url), 60_000)
-              },"""
+              }).BayerlCADFiles
+              if (bridge) {
+                const id = bridge.startFile(name, blob.type || 'application/octet-stream')
+                if (!id) return
+                void (async () => {
+                  try {
+                    const bytes = new Uint8Array(await blob.arrayBuffer())
+                    const chunkSize = 128 * 1024
+                    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+                      const end = Math.min(offset + chunkSize, bytes.length)
+                      let binary = ''
+                      for (let i = offset; i < end; i++) binary += String.fromCharCode(bytes[i])
+                      if (!bridge.appendFileChunk(id, btoa(binary))) throw new Error('Could not write CAD file chunk')
+                    }
+                    if (!bridge.finishFile(id)) throw new Error('Could not finish CAD file')
+                  } catch (error) {
+                    bridge.cancelFile(id)
+                    console.error('Bayerl CAD file save failed', error)
+                  }
+                })()
+                return
+              }
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = name
+              document.body.appendChild(a)
+              a.click()
+              a.remove()
+              setTimeout(() => URL.revokeObjectURL(url), 60_000)
+            },"""
           if s.count(old) != 1:
               raise SystemExit(f"Expected one Cota download function, found {s.count(old)}")
           p.write_text(s.replace(old, new))
