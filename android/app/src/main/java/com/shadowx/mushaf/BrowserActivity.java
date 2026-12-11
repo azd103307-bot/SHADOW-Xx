@@ -444,15 +444,6 @@ public class BrowserActivity extends Activity {
                 runOnUiThread(() -> askForGeolocation(origin, callback));
             }
 
-            @Override
-            public void onGeolocationPermissionsHidePrompt(String origin) {
-                if (origin != null && origin.equals(pendingGeoOrigin)) {
-                    if (pendingGeoDialog != null) pendingGeoDialog.dismiss();
-                    pendingGeoDialog = null;
-                    pendingGeoCallback = null;
-                    pendingGeoOrigin = null;
-                }
-            }
 
             @Override
             public boolean onJsAlert(WebView webView, String url, String message,
