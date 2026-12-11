@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -537,11 +538,14 @@ public class BrowserActivity extends Activity {
 
         String scheme = uri.getScheme();
         if (scheme == null) return true;
-        if ("http".equalsIgnoreCase(scheme)
-                || "https".equalsIgnoreCase(scheme)
-                || "about".equalsIgnoreCase(scheme)) {
+        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+            if (userGesture && shouldDispatchToInstalledApp(rawUrl)) {
+                launchExternalUrl(rawUrl);
+                return true;
+            }
             return false;
         }
+        if ("about".equalsIgnoreCase(scheme)) return false;
 
         if ("javascript".equalsIgnoreCase(scheme)
                 || "data".equalsIgnoreCase(scheme)
@@ -584,6 +588,43 @@ public class BrowserActivity extends Activity {
                 Toast.LENGTH_LONG).show();
         }
         return true;
+    }
+
+
+    // Verified Android App Links and user-selected HTTPS handlers are resolved by Android.
+    // Ordinary browser handlers stay inside this WebView.
+    private boolean shouldDispatchToInstalledApp(String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            ResolveInfo resolved = getPackageManager().resolveActivity(
+                intent, PackageManager.MATCH_DEFAULT_ONLY);
+            if (resolved == null || resolved.activityInfo == null) return false;
+
+            String packageName = resolved.activityInfo.packageName;
+            if (packageName == null || packageName.equals(getPackageName())) return false;
+
+            String name = packageName.toLowerCase();
+            String[] browserPackages = {
+                "com.android.chrome", "com.chrome.beta", "com.chrome.dev",
+                "com.google.android.apps.chrome", "com.sec.android.app.sbrowser",
+                "org.mozilla.firefox", "org.mozilla.firefox_beta",
+                "com.opera.browser", "com.opera.mini.native",
+                "com.microsoft.emmx", "com.brave.browser",
+                "com.duckduckgo.mobile.android", "com.vivaldi.browser",
+                "com.yandex.browser", "com.kiwibrowser.browser",
+                "com.android.browser", "com.UCMobile.intl",
+                "com.android.intentresolver", "com.google.android.permissioncontroller"
+            };
+            for (String browserPackage : browserPackages) {
+                if (browserPackage.equalsIgnoreCase(name)) return false;
+            }
+            String activityName = resolved.activityInfo.name == null
+                ? "" : resolved.activityInfo.name.toLowerCase();
+            return !activityName.contains("resolver");
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void openIntentUri(BrowserTab tab, String rawUrl) {
