@@ -1,5 +1,5 @@
-// Quran reciter streaming terms update: v19
-const CACHE='bayerl-shell-v19';
+// Automatic offline audio saving update: v20
+const CACHE='bayerl-shell-v20';
 const FILES=['./','./index.html','./sounds.html','./files.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
