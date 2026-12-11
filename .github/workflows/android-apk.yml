@@ -3,7 +3,7 @@ name: Build Bayerl Android APK
 
 on:
   push:
-    branches: [main, build/android-apk-trigger]
+    branches: [main, build/android-apk-trigger, feat/chrome-like-browser]
     paths:
       - 'android/**'
       - 'quran-app/**'
