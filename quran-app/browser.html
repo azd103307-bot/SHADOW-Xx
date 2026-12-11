@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505"><title>متصفح بايرل</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050505;color:#f5f5f5;font-family:system-ui,Tahoma,Arial,sans-serif;min-height:100vh}.wrap{max-width:760px;margin:auto;padding:20px}.head{display:flex;align-items:center;gap:12px;padding:14px 0 26px}.moon{width:42px;height:42px;border-radius:50%;background:#eee;box-shadow:inset -12px 0 #050505}.brand{font-weight:900;font-size:23px}.brand small{display:block;color:#999;font-size:11px;font-weight:400;margin-top:3px}.card{background:#111;border:1px solid #333;border-radius:20px;padding:18px;margin-top:12px}.title{font-size:22px;font-weight:800;margin-bottom:8px}.muted{color:#aaa;font-size:13px;line-height:1.8}.row{display:flex;gap:8px;margin-top:16px}input,select,button{font:inherit;border-radius:12px;border:1px solid #444;background:#1a1a1a;color:#fff;padding:12px}input{width:100%;min-width:0}select{max-width:125px}button{background:#eee;color:#000;font-weight:800;border:0}.links{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}.links a{padding:14px;border:1px solid #333;background:#171717;border-radius:13px;color:#eee;text-decoration:none;text-align:center}.hint{margin-top:16px;color:#888;font-size:12px;line-height:1.8}@media(max-width:420px){.row{flex-wrap:wrap}select{max-width:100%;flex:1}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="head"><div class="moon"></div><div class="brand">بايرل<small>متصفح الويب</small></div></header>
+<section class="card"><div class="title">تصفّح الإنترنت</div><div class="muted">ابحث في الويب أو اكتب عنوان الموقع مباشرة. في تطبيق APK يفتح هذا المدخل متصفحاً مستقلاً يدعم التبويبات والتنزيلات والسجل والمحفوظات.</div>
+<form id="searchForm" class="row"><select id="engine" aria-label="محرك البحث"><option value="google">Google</option><option value="bing">Bing</option><option value="duck">DuckDuckGo</option><option value="brave">Brave</option></select><input id="query" placeholder="اكتب كلمة البحث أو رابط الموقع" autocomplete="off"><button type="submit">بحث / فتح</button></form>
+<div class="links"><a href="https://www.google.com">Google</a><a href="https://www.bing.com">Bing</a><a href="https://duckduckgo.com">DuckDuckGo</a><a href="https://search.brave.com">Brave Search</a></div>
+<div class="hint">ملاحظة: تجربة الويب تعمل من هذه الصفحة. أما نسخة APK فتستخدم نافذة تصفح أصلية داخل بايرل، مع عزلها عن ملفات التطبيق ومحرر باسر.</div>
+</section>
+</main>
+<script>
+const engines={google:'https://www.google.com/search?q=',bing:'https://www.bing.com/search?q=',duck:'https://duckduckgo.com/?q=',brave:'https://search.brave.com/search?q='};
+document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();const q=document.getElementById('query').value.trim();if(!q)return;let url;if(/^https?:\/\//i.test(q))url=q;else if(/^[a-z0-9.-]+\.[a-z]{2,}(:[0-9]+)?(\/.*)?$/i.test(q))url='https://'+q;else url=engines[document.getElementById('engine').value]+encodeURIComponent(q);location.href=url;});
+</script></body></html>
