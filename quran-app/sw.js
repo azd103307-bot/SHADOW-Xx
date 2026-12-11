@@ -1,5 +1,5 @@
 // Bayerl app shell
-const CACHE='bayerl-shell-v30';
+const CACHE='bayerl-shell-v31';
 const FILES=['./','./index.html','./sounds.html','./files.html','./browser.html','./manifest.webmanifest','./control-api.js'];
 
 self.addEventListener('install',event=>{
