@@ -1,5 +1,5 @@
-// Reciter catalog update: v17
-const CACHE='bayerl-shell-v17';
+// Quran reciter sources update: v18
+const CACHE='bayerl-shell-v18';
 const FILES=['./','./index.html','./sounds.html','./files.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
