@@ -1,5 +1,5 @@
-// Offline sound library and single-fetch recitation library: v22
-const CACHE='bayerl-shell-v22';
+// Baser advanced CAD studio: v24
+const CACHE='bayerl-shell-v24';
 const FILES=['./','./index.html','./sounds.html','./files.html','./baser.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
