@@ -258,7 +258,7 @@ public class PallyActivity extends Activity {
                 runOnUiThread(() -> {
                     connectButton.setEnabled(true);
                     setStatus("أكمل التفويض في صفحة Pally");
-                    appendLine("بايرل", "افتح صفحة Pally الرسمية وسجّل الدخول ووافق على الربط. لا تغلق بايرل بعد الموافقة.");
+                    appendLine("بايرل", "افتح صفحة Pally الرسمية وسجّل الدخول ووافق على الربط. إذا ظهر رمز قصير مثل PALLY-XXXXXX، أرسله في محادثتك المعتادة مع Pally خلال 10 دقائق لإكمال الموافقة. ثم ارجع إلى بايرل.");
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, authUri));
                     } catch (Exception e) {
@@ -316,7 +316,7 @@ public class PallyActivity extends Activity {
                 initializeMcp();
                 loadTools();
                 setStatus("متصل بـ Pally");
-                appendLine("بايرل", "تم التفويض والاتصال بخادم Pally. يمكنك الآن إرسال رسالة.");
+                appendLine("بايرل", "اكتمل تفويض OAuth واتصل التطبيق بخادم Pally. إذا عرضت صفحة التفويض رمز PALLY-XXXXXX، تأكد من إرساله في محادثتك مع Pally لإتمام التحقق.");
             } catch (Exception e) {
                 setStatus("فشل إكمال الربط");
                 appendLine("خطأ", safeMessage(e));
