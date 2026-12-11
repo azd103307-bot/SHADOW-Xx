@@ -9,41 +9,66 @@
 </style></head>
 <body>
 <style>
-#baserHub{height:100dvh;display:flex;flex-direction:column;background:#080b12;color:#e8eef8;font-family:system-ui,Tahoma,Arial}
-#baserHub .hubhead{height:auto;min-height:54px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;background:#0d1420;border-bottom:1px solid #263244;flex-wrap:wrap}
+#baserHub{height:100dvh;min-height:0;display:flex;flex-direction:column;background:#080b12;color:#e8eef8;font-family:system-ui,Tahoma,Arial;overflow:hidden}
+#baserHub .hubhead{height:auto;min-height:50px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 9px;background:#0d1420;border-bottom:1px solid #263244;flex-wrap:wrap;flex:none}
 #baserHub .hubtitle{font-weight:900;font-size:18px}
 #baserHub .hubactions{display:flex;gap:6px;flex-wrap:wrap}
 #baserHub button,#baserHub a{border:1px solid #344258;background:#182335;color:#e8eef8;border-radius:9px;padding:8px 10px;font:inherit;font-size:12px;text-decoration:none}
 #baserHub button.active{background:#124c49;border-color:#42c7b5}
-#baserHub .hubnote{font-size:11px;color:#aab8ca;padding:7px 10px;background:#111827}
-#cadFrameWrap{display:block;flex:1;min-height:0;position:relative;background:#111}
-#cadFrame{width:100%;height:100%;border:0;background:#111}
-#localCadWrap{display:none;flex:1;min-height:0;overflow:auto}
-#localCadWrap .app{height:100%;min-height:560px}
+#baserHub .hubnote{font-size:11px;color:#aab8ca;padding:6px 10px;background:#111827;border-bottom:1px solid #263244;flex:none}#baserHub .hubnote.error{color:#ffd0a8;background:#352014}#baserHub .hubactions .mainlink{background:#124c49;border-color:#42c7b5}#baserHub .cadframe-wrap{display:block;flex:1;min-height:0;position:relative;background:#111}#baserHub #cadFrame{width:100%;height:100%;border:0;background:#111;display:block}#baserHub #localCadWrap{display:none;flex:1;min-height:0;overflow:auto}#baserHub #localCadWrap>.app{height:100%;min-height:0;max-width:none;margin:0;border:0}#baserHub #localCadWrap .canvas-wrap{min-height:180px}#baserHub .hubactions button,#baserHub .hubactions a{min-height:36px}#baserHub .cadframe-wrap.expanded{position:fixed;inset:0;z-index:9999}#baserHub #exitFullscreenCad{display:none;position:absolute;top:7px;left:7px;z-index:5;background:#152334eF}#baserHub .cadframe-wrap.expanded #exitFullscreenCad{display:block}
 @media(max-width:520px){#baserHub .hubhead{align-items:flex-start}#baserHub .hubtitle{width:100%}#baserHub .hubactions{width:100%}#baserHub button,#baserHub a{flex:1;text-align:center;padding:8px 6px}}
 </style>
 <div id="baserHub">
  <header class="hubhead">
-  <div class="hubtitle">📐 باسر · الاستوديو الهندسي</div>
+  <div class="hubtitle">📐 باسر <small style="font-size:10px;color:#91a0b5;font-weight:500">· استوديو CAD ثنائي وثلاثي الأبعاد</small></div>
   <div class="hubactions">
    <button id="advancedTab" class="active" type="button">CAD المتقدم</button>
    <button id="localTab" type="button">الرسم المحلي</button>
-   <a href="https://mxchristian17.github.io/cota/" target="_blank" rel="noopener">فتح كامل ↗</a>
+   <button id="fullScreenCad" type="button">⛶ ملء الشاشة</button>
+   <a class="mainlink" href="./cota/" id="openStandalone">فتح مباشر ↗</a>
   </div>
  </header>
- <div class="hubnote">محرر CAD متقدم مدمج من مشروع Cota مفتوح المصدر. إذا منع الموقع العرض داخل التطبيق، استخدم «فتح كامل». الرسم المحلي يعمل كبديل خفيف.</div>
- <section id="cadFrameWrap"><iframe id="cadFrame" title="محرر باسر الهندسي" src="https://mxchristian17.github.io/cota/" allow="fullscreen; clipboard-read; clipboard-write"></iframe></section>
+ <div class="hubnote" id="hubStatus" role="status">يتم تجهيز محرر CAD داخل بايرل. يحتاج الاتصال بالإنترنت عند أول تحميل، ثم يحفظ ملفات الرسم محليًا.</div>
+ <section id="cadFrameWrap" class="cadframe-wrap"><button id="exitFullscreenCad" type="button">إغلاق ملء الشاشة ✕</button><iframe id="cadFrame" title="محرر باسر الهندسي ثنائي وثلاثي الأبعاد" src="./cota/" allow="fullscreen; clipboard-read; clipboard-write; web-share" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></section>
  <section id="localCadWrap"></section>
 </div>
 <script>
 (function(){
- const advanced=document.getElementById('advancedTab'),local=document.getElementById('localTab');
- const frame=document.getElementById('cadFrameWrap'),localWrap=document.getElementById('localCadWrap');
- const original=document.querySelector('body > .app');
- if(original){localWrap.appendChild(original);}
- function show(which){const isLocal=which==='local';frame.style.display=isLocal?'none':'block';localWrap.style.display=isLocal?'block':'none';advanced.classList.toggle('active',!isLocal);local.classList.toggle('active',isLocal);}
- advanced.addEventListener('click',()=>show('advanced'));local.addEventListener('click',()=>show('local'));
- window.addEventListener('message',()=>{});
+ function init(){
+  const advanced=document.getElementById('advancedTab'),local=document.getElementById('localTab');
+  const frame=document.getElementById('cadFrameWrap'),frameEl=document.getElementById('cadFrame');
+  const localWrap=document.getElementById('localCadWrap'),status=document.getElementById('hubStatus');
+  const full=document.getElementById('fullScreenCad'),exit=document.getElementById('exitFullscreenCad');
+  const direct=document.getElementById('openStandalone');
+  // The original 2D canvas is moved only after the complete document has parsed.
+  const original=document.querySelector('body > .app');
+  if(original && original.parentElement!==localWrap){localWrap.appendChild(original);}
+  function show(which){
+   const isLocal=which==='local';
+   frame.style.display=isLocal?'none':'block';
+   localWrap.style.display=isLocal?'block':'none';
+   advanced.classList.toggle('active',!isLocal);
+   local.classList.toggle('active',isLocal);
+   status.textContent=isLocal?'وضع الرسم المحلي: تُحفظ الرسومات على هذا الجهاز.':'محرر CAD المتقدم داخل بايرل، مع دعم الرسم 2D و3D.';
+   if(isLocal) setTimeout(()=>window.dispatchEvent(new Event('resize')),60);
+  }
+  function toggleFull(){frame.classList.toggle('expanded');}
+  advanced.addEventListener('click',()=>show('advanced'));
+  local.addEventListener('click',()=>show('local'));
+  full.addEventListener('click',toggleFull);
+  exit.addEventListener('click',toggleFull);
+  frameEl.addEventListener('load',()=>{status.textContent='تم تحميل مساحة CAD المتقدمة.';status.classList.remove('error');});
+  frameEl.addEventListener('error',()=>{status.textContent='تعذر تحميل المحرر المدمج. استخدم «فتح مباشر» لفتح مساحة CAD.';status.classList.add('error');});
+  direct.addEventListener('click',e=>{e.preventDefault();location.href='./cota/';});
+  setTimeout(()=>{
+   if(status.textContent.includes('يتم تجهيز')){
+    status.textContent='إذا لم يظهر المحرر، اضغط «فتح مباشر» لفتحه دون إطار.';
+    status.classList.add('error');
+   }
+  },15000);
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
+ else init();
 })();
 </script>
 <div class="app">
