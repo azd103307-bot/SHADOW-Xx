@@ -130,4 +130,5 @@ async function requestPersistentStorage(){const note=document.getElementById('st
 (async()=>{try{await openDB();await requestPersistentStorage();await renderLibrary();}catch(e){document.getElementById('reciterList').innerHTML='<div class="empty">التخزين المحلي غير متاح في هذا المتصفح.</div>';}})();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
+<script src="./control-api.js"></script>
 </body></html>
