@@ -110,6 +110,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
                 String targetUrl = request.getUrl().toString();
+                if (handlePallyEntry(targetUrl)) return true;
                 if (handleNativeBrowserEntry(targetUrl)) return true;
                 if (handleChatGPTEntry(targetUrl)) return true;
                 return handleAssistantCommand(targetUrl);
@@ -117,6 +118,7 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (handlePallyEntry(url)) return true;
                 if (handleNativeBrowserEntry(url)) return true;
                 if (handleChatGPTEntry(url)) return true;
                 return handleAssistantCommand(url);
@@ -221,6 +223,15 @@ public class MainActivity extends Activity {
             }
         }
         return false;
+    }
+
+    private boolean handlePallyEntry(String rawUrl) {
+        Uri target;
+        try { target = Uri.parse(rawUrl); } catch (Exception e) { return false; }
+        if (target == null || !"bayerl".equalsIgnoreCase(target.getScheme())
+                || !"pally".equalsIgnoreCase(target.getHost())) return false;
+        startActivity(new Intent(MainActivity.this, PallyActivity.class));
+        return true;
     }
 
     private boolean handleNativeBrowserEntry(String rawUrl) {
