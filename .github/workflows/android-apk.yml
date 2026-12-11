@@ -1,4 +1,4 @@
-name: Build Bayerl Android APK
+name: Build Bayerl Android Test APK
 # Build Bayerl without the CAD workspace.
 
 on:
@@ -41,10 +41,10 @@ jobs:
         working-directory: android
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload installable APK
+      - name: Upload side-by-side test APK
         uses: actions/upload-artifact@v4
         with:
-          name: bayerl-android-apk
+          name: bayerl-android-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
