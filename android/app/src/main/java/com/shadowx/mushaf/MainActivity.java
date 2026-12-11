@@ -27,6 +27,7 @@ import android.util.Base64;
 import android.content.ContentValues;
 import android.provider.MediaStore;
 import android.widget.Toast;
+import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -39,6 +40,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private long pendingApkDownloadId = -1;
+    private String pendingBayerlControlJson;
     private Uri pendingInstallerUri;
     private boolean downloadReceiverRegistered = false;
     private final Map<String, CADDownloadSession> cadDownloadSessions = new ConcurrentHashMap<>();
@@ -212,6 +214,17 @@ public class MainActivity extends Activity {
         settings.setAllowUniversalAccessFromFileURLs(true);
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (pendingBayerlControlJson != null && url != null
+                        && url.startsWith("file:///android_asset/index.html")) {
+                    String json = pendingBayerlControlJson;
+                    pendingBayerlControlJson = null;
+                    view.post(() -> executeBayerlControlCommand(json));
+                }
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
@@ -406,6 +419,12 @@ public class MainActivity extends Activity {
             return true;
         }
 
+        if ("section".equals(action) || "play".equals(action) || "pause".equals(action)
+                || "reciter".equals(action) || "surah".equals(action)) {
+            handleBayerlControlCommand(action, command);
+            return true;
+        }
+
         if ("open".equals(action)) {
             Uri destination;
             try {
@@ -442,6 +461,80 @@ public class MainActivity extends Activity {
 
         showCommandMessage("أمر بايرل غير معروف.");
         return true;
+    }
+
+    // User-confirmed, allow-listed commands for Quran playback and app navigation.
+    private void handleBayerlControlCommand(String action, Uri command) {
+        JSONObject payload = new JSONObject();
+        String description;
+        try {
+            payload.put("action", action);
+            if ("section".equals(action)) {
+                String section = command.getQueryParameter("section");
+                if (!("home".equals(section) || "reciters".equals(section)
+                        || "surahs".equals(section) || "library".equals(section)
+                        || "downloads".equals(section))) {
+                    showCommandMessage("القسم المطلوب غير مدعوم.");
+                    return;
+                }
+                payload.put("section", section);
+                description = "فتح قسم " + section + " داخل بايرل؟";
+            } else if ("reciter".equals(action)) {
+                String query = command.getQueryParameter("q");
+                if (query == null || query.trim().isEmpty() || query.length() > 100) {
+                    showCommandMessage("اسم القارئ غير صالح.");
+                    return;
+                }
+                payload.put("query", query.trim());
+                description = "اختيار القارئ:\n\n" + query.trim();
+            } else if ("surah".equals(action)) {
+                String rawNumber = command.getQueryParameter("number");
+                int number = Integer.parseInt(rawNumber == null ? "" : rawNumber);
+                if (number < 1 || number > 114) {
+                    showCommandMessage("رقم السورة يجب أن يكون من 1 إلى 114.");
+                    return;
+                }
+                payload.put("number", number);
+                description = "تشغيل السورة رقم " + number + "؟";
+            } else if ("play".equals(action)) {
+                description = "تشغيل التلاوة المحددة حالياً؟";
+            } else {
+                description = "إيقاف التلاوة مؤقتاً؟";
+            }
+        } catch (Exception e) {
+            showCommandMessage("تعذر قراءة أمر التحكم.");
+            return;
+        }
+
+        final String json = payload.toString();
+        new AlertDialog.Builder(this)
+            .setTitle("طلب تحكم في بايرل")
+            .setMessage(description)
+            .setNegativeButton("إلغاء", (dialog, which) -> dialog.dismiss())
+            .setPositiveButton("تنفيذ", (dialog, which) -> {
+                pendingBayerlControlJson = json;
+                String current = webView == null ? null : webView.getUrl();
+                if (current != null && current.startsWith("file:///android_asset/index.html")) {
+                    pendingBayerlControlJson = null;
+                    executeBayerlControlCommand(json);
+                } else if (webView != null) {
+                    webView.loadUrl("file:///android_asset/index.html");
+                } else {
+                    pendingBayerlControlJson = null;
+                    showCommandMessage("واجهة بايرل غير جاهزة.");
+                }
+            })
+            .show();
+    }
+
+    private void executeBayerlControlCommand(String json) {
+        if (webView == null || json == null) return;
+        String script = "(async function(){try{"
+            + "if(!window.BayerlControl)throw new Error('واجهة التحكم غير متاحة. حدّث بايرل ثم أعد المحاولة.');"
+            + "var result=await window.BayerlControl.execute(JSON.parse(" + JSONObject.quote(json) + "));"
+            + "if(!result||result.ok!==true)throw new Error('تعذر تنفيذ الأمر.');"
+            + "}catch(e){alert(String(e&&e.message?e.message:e));}})();";
+        webView.evaluateJavascript(script, null);
     }
 
     // Open Bayerl pages from the bundled APK instead of sending users to a GitHub Pages URL.
