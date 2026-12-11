@@ -213,11 +213,14 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
-                return handleAssistantCommand(request.getUrl().toString());
+                String targetUrl = request.getUrl().toString();
+                if (handleNativeBrowserEntry(targetUrl)) return true;
+                return handleAssistantCommand(targetUrl);
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (handleNativeBrowserEntry(url)) return true;
                 return handleAssistantCommand(url);
             }
         });
@@ -288,6 +291,22 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html");
     }
 
+    private boolean handleNativeBrowserEntry(String rawUrl) {
+        Uri target;
+        try { target = Uri.parse(rawUrl); } catch (Exception e) { return false; }
+        if (target == null) return false;
+        String scheme = target.getScheme();
+        String host = target.getHost();
+        String path = target.getPath() == null ? "" : target.getPath();
+        boolean localBrowserPage = "file".equalsIgnoreCase(scheme) && path.endsWith("/browser.html");
+        boolean hostedBrowserPage = "https".equalsIgnoreCase(scheme)
+            && "azd103307-bot.github.io".equalsIgnoreCase(host)
+            && path.endsWith("/SHADOW-Xx/quran-app/browser.html");
+        if (!localBrowserPage && !hostedBrowserPage) return false;
+        startActivity(new Intent(MainActivity.this, BrowserActivity.class));
+        return true;
+    }
+
     // A narrowly scoped, user-confirmed command bridge for links sent by the assistant.
     // It deliberately exposes no JavaScript interface and cannot read device files or screen contents.
     private boolean handleAssistantCommand(String rawUrl) {
@@ -314,6 +333,11 @@ public class MainActivity extends Activity {
         String query = command.getQueryParameter("q");
         String kind = command.getQueryParameter("kind");
         String target = command.getQueryParameter("url");
+
+        if ("browser".equals(action)) {
+            startActivity(new Intent(MainActivity.this, BrowserActivity.class));
+            return true;
+        }
 
         if ("search".equals(action)) {
             if (query == null || query.trim().isEmpty() || query.length() > 240) {
