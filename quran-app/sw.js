@@ -1,6 +1,6 @@
 // Search updates and source list: v15
-const CACHE='bayerl-shell-v15';
-const FILES=['./','./index.html','./media.html','./sounds.html','./files.html','./manifest.webmanifest'];
+const CACHE='bayerl-shell-v16';
+const FILES=['./','./index.html','./sounds.html','./files.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(
