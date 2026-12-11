@@ -1,6 +1,6 @@
 // Offline sound library and single-fetch recitation library: v22
 const CACHE='bayerl-shell-v22';
-const FILES=['./','./index.html','./sounds.html','./files.html','./manifest.webmanifest'];
+const FILES=['./','./index.html','./sounds.html','./files.html','./baser.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(
