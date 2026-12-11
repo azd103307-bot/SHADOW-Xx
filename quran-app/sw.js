@@ -1,5 +1,5 @@
-// Automatic offline audio saving update: v20
-const CACHE='bayerl-shell-v20';
+// Offline sound library and auto recitation saving: v21
+const CACHE='bayerl-shell-v21';
 const FILES=['./','./index.html','./sounds.html','./files.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
