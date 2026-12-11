@@ -1,6 +1,6 @@
-// Baser advanced CAD studio : v25
-const CACHE='bayerl-shell-v26';
-const FILES=['./','./index.html','./sounds.html','./files.html','./baser.html','./manifest.webmanifest'];
+// Baser advanced CAD studio : v26
+const CACHE='bayerl-shell-v27';
+const FILES=['./','./index.html','./sounds.html','./files.html','./baser.html','./browser.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(
