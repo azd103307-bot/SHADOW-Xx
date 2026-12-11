@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b12"><title>باسر | الرسم الهندسي</title>
+<style>
+:root{color-scheme:dark;--bg:#080b12;--panel:#111827;--line:#263244;--txt:#e8eef8;--muted:#91a0b5;--accent:#42c7b5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,Tahoma,Arial;overflow:hidden}.app{height:100dvh;display:flex;flex-direction:column}.head{height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#0d1420;border-bottom:1px solid var(--line)}.brand{font-size:20px;font-weight:900}.brand small{font-size:10px;color:var(--muted);font-weight:500}.btn{border:1px solid #344258;background:#182335;color:var(--txt);border-radius:9px;padding:8px 10px;font:inherit;font-size:12px}.btn.active{background:#124c49;border-color:var(--accent);color:#cafff6}.btn:active{transform:scale(.97)}.tools{display:flex;gap:6px;overflow-x:auto;padding:9px;background:#0c1320;border-bottom:1px solid var(--line);scrollbar-width:none}.tools .btn{white-space:nowrap}.canvas-wrap{position:relative;flex:1;min-height:0;background:#0a101a;overflow:hidden;touch-action:none}canvas{width:100%;height:100%;display:block;touch-action:none}.hint{position:absolute;bottom:9px;right:10px;background:#111b2acc;border:1px solid #2c3d53;color:#a9b8cb;padding:6px 9px;border-radius:8px;font-size:10px;pointer-events:none}.bottom{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px;background:#0d1420;border-top:1px solid var(--line);flex:none}.bottom .group{display:flex;gap:6px}.bottom .btn{padding:8px}.status{font-size:10px;color:var(--muted);white-space:nowrap}.modal{position:absolute;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.dialog{width:min(360px,100%);background:#111b2a;border:1px solid #344258;border-radius:15px;padding:16px}.dialog h3{margin:0 0 12px}.dialog input{width:100%;padding:10px;background:#080f1a;color:white;border:1px solid #344258;border-radius:8px;margin:6px 0 12px}.dialog .row{display:flex;gap:8px}.dialog .row>*{flex:1}@media(min-width:700px){.app{max-width:1100px;margin:auto;border-inline:1px solid #263244}.tools{justify-content:center}}
+</style></head>
+<body><div class="app">
+<header class="head"><div class="brand">باسر <small>· الرسم الهندسي ثنائي الأبعاد</small></div><button class="btn" onclick="location.href='./index.html'">العودة لبايرل ↩</button></header>
+<div class="tools" id="tools">
+<button class="btn active" data-tool="select">↖ تحديد</button><button class="btn" data-tool="line">／ خط</button><button class="btn" data-tool="rect">▭ مستطيل</button><button class="btn" data-tool="circle">◯ دائرة</button><button class="btn" data-tool="free">✎ حر</button><button class="btn" data-tool="erase">⌫ مسح</button><button class="btn" id="gridBtn">▦ الشبكة: تشغيل</button>
+</div>
+<div class="canvas-wrap"><canvas id="board"></canvas><div class="hint" id="hint">اختر أداة ثم اسحب بإصبعك للرسم</div></div>
+<footer class="bottom"><div class="group"><button class="btn" id="undo">↶ تراجع</button><button class="btn" id="clear">مسح الكل</button></div><div class="status" id="status">جاهز · حفظ تلقائي</div><div class="group"><button class="btn" id="save">حفظ</button><button class="btn" id="export">تصدير PNG</button><button class="btn" id="svg">SVG</button></div></footer>
+<div class="modal" id="confirm"><div class="dialog"><h3>مسح الرسم؟</h3><p style="color:#aab8ca;font-size:13px">سيتم حذف جميع العناصر من مساحة العمل.</p><div class="row"><button class="btn" id="cancelClear">إلغاء</button><button class="btn active" id="yesClear">مسح</button></div></div></div>
+</div>
+<script>
+const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');let items=[],tool='select',grid=true,drawing=null,selected=-1,undoStack=[];
+const key='baser-cad-drawing-v1';
+function snapshot(){undoStack.push(JSON.stringify(items));if(undoStack.length>40)undoStack.shift();}
+function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);draw();}
+window.addEventListener('resize',resize);
+function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a101a';ctx.fillRect(0,0,w,h);if(grid){ctx.strokeStyle='#182638';ctx.lineWidth=1;for(let x=0;x<w;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}}
+items.forEach((it,i)=>paint(it,i===selected));if(drawing)paint(drawing,false);}
+function paint(it,isSelected){ctx.save();ctx.strokeStyle=isSelected?'#ffcc66':'#54d8c6';ctx.lineWidth=isSelected?2.8:2;ctx.lineCap='round';ctx.lineJoin='round';if(it.type==='line'){ctx.beginPath();ctx.moveTo(it.x1,it.y1);ctx.lineTo(it.x2,it.y2);ctx.stroke()}else if(it.type==='rect'){ctx.strokeRect(it.x1,it.y1,it.x2-it.x1,it.y2-it.y1)}else if(it.type==='circle'){ctx.beginPath();ctx.arc(it.x1,it.y1,Math.hypot(it.x2-it.x1,it.y2-it.y1),0,Math.PI*2);ctx.stroke()}else if(it.type==='free'){ctx.beginPath();it.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}ctx.restore();}
+function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function near(it,p){let x=it.x1||0,y=it.y1||0;return Math.hypot(p.x-x,p.y-y)<24}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);const p=pos(e);if(tool==='select'){selected=-1;for(let i=items.length-1;i>=0;i--)if(near(items[i],p)){selected=i;break}draw();return}if(tool==='erase'){const i=items.findIndex(it=>near(it,p));if(i>=0){snapshot();items.splice(i,1);saveLocal();draw()}return}snapshot();drawing=tool==='free'?{type:'free',points:[p]}:{type:tool,x1:p.x,y1:p.y,x2:p.x,y2:p.y};});
+canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);if(drawing.type==='free')drawing.points.push(p);else{drawing.x2=p.x;drawing.y2=p.y}draw()});
+function finish(){if(!drawing)return;items.push(drawing);drawing=null;saveLocal();draw()}
+canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('hint').textContent=tool==='select'?'المس عنصراً لتحديده':tool==='erase'?'المس عنصراً لحذفه':'اسحب بإصبعك لرسم '+b.textContent.trim()});
+document.getElementById('gridBtn').onclick=e=>{grid=!grid;e.target.textContent='▦ الشبكة: '+(grid?'تشغيل':'إيقاف');draw()};
+function saveLocal(){try{localStorage.setItem(key,JSON.stringify(items));document.getElementById('status').textContent='تم الحفظ على الجهاز'}catch(e){document.getElementById('status').textContent='تعذر الحفظ: مساحة التخزين ممتلئة'}}
+function load(){try{items=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){items=[]}}
+document.getElementById('save').onclick=saveLocal;
+document.getElementById('undo').onclick=()=>{if(undoStack.length){items=JSON.parse(undoStack.pop());selected=-1;saveLocal();draw()}};
+document.getElementById('clear').onclick=()=>document.getElementById('confirm').classList.add('show');
+document.getElementById('cancelClear').onclick=()=>document.getElementById('confirm').classList.remove('show');
+document.getElementById('yesClear').onclick=()=>{snapshot();items=[];selected=-1;saveLocal();draw();document.getElementById('confirm').classList.remove('show')};
+function exportCanvas(){const a=document.createElement('a');a.download='baser-drawing.png';a.href=canvas.toDataURL('image/png');a.click()}
+document.getElementById('export').onclick=exportCanvas;
+document.getElementById('svg').onclick=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;let body=items.map(it=>{if(it.type==='line')return '<line x1="'+it.x1+'" y1="'+it.y1+'" x2="'+it.x2+'" y2="'+it.y2+'"/>';if(it.type==='rect')return '<rect x="'+it.x1+'" y="'+it.y1+'" width="'+(it.x2-it.x1)+'" height="'+(it.y2-it.y1)+'"/>';if(it.type==='circle')return '<circle cx="'+it.x1+'" cy="'+it.y1+'" r="'+Math.hypot(it.x2-it.x1,it.y2-it.y1)+'"/>';return '<polyline points="'+it.points.map(p=>p.x+','+p.y).join(' ')+'"/>'}).join('');const blob=new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><g fill="none" stroke="#111" stroke-width="2">'+body+'</g></svg>'],{type:'image/svg+xml'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='baser-drawing.svg';a.click();URL.revokeObjectURL(a.href)};
+load();resize();
+</script></body></html>
