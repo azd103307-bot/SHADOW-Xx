@@ -288,7 +288,8 @@ public class BrowserActivity extends Activity {
                     askToOpenAuthenticationExternally(targetUrl);
                     return true;
                 }
-                return handleExternalNavigation(tab, targetUrl, request.hasGesture());
+                boolean userGesture = android.os.Build.VERSION.SDK_INT < 24 || request.hasGesture();
+                return handleExternalNavigation(tab, targetUrl, userGesture);
             }
 
             @Override
