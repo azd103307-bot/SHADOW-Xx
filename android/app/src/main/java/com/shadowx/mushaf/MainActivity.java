@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private long pendingApkDownloadId = -1;
     private String pendingBayerlControlJson;
+    private String pendingBayerlDeepLink;
     private Uri pendingInstallerUri;
     private boolean downloadReceiverRegistered = false;
     private final Map<String, CADDownloadSession> cadDownloadSessions = new ConcurrentHashMap<>();
@@ -187,6 +188,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Uri launchData = getIntent() == null ? null : getIntent().getData();
+        if (launchData != null && "bayerl".equalsIgnoreCase(launchData.getScheme())) {
+            pendingBayerlDeepLink = launchData.toString();
+        }
 
         getWindow().setStatusBarColor(Color.rgb(9, 9, 9));
         getWindow().setNavigationBarColor(Color.rgb(9, 9, 9));
@@ -217,6 +222,12 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                if (pendingBayerlDeepLink != null && url != null
+                        && url.startsWith("file:///android_asset/index.html")) {
+                    String deepLink = pendingBayerlDeepLink;
+                    pendingBayerlDeepLink = null;
+                    view.post(() -> handleAssistantCommand(deepLink));
+                }
                 if (pendingBayerlControlJson != null && url != null
                         && url.startsWith("file:///android_asset/index.html")) {
                     String json = pendingBayerlControlJson;
@@ -629,6 +640,18 @@ public class MainActivity extends Activity {
         }
         super.onPause();
     }
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        Uri data = intent == null ? null : intent.getData();
+        if (data == null || !"bayerl".equalsIgnoreCase(data.getScheme())) return;
+        pendingBayerlDeepLink = data.toString();
+        if (webView != null) {
+            webView.loadUrl("file:///android_asset/index.html");
+        }
+    }
+
     @Override
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) {
