@@ -24,7 +24,6 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
-import android.webkit.SafeBrowsingResponse;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -369,18 +368,6 @@ public class BrowserActivity extends Activity {
                 }
             }
 
-            @Override
-            public void onSafeBrowsingHit(WebView webView, WebResourceRequest request,
-                    int threatType, SafeBrowsingResponse callback) {
-                if (android.os.Build.VERSION.SDK_INT >= 27) {
-                    callback.backToSafety(true);
-                }
-                if (isActive(tab)) {
-                    Toast.makeText(BrowserActivity.this,
-                        "حظر Android صفحة صنّفها التصفح الآمن على أنها خطرة.",
-                        Toast.LENGTH_LONG).show();
-                }
-            }
         });
 
         view.setWebChromeClient(new WebChromeClient() {
