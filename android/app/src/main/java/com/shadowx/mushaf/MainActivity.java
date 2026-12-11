@@ -202,6 +202,8 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setLoadsImagesAutomatically(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
@@ -215,12 +217,14 @@ public class MainActivity extends Activity {
                 if (!request.isForMainFrame()) return false;
                 String targetUrl = request.getUrl().toString();
                 if (handleNativeBrowserEntry(targetUrl)) return true;
+                if (handleChatGPTEntry(targetUrl)) return true;
                 return handleAssistantCommand(targetUrl);
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (handleNativeBrowserEntry(url)) return true;
+                if (handleChatGPTEntry(url)) return true;
                 return handleAssistantCommand(url);
             }
         });
@@ -239,6 +243,11 @@ public class MainActivity extends Activity {
                 request.setTitle(fileName);
                 request.setDescription(isApk ? "جارٍ تنزيل ملف تثبيت بايرل" : "جارٍ تنزيل ملف من بايرل");
                 request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                String sessionCookies = CookieManager.getInstance().getCookie(url);
+                if (sessionCookies != null && !sessionCookies.isEmpty()) {
+                    request.addRequestHeader("Cookie", sessionCookies);
+                }
+                request.addRequestHeader("Referer", webView.getUrl() == null ? "https://chatgpt.com/" : webView.getUrl());
                 if (isApk) {
                     request.setMimeType("application/vnd.android.package-archive");
                     request.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, fileName);
@@ -250,7 +259,7 @@ public class MainActivity extends Activity {
                     request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
                     DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
                     manager.enqueue(request);
-                    showCommandMessage("بدأ تنزيل الملف. ستجده في مجلد التنزيلات.");
+                    showCommandMessage("بدأ التنزيل. بعد اكتماله ستجد الملف في تطبيق ملفاتي ← التنزيلات.");
                 }
             } catch (Exception e) {
                 showCommandMessage("تعذر بدء التنزيل.");
@@ -289,6 +298,35 @@ public class MainActivity extends Activity {
         });
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    // Keep ChatGPT in the same WebView history. Returning to the home screen and
+    // opening ChatGPT again moves forward to the existing page instead of reloading it.
+    private boolean handleChatGPTEntry(String rawUrl) {
+        Uri target;
+        try { target = Uri.parse(rawUrl); } catch (Exception e) { return false; }
+        if (target == null || !"https".equalsIgnoreCase(target.getScheme())) return false;
+        String host = target.getHost();
+        if (host == null || !("chatgpt.com".equalsIgnoreCase(host)
+                || "www.chatgpt.com".equalsIgnoreCase(host))) return false;
+
+        String current = webView == null ? null : webView.getUrl();
+        boolean comingFromHome = current != null && (
+            current.startsWith("file:///android_asset/index.html")
+            || current.startsWith("https://azd103307-bot.github.io/SHADOW-Xx/quran-app/")
+        );
+        if (comingFromHome && webView.canGoForward()) {
+            android.webkit.WebBackForwardList history = webView.copyBackForwardList();
+            int next = history.getCurrentIndex() + 1;
+            if (next < history.getSize()) {
+                String nextUrl = history.getItemAtIndex(next).getUrl();
+                if (nextUrl != null && nextUrl.startsWith("https://chatgpt.com")) {
+                    webView.goForward();
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean handleNativeBrowserEntry(String rawUrl) {
