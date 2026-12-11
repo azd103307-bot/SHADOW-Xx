@@ -1,5 +1,5 @@
-// Quran reciter sources update: v18
-const CACHE='bayerl-shell-v18';
+// Quran reciter streaming terms update: v19
+const CACHE='bayerl-shell-v19';
 const FILES=['./','./index.html','./sounds.html','./files.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
