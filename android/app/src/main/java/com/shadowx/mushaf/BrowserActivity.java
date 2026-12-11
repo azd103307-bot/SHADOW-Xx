@@ -342,6 +342,20 @@ public class BrowserActivity extends Activity {
             }
 
             @Override
+            public void onReceivedHttpError(WebView webView, WebResourceRequest request,
+                    android.webkit.WebResourceResponse response) {
+                if (!request.isForMainFrame() || !isActive(tab) || response == null) return;
+                int status = response.getStatusCode();
+                if (status == 401 || status == 403 || status == 406 || status == 451) {
+                    progress.setVisibility(View.GONE);
+                    showPageLoadError(tab, request.getUrl().toString(),
+                        "رفض الموقع الطلب برمز HTTP " + status
+                        + ". قد يتطلب تسجيل دخول أو متصفحًا خارجيًا أو يفرض سياسة وصول خاصة.");
+                }
+            }
+
+
+            @Override
             public void onReceivedSslError(WebView webView, SslErrorHandler handler,
                     SslError error) {
                 handler.cancel();
