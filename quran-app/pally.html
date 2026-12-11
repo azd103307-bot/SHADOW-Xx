@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="محادثة Pally داخل بايرل">
+<title>Pally | بايرل</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#111;--panel2:#181818;--line:#303030;--text:#f5f5f5;--muted:#a5a5a5;--accent:#e7e7e7;--user:#202020}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+body{overflow:hidden}
+button,textarea{font:inherit}
+button{cursor:pointer}
+.shell{height:100%;height:100dvh;max-width:920px;margin:auto;display:flex;flex-direction:column;background:#050505;border-left:1px solid #171717;border-right:1px solid #171717}
+.top{height:65px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 15px;background:#080808}
+.back{width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:#151515;color:#eee;font-size:19px}
+.brand{flex:1;min-width:0}
+.brand strong{font-size:17px;display:block}
+.brand small{font-size:11px;color:var(--muted)}
+.status{font-size:11px;border:1px solid #383838;border-radius:20px;padding:6px 9px;color:#bbb;white-space:nowrap}
+.status.online{color:#ddd;border-color:#686868}
+.top-actions{display:flex;gap:7px}
+.small-btn{background:#151515;color:#ddd;border:1px solid #383838;border-radius:10px;padding:8px 10px;font-size:11px}
+.main{flex:1;min-height:0;display:flex;flex-direction:column}
+.welcome{padding:22px 18px 13px;text-align:center}
+.logo{width:49px;height:49px;display:grid;place-items:center;margin:2px auto 12px;border:1px solid #404040;border-radius:17px;background:#111;font-size:23px}
+.welcome h1{font-size:21px;margin:0 0 7px}
+.welcome p{font-size:12px;line-height:1.8;color:var(--muted);max-width:470px;margin:0 auto}
+.connect-row{display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.primary{background:#eee;color:#080808;border:1px solid #eee;border-radius:12px;padding:10px 16px;font-weight:800}
+.secondary{background:#151515;color:#eee;border:1px solid #444;border-radius:12px;padding:10px 14px}
+.messages{flex:1;min-height:0;overflow-y:auto;padding:14px 15px 18px;display:flex;flex-direction:column;gap:15px;scroll-behavior:smooth}
+.message{max-width:min(88%,690px);display:flex;flex-direction:column;gap:5px}
+.message.user{align-self:flex-start}
+.message.assistant{align-self:flex-end}
+.message .who{font-size:11px;color:#aaa;padding:0 5px}
+.message .bubble{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;font-size:14px;padding:12px 15px;border-radius:17px;background:#161616;border:1px solid #292929}
+.message.user .bubble{background:#202020;border-color:#343434}
+.message.error .bubble{border-color:#684141;color:#ffdada}
+.message .time{font-size:10px;color:#777;padding:0 5px}
+.empty-hint{margin:auto;text-align:center;color:#888;font-size:13px;line-height:1.9;max-width:420px;padding:20px}
+.composer-wrap{flex:none;padding:10px 13px max(12px,env(safe-area-inset-bottom));border-top:1px solid #242424;background:#080808}
+.pending{display:none;max-width:760px;margin:0 auto 8px;font-size:12px;color:#cfcfcf}
+.pending button{margin-right:8px;background:#222;border:1px solid #444;color:#fff;border-radius:8px;padding:5px 10px}
+.composer{max-width:760px;margin:auto;display:flex;align-items:flex-end;gap:8px;border:1px solid #414141;border-radius:19px;background:#151515;padding:8px}
+.composer textarea{flex:1;min-width:0;max-height:150px;min-height:40px;resize:none;border:0;outline:0;background:transparent;color:#fff;padding:9px 7px;line-height:1.55;font-size:14px}
+.composer textarea::placeholder{color:#888}
+.send{width:42px;height:42px;flex:none;border:0;border-radius:14px;background:#eee;color:#050505;font-size:20px;font-weight:900}
+.send:disabled{opacity:.45;cursor:not-allowed}
+.note{max-width:760px;margin:7px auto 0;text-align:center;color:#777;font-size:10px;line-height:1.7}
+.notice{display:none;margin:0 14px 8px;padding:10px 12px;border:1px solid #5a4840;background:#211915;border-radius:12px;color:#e7c8b9;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+@media(max-width:520px){.top{padding:0 10px}.top-actions .small-btn{padding:7px}.status{font-size:10px}.welcome{padding-top:16px}.message{max-width:94%}.messages{padding-left:10px;padding-right:10px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <button class="back" id="backBtn" aria-label="رجوع">‹</button>
+ <div class="brand"><strong>بايرل · Pally</strong><small>محادثتك مع مساعد Pally</small></div>
+ <span id="status" class="status">غير متصل</span>
+ <div class="top-actions">
+  <button id="clearBtn" class="small-btn">مسح المحادثة</button>
+  <button id="disconnectBtn" class="small-btn" style="display:none">إلغاء الربط</button>
+ </div>
+</header>
+<main class="main">
+ <section class="welcome" id="welcome">
+  <div class="logo">✦</div>
+  <h1>تحدث مع Pally</h1>
+  <p>اربط حسابك مرة واحدة، ثم اكتب طلبك هنا. سيصل طلبك إلى مساعد Pally المرتبط بحسابك، وتظهر إجابته داخل بايرل.</p>
+  <div class="connect-row">
+   <button class="primary" id="connectBtn">ربط حساب Pally</button>
+   <button class="secondary" id="retryBtn" style="display:none">إعادة الاتصال</button>
+  </div>
+ </section>
+ <div id="notice" class="notice"></div>
+ <section id="messages" class="messages" aria-live="polite">
+  <div class="empty-hint">ابدأ بربط حساب Pally، ثم أرسل أول رسالة من مربع الكتابة بالأسفل.</div>
+ </section>
+</main>
+<footer class="composer-wrap">
+ <div id="pending" class="pending">يوجد طلب قيد التنفيذ. <button id="checkBtn">فحص وصول الرد</button></div>
+ <div class="composer">
+  <textarea id="input" rows="1" placeholder="اكتب رسالة إلى Pally..." aria-label="رسالتك"></textarea>
+  <button class="send" id="sendBtn" aria-label="إرسال">↑</button>
+ </div>
+ <div class="note">Pally قد يطلب تأكيدك قبل تنفيذ إرسال أو حجز أو شراء. لا تشارك بيانات سرية في المحادثة.</div>
+</footer>
+</div>
+<script>
+(function(){
+"use strict";
+const MCP_URL="https://agent.pally.com/mcp";
+const META_URL="https://agent.pally.com/.well-known/oauth-authorization-server";
+const RESOURCE="https://agent.pally.com/mcp";
+const PROTOCOL_VERSION="2025-03-26";
+const CHAT_KEY="bayerl-pally-chat-v1";
+const PENDING_KEY="bayerl-pally-pending-v1";
+const DB_NAME="bayerl-pally-secure-v1";
+let auth=null,tools=[],sessionId=null,rpcId=1,lastHandle=localStorage.getItem(PENDING_KEY)||"",busy=false;
+const $=id=>document.getElementById(id);
+const statusEl=$("status"),messagesEl=$("messages"),noticeEl=$("notice"),inputEl=$("input");
+function setStatus(value,online){statusEl.textContent=value;statusEl.classList.toggle("online",!!online);}
+function showNotice(value){noticeEl.textContent=value;noticeEl.style.display=value?"block":"none";}
+function scrollBottom(){messagesEl.scrollTop=messagesEl.scrollHeight;}
+function loadChat(){try{const a=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");return Array.isArray(a)?a.slice(-80):[]}catch(e){return[]}}
+let chat=loadChat();
+function saveChat(){try{localStorage.setItem(CHAT_KEY,JSON.stringify(chat.slice(-80)))}catch(e){}}
+function drawMessage(m){
+ const wrap=document.createElement("article");wrap.className="message "+(m.role==="user"?"user":"assistant")+(m.error?" error":"");
+ const who=document.createElement("div");who.className="who";who.textContent=m.role==="user"?"أنت":"Pally";
+ const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=m.text;
+ wrap.append(who,bubble);
+ if(m.time){const tm=document.createElement("div");tm.className="time";tm.textContent=m.time;wrap.append(tm)}
+ messagesEl.append(wrap);
+}
+function renderChat(){messagesEl.innerHTML="";if(!chat.length){const hint=document.createElement("div");hint.className="empty-hint";hint.textContent="ابدأ بربط حساب Pally، ثم أرسل أول رسالة من مربع الكتابة بالأسفل.";messagesEl.append(hint);return}chat.forEach(drawMessage);scrollBottom()}
+function addMessage(role,text,error){
+ const item={role,text:String(text||""),error:!!error,time:new Date().toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})};
+ chat.push(item);chat=chat.slice(-80);saveChat();drawMessage(item);scrollBottom();
+}
+function updatePending(){ $("pending").style.display=lastHandle?"block":"none"; }
+function bytesToBase64Url(bytes){let binary="";bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function randomText(size){const a=new Uint8Array(size);crypto.getRandomValues(a);return bytesToBase64Url(a)}
+async function sha256(value){const data=new TextEncoder().encode(value);return bytesToBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256",data)))}
+function openDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("keys"))d.createObjectStore("keys");if(!d.objectStoreNames.contains("vault"))d.createObjectStore("vault")};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function dbGet(store,key){return openDb().then(db=>new Promise((resolve,reject)=>{const q=db.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)}))}
+function dbPut(store,key,value){return openDb().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(store,"readwrite");tx.objectStore(store).put(value,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)}))}
+async function cryptoKey(){let key=await dbGet("keys","pally-key");if(!key){key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await dbPut("keys","pally-key",key)}return key}
+async function saveAuth(value){const key=await cryptoKey(),iv=crypto.getRandomValues(new Uint8Array(12)),plain=new TextEncoder().encode(JSON.stringify(value));const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,plain);await dbPut("vault","tokens",{iv:Array.from(iv),data:Array.from(new Uint8Array(encrypted))});auth=value}
+async function readAuth(){try{const item=await dbGet("vault","tokens");if(!item)return null;const key=await cryptoKey();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(item.iv)},key,new Uint8Array(item.data));return JSON.parse(new TextDecoder().decode(plain))}catch(e){return null}}
+async function clearAuth(){const db=await openDb();await new Promise(resolve=>{const tx=db.transaction(["vault","keys"],"readwrite");tx.objectStore("vault").clear();tx.objectStore("keys").clear();tx.oncomplete=resolve;tx.onerror=resolve});auth=null;tools=[];sessionId=null;lastHandle="";localStorage.removeItem(PENDING_KEY);updatePending();$("disconnectBtn").style.display="none";$("retryBtn").style.display="none";$("connectBtn").style.display="inline-block";setStatus("غير متصل",false);showNotice("تم إلغاء الربط من هذا المتصفح.")}
+function redirectUri(){return new URL(location.pathname,location.origin).href}
+async function connect(){
+ if(!crypto.subtle||!indexedDB){showNotice("هذا المتصفح لا يدعم التخزين الآمن المطلوب. افتح بايرل عبر HTTPS في Chrome محدث.");return}
+ $("connectBtn").disabled=true;setStatus("جارٍ تجهيز الربط...");
+ try{
+  const metaRes=await fetch(META_URL,{headers:{Accept:"application/json"}});
+  if(!metaRes.ok)throw new Error("تعذر قراءة بيانات تسجيل الدخول الرسمية من Pally (HTTP "+metaRes.status+").");
+  const meta=await metaRes.json();
+  if(!meta.registration_endpoint||!meta.authorization_endpoint||!meta.token_endpoint)throw new Error("بيانات OAuth التي أعادها Pally غير مكتملة.");
+  const redirect=redirectUri();
+  const regBody={client_name:"Bayerl Web",application_type:"web",redirect_uris:[redirect],grant_types:["authorization_code","refresh_token"],response_types:["code"],token_endpoint_auth_method:"none"};
+  const regRes=await fetch(meta.registration_endpoint,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(regBody)});
+  if(!regRes.ok)throw new Error("تعذر تسجيل بايرل كتطبيق ويب لدى Pally (HTTP "+regRes.status+").");
+  const registered=await regRes.json();
+  if(!registered.client_id)throw new Error("لم يُرجع خادم Pally معرّف تطبيق OAuth.");
+  const verifier=randomText(48),state=randomText(32),challenge=await sha256(verifier);
+  sessionStorage.setItem("bayerl-pally-oauth",JSON.stringify({client_id:registered.client_id,verifier,state,redirect,token_endpoint:meta.token_endpoint,issuer:meta.issuer||"https://agent.pally.com"}));
+  const url=new URL(meta.authorization_endpoint);
+  url.searchParams.set("response_type","code");
+  url.searchParams.set("client_id",registered.client_id);
+  url.searchParams.set("redirect_uri",redirect);
+  url.searchParams.set("code_challenge",challenge);
+  url.searchParams.set("code_challenge_method","S256");
+  url.searchParams.set("state",state);
+  url.searchParams.set("resource",RESOURCE);
+  setStatus("افتح صفحة Pally للتفويض...");
+  location.assign(url.toString());
+ }catch(e){
+  $("connectBtn").disabled=false;setStatus("تعذر بدء الربط",false);
+  const msg=(e&&e.message)||"فشل الاتصال بخادم Pally.";
+  showNotice(msg+" قد يمنع المتصفح الاتصال المباشر إذا لم يسمح خادم Pally بطلبات الويب من GitHub Pages (CORS).");
+ }
+}
+async function finishOAuth(){
+ const url=new URL(location.href),code=url.searchParams.get("code"),state=url.searchParams.get("state"),oauthError=url.searchParams.get("error");
+ if(!code&&!oauthError)return false;
+ history.replaceState(null,"",location.pathname);
+ if(oauthError){showNotice("لم يكتمل التفويض: "+oauthError);setStatus("لم يكتمل الربط",false);return true}
+ let pending=null;try{pending=JSON.parse(sessionStorage.getItem("bayerl-pally-oauth")||"null")}catch(e){}
+ if(!pending||!state||state!==pending.state){showNotice("تعذر التحقق من رد تسجيل الدخول. ابدأ الربط مرة أخرى.");setStatus("فشل التحقق",false);return true}
+ setStatus("جارٍ إكمال الربط...");
+ try{
+  const form=new URLSearchParams({grant_type:"authorization_code",client_id:pending.client_id,resource:RESOURCE,code,redirect_uri:pending.redirect,code_verifier:pending.verifier});
+  const response=await fetch(pending.token_endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"},body:form.toString()});
+  if(!response.ok)throw new Error("رفض خادم Pally إكمال تسجيل الدخول (HTTP "+response.status+").");
+  const token=await response.json();if(!token.access_token)throw new Error("لم يصل رمز الوصول من Pally.");
+  await saveAuth({client_id:pending.client_id,token_endpoint:pending.token_endpoint,access_token:token.access_token,refresh_token:token.refresh_token||"",expires_at:Date.now()+Math.max(60,Number(token.expires_in)||3600)*1000});
+  sessionStorage.removeItem("bayerl-pally-oauth");
+  showNotice("تم تسجيل الدخول. إذا ظهر رمز تحقق يبدأ بـ PALLY-، أرسله في محادثتك المعتادة مع Pally خلال 10 دقائق، ثم ارجع إلى هنا.");
+  await initializeMcp();await loadTools();connectedUi();
+ }catch(e){setStatus("تعذر إكمال الربط",false);showNotice((e&&e.message||"فشل إكمال التفويض.")+" قد يكون السبب منع طلبات المتصفح المباشرة (CORS).")}
+ return true;
+}
+async function refreshToken(){
+ if(!auth)throw new Error("اربط حساب Pally أولاً.");
+ if(!auth.refresh_token)throw new Error("انتهت صلاحية الاتصال. أعد ربط حساب Pally.");
+ const form=new URLSearchParams({grant_type:"refresh_token",client_id:auth.client_id,resource:RESOURCE,refresh_token:auth.refresh_token});
+ const res=await fetch(auth.token_endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"},body:form.toString()});
+ if(!res.ok)throw new Error("انتهت صلاحية الاتصال. أعد ربط Pally.");
+ const data=await res.json();auth.access_token=data.access_token||auth.access_token;auth.refresh_token=data.refresh_token||auth.refresh_token;auth.expires_at=Date.now()+Math.max(60,Number(data.expires_in)||3600)*1000;await saveAuth(auth);
+}
+async function accessToken(){if(!auth)auth=await readAuth();if(!auth)throw new Error("اضغط «ربط حساب Pally» أولاً.");if(auth.expires_at&&auth.expires_at<Date.now()+60000)await refreshToken();return auth.access_token}
+function parseRpcResponse(text,contentType){
+ if(!text||!text.trim())return{};
+ const trimmed=text.trim();
+ if(trimmed[0]==="{")return JSON.parse(trimmed);
+ if((contentType||"").toLowerCase().includes("text/event-stream")||trimmed.includes("data:")){
+  let found=null;
+  for(const line of trimmed.split(/\r?\n/)){if(line.startsWith("data:")){const item=line.slice(5).trim();if(item&&item[0]==="{"){try{found=JSON.parse(item)}catch(e){}}}}
+  if(found)return found;
+ }
+ throw new Error("وصل رد من Pally بصيغة غير معروفة.");
+}
+async function mcpPost(payload,initialize,version,retried){
+ const token=await accessToken();
+ const headers={Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json, text/event-stream"};
+ if(!initialize){headers["MCP-Protocol-Version"]=version||PROTOCOL_VERSION;if(sessionId)headers["Mcp-Session-Id"]=sessionId}
+ let response;
+ try{response=await fetch(MCP_URL,{method:"POST",headers,body:JSON.stringify(payload)})}
+ catch(e){throw new Error("تعذر الوصول إلى خادم Pally من صفحة الويب. قد لا يسمح الخادم بطلبات المتصفح المباشرة (CORS). إذا ظهرت هذه الرسالة فسنحتاج إلى وسيط خادم موثوق، ولا تضع كلمة مرورك أو رمزك في أي موقع وسيط.")}
+ if(response.status===401&&!retried&&auth&&auth.refresh_token){await refreshToken();return mcpPost(payload,initialize,version,true)}
+ if(!response.ok){const body=(await response.text()).slice(0,500);throw new Error("خادم Pally أعاد HTTP "+response.status+(body?": "+body:""))}
+ const sid=response.headers.get("Mcp-Session-Id")||response.headers.get("mcp-session-id");if(sid)sessionId=sid;
+ if(!payload.id){await response.text();return{}}
+ return parseRpcResponse(await response.text(),response.headers.get("content-type"));
+}
+async function rpc(method,params,initialize){
+ const payload={jsonrpc:"2.0",id:rpcId++,method,params:params||{}};
+ const result=await mcpPost(payload,!!initialize,PROTOCOL_VERSION,false);
+ if(result.error)throw new Error(result.error.message||JSON.stringify(result.error));
+ return result;
+}
+async function notify(method,params){
+ const payload={jsonrpc:"2.0",method,params:params||{}};
+ await mcpPost(payload,false,PROTOCOL_VERSION,false);
+}
+async function initializeMcp(){
+ sessionId=null;
+ const response=await rpc("initialize",{protocolVersion:PROTOCOL_VERSION,capabilities:{},clientInfo:{name:"Bayerl Web",version:"1.0.0"}},true);
+ const result=response.result;if(!result)throw new Error("لم تكتمل جلسة MCP مع Pally.");
+ await notify("notifications/initialized",{});
+}
+async function loadTools(){
+ const response=await rpc("tools/list",{},false);
+ tools=(response.result&&response.result.tools)||[];
+ if(!tools.some(t=>t.name==="message_pally"))throw new Error("اتصل بايرل، لكن أداة message_pally غير متاحة.");
+}
+function connectedUi(){
+ setStatus("متصل بـ Pally",true);$("connectBtn").style.display="none";$("connectBtn").disabled=false;$("retryBtn").style.display="inline-block";$("disconnectBtn").style.display="inline-block";
+}
+function findTool(name){return tools.find(t=>t.name===name)}
+function buildArgs(tool,value,isHandle){
+ const schema=tool&&tool.inputSchema||{},props=schema.properties||{},required=schema.required||[];
+ const preferred=isHandle?["handle","task_id","job_id","id","request_id"]:["message","text","prompt","request","content","body","input"];
+ let chosen=preferred.find(k=>Object.prototype.hasOwnProperty.call(props,k));
+ if(!chosen&&required.length)chosen=required[0];
+ if(!chosen&&Object.keys(props).length===1)chosen=Object.keys(props)[0];
+ if(!chosen)throw new Error("تعذر تحديد حقل الرسالة في تعريف أداة "+(tool&&tool.name||"Pally")+".");
+ return {[chosen]:value};
+}
+function extractText(result){
+ if(!result)return"";
+ const pieces=(result.content||[]).filter(x=>x&&(x.type==="text"||typeof x.text==="string")).map(x=>x.text||"");
+ if(pieces.length)return pieces.join("\n");
+ if(result.structuredContent)return JSON.stringify(result.structuredContent,null,2);
+ return"";
+}
+function findNestedString(value,keys){
+ if(!value||typeof value!=="object")return"";
+ for(const key of keys){if(typeof value[key]==="string"&&value[key])return value[key]}
+ for(const child of Object.values(value)){if(child&&typeof child==="object"){const found=findNestedString(child,keys);if(found)return found}}
+ return"";
+}
+function extractHandle(result){
+ let found=findNestedString(result,["handle","job_id","task_id"]);
+ if(!found){const text=extractText(result);try{found=findNestedString(JSON.parse(text),["handle","job_id","task_id"])}catch(e){}}
+ return found||"";
+}
+async function callTool(name,args){
+ const response=await rpc("tools/call",{name,arguments:args},false);
+ const result=response.result;if(!result)throw new Error("لم تصل نتيجة من Pally.");
+ if(result.isError)throw new Error(extractText(result)||"أعاد Pally خطأ أثناء تنفيذ الطلب.");
+ return result;
+}
+async function sendMessage(){
+ const message=inputEl.value.trim();if(!message||busy)return;
+ if(!auth){showNotice("اربط حساب Pally أولاً قبل إرسال الرسائل.");return}
+ inputEl.value="";resizeInput();addMessage("user",message);busy=true;$("sendBtn").disabled=true;setStatus("جارٍ إرسال الرسالة...");
+ try{
+  if(!tools.length){await initializeMcp();await loadTools()}
+  const result=await callTool("message_pally",buildArgs(findTool("message_pally"),message,false));
+  const output=extractText(result)||JSON.stringify(result.structuredContent||result);
+  addMessage("assistant",output);
+  const handle=extractHandle(result);
+  if(handle){lastHandle=handle;localStorage.setItem(PENDING_KEY,handle);updatePending();showNotice("أرسل Pally الطلب، وقد يستغرق تجهيز الرد وقتاً. اضغط «فحص وصول الرد» عند الحاجة.")}
+  else{lastHandle="";localStorage.removeItem(PENDING_KEY);updatePending();showNotice("")}
+  setStatus("متصل بـ Pally",true);
+ }catch(e){addMessage("assistant",(e&&e.message)||"تعذر إرسال الرسالة.",true);setStatus("تعذر الإرسال",false)}
+ finally{busy=false;$("sendBtn").disabled=false;inputEl.focus()}
+}
+async function checkReply(){
+ if(!lastHandle||busy)return;
+ if(!auth){showNotice("أعد ربط حساب Pally لفحص الرد.");return}
+ busy=true;$("checkBtn").disabled=true;setStatus("جارٍ فحص الرد...");
+ try{
+  if(!tools.length){await initializeMcp();await loadTools()}
+  const tool=findTool("check_pally");if(!tool)throw new Error("أداة check_pally غير متاحة في الاتصال الحالي.");
+  const result=await callTool("check_pally",buildArgs(tool,lastHandle,true));
+  const output=extractText(result)||JSON.stringify(result.structuredContent||result);addMessage("assistant",output);
+  const handle=extractHandle(result);
+  if(handle){lastHandle=handle;localStorage.setItem(PENDING_KEY,handle)}else{lastHandle="";localStorage.removeItem(PENDING_KEY);showNotice("")}
+  updatePending();setStatus("متصل بـ Pally",true);
+ }catch(e){addMessage("assistant",(e&&e.message)||"تعذر فحص الرد.",true);setStatus("تعذر فحص الرد",false)}
+ finally{busy=false;$("checkBtn").disabled=false}
+}
+function resizeInput(){inputEl.style.height="auto";inputEl.style.height=Math.min(inputEl.scrollHeight,150)+"px"}
+$("backBtn").addEventListener("click",()=>{if(history.length>1)history.back();else location.href="./index.html"});
+$("connectBtn").addEventListener("click",connect);
+$("retryBtn").addEventListener("click",async()=>{try{auth=await readAuth();if(!auth)throw new Error("لا يوجد اتصال محفوظ. اربط الحساب من جديد.");setStatus("جارٍ إعادة الاتصال...");await initializeMcp();await loadTools();connectedUi();showNotice("")}catch(e){setStatus("تعذر الاتصال",false);showNotice(e.message||"أعد ربط الحساب.")}});
+$("disconnectBtn").addEventListener("click",clearAuth);
+$("clearBtn").addEventListener("click",()=>{if(!confirm("هل تريد مسح سجل المحادثة المحفوظ في هذا المتصفح؟"))return;chat=[];saveChat();renderChat()});
+$("sendBtn").addEventListener("click",sendMessage);
+$("checkBtn").addEventListener("click",checkReply);
+inputEl.addEventListener("input",resizeInput);
+inputEl.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}});
+async function start(){
+ renderChat();updatePending();
+ const handled=await finishOAuth();if(handled)return;
+ auth=await readAuth();
+ if(auth){setStatus("جارٍ التحقق من الاتصال...");try{await initializeMcp();await loadTools();connectedUi()}catch(e){setStatus("يحتاج إلى إعادة اتصال",false);$("retryBtn").style.display="inline-block";showNotice((e&&e.message)||"تعذر التحقق من اتصال Pally. أعد الاتصال.")}}
+}
+start().catch(e=>{setStatus("تعذر التهيئة",false);showNotice(e.message||"تعذر بدء صفحة Pally.")});
+})();
+</script>
+</body>
+</html>
