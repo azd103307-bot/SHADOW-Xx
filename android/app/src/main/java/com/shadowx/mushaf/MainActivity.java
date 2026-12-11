@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
 
     private String safeCADFileName(String rawName) {
         String name = rawName == null ? "drawing.cota" : rawName;
-        name = name.replaceAll("[\\\\/:*?\\\"<>|]", "_").replaceAll("[\\\\p{Cntrl}]", "_").trim();
+        name = name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
         if (name.isEmpty() || ".".equals(name) || "..".equals(name)) name = "drawing.cota";
         if (name.length() > 120) name = name.substring(0, 120);
         return name;
