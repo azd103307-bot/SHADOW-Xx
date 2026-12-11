@@ -57,6 +57,7 @@ public class PallyActivity extends Activity {
     private Button checkButton;
     private JSONArray tools = new JSONArray();
     private String sessionId;
+    private String mcpProtocolVersion = PROTOCOL_VERSION;
     private String lastHandle;
     private int rpcId = 1;
 
@@ -165,7 +166,7 @@ public class PallyActivity extends Activity {
         root.addView(composer, composerLp);
 
         TextView note = new TextView(this);
-        note.setText("الاتصال مشفّر على الجهاز. لا تدخل كلمة مرور Pally داخل هذه الشاشة؛ سجّل الدخول في صفحة Pally الرسمية فقط.");
+        note.setText("الاتصال مشفّر على الجهاز. لا تدخل كلمة مرورك هنا. إذا ظهر رمز تحقق يبدأ بـ PALLY-، أرسله في محادثتك مع Pally خلال 10 دقائق ثم ارجع إلى بايرل.");
         note.setTextColor(Color.GRAY);
         note.setTextSize(11);
         note.setGravity(Gravity.CENTER);
@@ -369,6 +370,7 @@ public class PallyActivity extends Activity {
         JSONObject result = response.optJSONObject("result");
         if (result == null) throw new Exception("لم يكتمل بدء جلسة MCP مع Pally: " + response);
         String serverVersion = result.optString("protocolVersion", PROTOCOL_VERSION);
+        mcpProtocolVersion = serverVersion;
         JSONObject initialized = new JSONObject();
         mcpNotification("notifications/initialized", initialized, serverVersion);
     }
@@ -413,7 +415,7 @@ public class PallyActivity extends Activity {
         headers.put("Authorization", "Bearer " + secret.optString("access_token", ""));
         headers.put("Accept", "application/json, text/event-stream");
         if (!isInitialize) {
-            headers.put("MCP-Protocol-Version", protocolVersion == null ? PROTOCOL_VERSION : protocolVersion);
+            headers.put("MCP-Protocol-Version", protocolVersion == null ? mcpProtocolVersion : protocolVersion);
             if (sessionId != null && !sessionId.isEmpty()) headers.put("Mcp-Session-Id", sessionId);
         }
         HttpResult result = http("POST", MCP_URL, request.toString(), "application/json", headers);
