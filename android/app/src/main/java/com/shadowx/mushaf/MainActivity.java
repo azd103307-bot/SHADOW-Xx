@@ -22,6 +22,17 @@ import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.ValueCallback;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.util.Base64;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST_CODE = 501;
@@ -30,6 +41,128 @@ public class MainActivity extends Activity {
     private long pendingApkDownloadId = -1;
     private Uri pendingInstallerUri;
     private boolean downloadReceiverRegistered = false;
+    private final Map<String, CADDownloadSession> cadDownloadSessions = new ConcurrentHashMap<>();
+
+    private static final class CADDownloadSession {
+        final Uri uri;
+        final File file;
+        final OutputStream output;
+        CADDownloadSession(Uri uri, File file, OutputStream output) {
+            this.uri = uri;
+            this.file = file;
+            this.output = output;
+        }
+    }
+
+    private boolean isAllowedCADDownloadContext() {
+        if (webView == null) return false;
+        String page = webView.getUrl();
+        return page != null && (
+            page.startsWith("file:///android_asset/baser.html")
+            || page.startsWith("file:///android_asset/cota/")
+        );
+    }
+
+    private String safeCADFileName(String rawName) {
+        String name = rawName == null ? "drawing.cota" : rawName;
+        name = name.replaceAll("[/\\\\:*?\\\"<>|\\\\p{Cntrl}]", "_").trim();
+        if (name.isEmpty() || ".".equals(name) || "..".equals(name)) name = "drawing.cota";
+        if (name.length() > 120) name = name.substring(0, 120);
+        return name;
+    }
+
+    private void showCADToast(String message) {
+        runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show());
+    }
+
+    private final class BayerlCADDownloadBridge {
+        @JavascriptInterface
+        public String startFile(String rawName, String rawMimeType) {
+            if (!isAllowedCADDownloadContext()) return null;
+            String name = safeCADFileName(rawName);
+            String mime = rawMimeType == null || rawMimeType.trim().isEmpty()
+                ? "application/octet-stream" : rawMimeType.trim();
+            if (mime.length() > 120) mime = "application/octet-stream";
+            try {
+                Uri uri = null;
+                File file = null;
+                OutputStream output;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS + "/Bayerl CAD");
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new IllegalStateException("تعذر إنشاء ملف التنزيل");
+                    output = getContentResolver().openOutputStream(uri);
+                    if (output == null) throw new IllegalStateException("تعذر فتح ملف التنزيل");
+                } else {
+                    File root = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (root == null) root = getFilesDir();
+                    File folder = new File(root, "Bayerl CAD");
+                    if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("تعذر إنشاء مجلد الملفات");
+                    file = new File(folder, name);
+                    output = new FileOutputStream(file);
+                }
+                String id = UUID.randomUUID().toString();
+                cadDownloadSessions.put(id, new CADDownloadSession(uri, file, output));
+                return id;
+            } catch (Exception e) {
+                showCADToast("تعذر بدء حفظ ملف CAD.");
+                return null;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean appendFileChunk(String id, String base64Chunk) {
+            if (!isAllowedCADDownloadContext() || id == null || base64Chunk == null || base64Chunk.length() > 400000) return false;
+            CADDownloadSession session = cadDownloadSessions.get(id);
+            if (session == null) return false;
+            try {
+                byte[] bytes = Base64.decode(base64Chunk, Base64.DEFAULT);
+                session.output.write(bytes);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean finishFile(String id) {
+            if (!isAllowedCADDownloadContext() || id == null) return false;
+            CADDownloadSession session = cadDownloadSessions.remove(id);
+            if (session == null) return false;
+            try {
+                session.output.close();
+                if (session.uri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContentResolver().update(session.uri, values, null, null);
+                    showCADToast("تم حفظ الملف في التنزيلات / Bayerl CAD");
+                } else {
+                    showCADToast("تم حفظ الملف داخل مجلد ملفات بايرل.");
+                }
+                return true;
+            } catch (Exception e) {
+                showCADToast("تعذر إكمال حفظ ملف CAD.");
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void cancelFile(String id) {
+            if (!isAllowedCADDownloadContext() || id == null) return;
+            CADDownloadSession session = cadDownloadSessions.remove(id);
+            if (session == null) return;
+            try { session.output.close(); } catch (Exception ignored) {}
+            try {
+                if (session.uri != null) getContentResolver().delete(session.uri, null, null);
+                if (session.file != null) session.file.delete();
+            } catch (Exception ignored) {}
+        }
+    }
 
     private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
         @Override
@@ -59,6 +192,7 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.rgb(9, 9, 9));
+        webView.addJavascriptInterface(new BayerlCADDownloadBridge(), "BayerlCADFiles");
 
         // Keep the official ChatGPT website session in this app's WebView storage.
         CookieManager cookieManager = CookieManager.getInstance();
@@ -88,25 +222,35 @@ public class MainActivity extends Activity {
             }
         });
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
-            String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
-            boolean isApk = fileName != null && fileName.toLowerCase().endsWith(".apk");
-            if (!isApk && (mimeType == null || !mimeType.equalsIgnoreCase("application/vnd.android.package-archive"))) {
-                showCommandMessage("هذا التنزيل ليس ملف APK. يمكن تثبيت ملفات APK مباشرة من بايرل.");
-                return;
-            }
+            String fileName = safeCADFileName(URLUtil.guessFileName(url, contentDisposition, mimeType));
+            boolean isApk = fileName.toLowerCase().endsWith(".apk")
+                || (mimeType != null && mimeType.equalsIgnoreCase("application/vnd.android.package-archive"));
             try {
-                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                request.setTitle(fileName == null ? "تحديث بايرل" : fileName);
-                request.setDescription("جارٍ تنزيل ملف التثبيت");
-                request.setMimeType("application/vnd.android.package-archive");
+                Uri source = Uri.parse(url);
+                String scheme = source.getScheme();
+                if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+                    showCommandMessage("تعذر تنزيل هذا النوع من الروابط. ملفات CAD من داخل باسر تُحفظ مباشرة في مجلد التنزيلات.");
+                    return;
+                }
+                DownloadManager.Request request = new DownloadManager.Request(source);
+                request.setTitle(fileName);
+                request.setDescription(isApk ? "جارٍ تنزيل ملف تثبيت بايرل" : "جارٍ تنزيل ملف من بايرل");
                 request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                request.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS,
-                    fileName == null ? "update.apk" : fileName);
-                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                pendingApkDownloadId = manager.enqueue(request);
-                showCommandMessage("بدأ تنزيل ملف APK. عند اكتماله سيفتح مُثبّت أندرويد تلقائيًا.");
+                if (isApk) {
+                    request.setMimeType("application/vnd.android.package-archive");
+                    request.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, fileName);
+                    DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    pendingApkDownloadId = manager.enqueue(request);
+                    showCommandMessage("بدأ تنزيل ملف APK. عند اكتماله سيفتح مُثبّت أندرويد تلقائيًا.");
+                } else {
+                    if (mimeType != null && !mimeType.trim().isEmpty()) request.setMimeType(mimeType);
+                    request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+                    DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    manager.enqueue(request);
+                    showCommandMessage("بدأ تنزيل الملف. ستجده في مجلد التنزيلات.");
+                }
             } catch (Exception e) {
-                showCommandMessage("تعذر بدء تنزيل ملف APK.");
+                showCommandMessage("تعذر بدء التنزيل.");
             }
         });
 
