@@ -1,8 +1,5 @@
 name: Build Bayerl Android APK
-# Rebuild compact simultaneous media feed UI.
-# Rebuild APK after expanding media search results and per-item removal.
-# Rebuild after removing external archive links.
-# Rebuild APK after the latest Bayerl media archive updates.
+# Bundle the offline-capable Cota 2D/3D CAD workspace inside the Android app.
 
 on:
   push:
@@ -10,6 +7,7 @@ on:
     paths:
       - 'android/**'
       - 'quran-app/**'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,20 +17,54 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout Bayerl
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Checkout pinned Cota CAD engine
+        uses: actions/checkout@v4
         with:
-          distribution: temurin
-          java-version: '17'
+          repository: mxchristian17/cota
+          ref: 480dbbf96c06d48e12c12d254f2f9ef4dfa698fe
+          path: cota-source
+          persist-credentials: false
+
+      - name: Set up Node.js for Cota
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: cota-source/services/web/package-lock.json
+
+      - name: Install Cota dependencies
+        working-directory: cota-source/services/web
+        run: npm ci
+
+      - name: Build Cota for Android assets
+        working-directory: cota-source/services/web
+        run: npm run build
+        env:
+          VITE_CLOUD: "off"
+          COTA_BASE: ./
+
+      - name: Bundle Cota into Bayerl
+        run: |
+          rm -rf quran-app/cota
+          mkdir -p quran-app/cota
+          cp -a cota-source/services/web/dist/. quran-app/cota/
+          cp cota-source/LICENSE quran-app/cota/COTA-LICENSE.txt
+          cp cota-source/NOTICE quran-app/cota/COTA-NOTICE.txt
 
       - name: Prepare Bayerl app interface
         run: |
           test -s quran-app/index.html
           mkdir -p android/app/src/main/assets
           cp -R quran-app/. android/app/src/main/assets/
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
