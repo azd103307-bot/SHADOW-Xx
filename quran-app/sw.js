@@ -1,5 +1,5 @@
-// Offline sound library and auto recitation saving: v21
-const CACHE='bayerl-shell-v21';
+// Offline sound library and single-fetch recitation library: v22
+const CACHE='bayerl-shell-v22';
 const FILES=['./','./index.html','./sounds.html','./files.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
