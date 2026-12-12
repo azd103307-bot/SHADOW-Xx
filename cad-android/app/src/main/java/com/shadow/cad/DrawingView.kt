@@ -31,8 +31,13 @@ class DrawingView(context:Context):View(context) {
  private var sx=0f; private var sy=0f; private var lx=0f; private var ly=0f; private var px=0f; private var py=0f
  private var preview:CadShape?=null; private var multiX=0f; private var multiY=0f
  private var multiTouchActive=false; private var pinchInterrupted=false
- private var lineChainActive=false; private var choosingLineStart=false
- private var lineStartX=0f; private var lineStartY=0f; private var lineOriginX=0f; private var lineOriginY=0f
+ private val linePath=CadLinePath()
+ private val lineChainActive:Boolean get()=linePath.isActive
+ private val lineStartX:Float get()=linePath.current?.x?:0f
+ private val lineStartY:Float get()=linePath.current?.y?:0f
+ private val lineOriginX:Float get()=linePath.origin?.x?:0f
+ private val lineOriginY:Float get()=linePath.origin?.y?:0f
+ private var choosingLineStart=false
  private val lineChainSegments=mutableListOf<CadShape>()
  private var snapX=0f; private var snapY=0f; private var snapFound=false; private var snapKind=""
  private var exactW:Float?=null; private var exactH:Float?=null
@@ -52,35 +57,34 @@ class DrawingView(context:Context):View(context) {
  })
  init{setBackgroundColor(Color.WHITE);push()}
  fun setTool(t:String){if(tool==TOOL_LINE&&t!=TOOL_LINE)finishLine();tool=t;invalidate();notifyInfo()}
- fun finishLine(){lineChainActive=false;choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false;snapFound=false;invalidate();notifyInfo()}
+ fun finishLine(){linePath.finish();choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false;snapFound=false;invalidate();notifyInfo()}
  fun undoLineSegment():Boolean{
   if(tool!=TOOL_LINE||!lineChainActive||lineChainSegments.isEmpty())return false
   val last=lineChainSegments.removeAt(lineChainSegments.lastIndex)
+  linePath.undo()
   val index=shapes.indexOfFirst{it===last}
   if(index>=0)shapes.removeAt(index)
   val previous=lineChainSegments.lastOrNull()
-  lineStartX=previous?.x2?:lineOriginX;lineStartY=previous?.y2?:lineOriginY
   selected=if(previous==null)-1 else shapes.indexOfFirst{it===previous}
   push();invalidate();notifyInfo();return true
  }
  fun closeLine():Boolean{
   if(tool!=TOOL_LINE||!lineChainActive||lineChainSegments.isEmpty())return false
-  if(dist(lineStartX,lineStartY,lineOriginX,lineOriginY)>.01f)appendLineTo(lineOriginX,lineOriginY) else return false
-  invalidate();notifyInfo();return true
+  val segment=linePath.close()?:return false
+  val shape=CadShape(TOOL_LINE,segment.start.x,segment.start.y,segment.end.x,segment.end.y,currentLayer)
+  shapes.add(shape);lineChainSegments.add(shape);selected=shapes.lastIndex
+  push();invalidate();notifyInfo();return true
  }
  private fun beginLineAt(x:Float,y:Float){
-  require(x.isFinite()&&y.isFinite()){"إحداثيات نقطة البداية غير صالحة."}
-  lineOriginX=x;lineOriginY=y;lineStartX=x;lineStartY=y;selected=-1
-  lineChainSegments.clear();lineChainActive=true;choosingLineStart=false
+  linePath.begin(CadLinePoint(x,y));selected=-1
+  lineChainSegments.clear();choosingLineStart=false
   invalidate();notifyInfo()
  }
  private fun appendLineTo(x:Float,y:Float):Boolean{
-  require(lineChainActive){"حدد نقطة البداية أولاً."}
-  require(x.isFinite()&&y.isFinite()){"إحداثيات النهاية غير صالحة."}
-  if(dist(lineStartX,lineStartY,x,y)<=.01f)return false
-  val shape=CadShape(TOOL_LINE,lineStartX,lineStartY,x,y,currentLayer)
+  val segment=linePath.append(CadLinePoint(x,y))?:return false
+  val shape=CadShape(TOOL_LINE,segment.start.x,segment.start.y,segment.end.x,segment.end.y,currentLayer)
   shapes.add(shape);lineChainSegments.add(shape);selected=shapes.lastIndex
-  lineStartX=x;lineStartY=y;push();invalidate();notifyInfo();return true
+  push();invalidate();notifyInfo();return true
  }
  fun addLineCoordinates(x1:Float,y1:Float,x2:Float,y2:Float){
   require(listOf(x1,y1,x2,y2).all{it.isFinite()})
@@ -95,39 +99,24 @@ class DrawingView(context:Context):View(context) {
   appendLineTo(lineStartX+cos(a).toFloat()*length,lineStartY-sin(a).toFloat()*length)
  }
  fun submitLineInput(value:String):String{
-  val input=value.trim().replace(" ","")
-  require(input.isNotEmpty()){"أدخل إحداثيات أو طولاً وزاوية."}
-  val relative=input.startsWith("@")
-  val body=if(relative)input.substring(1) else input
-  if(body.contains("<")){
-   require(lineChainActive){"حدد نقطة البداية بإدخال مطلق مثل 0,0 أولاً."}
-   val parts=body.split('<')
-   require(parts.size==2){"صيغة الطول والزاوية: @100<45."}
-   val length=parts[0].toFloatOrNull()?:throw IllegalArgumentException("الطول غير صالح.")
-   val angle=parts[1].toFloatOrNull()?:throw IllegalArgumentException("الزاوية غير صالحة.")
-   require(length.isFinite()&&length>0f){"الطول يجب أن يكون أكبر من صفر."}
-   require(angle.isFinite()){"الزاوية يجب أن تكون رقمًا صالحًا."}
-   val radians=Math.toRadians(angle.toDouble())
-   val ok=appendLineTo(lineStartX+cos(radians).toFloat()*length,lineStartY-sin(radians).toFloat()*length)
-   require(ok){"المقطع أقصر من الحد الأدنى للرسم."}
-   return "تم رسم مقطع بطول "+length+" وزاوية "+angle+"°."
+  return when(val input=CadLineInputParser.parse(value)){
+   is CadLineInput.Absolute->{
+    val x=input.point.x;val y=input.point.y
+    if(!lineChainActive){beginLineAt(x,-y);"تم تحديد نقطة البداية المطلقة ("+x+","+y+"). أدخل إحداثيات النهاية."}
+    else{require(appendLineTo(x,-y)){"نقطة النهاية مطابقة للبداية؛ أدخل نقطة مختلفة."};"تم رسم المقطع إلى ("+x+","+y+")."}
+   }
+   is CadLineInput.Relative->{
+    require(lineChainActive){"الإحداثي النسبي يحتاج نقطة بداية. أدخل 0,0 أو أي نقطة مطلقة أولاً."}
+    require(appendLineTo(lineStartX+input.dx,lineStartY-input.dy)){"المقطع صفري الطول؛ أدخل إزاحة مختلفة عن (0,0)."}
+    "تم رسم مقطع نسبي @"+input.dx+","+input.dy+"."
+   }
+   is CadLineInput.Polar->{
+    require(lineChainActive){"حدد نقطة البداية بإدخال مطلق مثل 0,0 أولاً."}
+    val radians=Math.toRadians(input.angleDegrees.toDouble())
+    require(appendLineTo(lineStartX+cos(radians).toFloat()*input.length,lineStartY-sin(radians).toFloat()*input.length)){"المقطع أقصر من الحد الأدنى للرسم."}
+    "تم رسم مقطع بطول "+input.length+" وزاوية "+input.angleDegrees+"°."
+   }
   }
-  require(body.contains(',')){"الصيغة: X,Y مطلق أو @dx,dy نسبي أو @الطول<الزاوية قطبي."}
-  val parts=body.split(',')
-  require(parts.size==2){"أدخل قيمتين فقط مفصولتين بفاصلة: X,Y."}
-  val x=parts[0].toFloatOrNull()?:throw IllegalArgumentException("قيمة X غير صالحة.")
-  val y=parts[1].toFloatOrNull()?:throw IllegalArgumentException("قيمة Y غير صالحة.")
-  require(x.isFinite()&&y.isFinite()){"الإحداثيات يجب أن تكون أرقامًا محدودة."}
-  if(relative){
-   require(lineChainActive){"الإحداثي النسبي يحتاج نقطة بداية. أدخل 0,0 أو أي نقطة مطلقة أولاً."}
-   val ok=appendLineTo(lineStartX+x,lineStartY-y)
-   require(ok){"المقطع صفري الطول؛ أدخل إزاحة مختلفة عن (0,0)."}
-   return "تم رسم مقطع نسبي @"+x+","+y+"."
-  }
-  if(!lineChainActive){beginLineAt(x,-y);return "تم تحديد نقطة البداية المطلقة ("+x+","+y+"). أدخل إحداثيات النهاية."}
-  val ok=appendLineTo(x,-y)
-  require(ok){"نقطة النهاية مطابقة للبداية؛ أدخل نقطة مختلفة."}
-  return "تم رسم المقطع إلى ("+x+","+y+")."
  }
  fun toggleGrid():Boolean{grid=!grid;invalidate();return grid}
  fun toggleDimensions():Boolean{dimensions=!dimensions;invalidate();return dimensions}
@@ -160,18 +149,15 @@ class DrawingView(context:Context):View(context) {
  private fun drawShape(c:Canvas,s:CadShape,p:Paint){when(s.type){TOOL_LINE->c.drawLine(s.x1,s.y1,s.x2,s.y2,p);TOOL_RECT->c.drawRect(min(s.x1,s.x2),min(s.y1,s.y2),max(s.x1,s.x2),max(s.y1,s.y2),p);TOOL_CIRCLE->c.drawCircle(s.x1,s.y1,dist(s.x1,s.y1,s.x2,s.y2),p)}}
  private fun drawMeasure(c:Canvas,s:CadShape){val label=when(s.type){TOOL_LINE->"%.2f mm".format(Locale.US,dist(s.x1,s.y1,s.x2,s.y2));TOOL_RECT->"%.2f × %.2f mm".format(Locale.US,abs(s.x2-s.x1),abs(s.y2-s.y1));else->"D %.2f mm".format(Locale.US,dist(s.x1,s.y1,s.x2,s.y2)*2)};text.textSize=12f/zoom;c.drawText(label,s.x1,s.y1-8/zoom,text)}
  private fun snap(x:Float,y:Float):Pair<Float,Float>{
-  snapFound=false;snapKind="";if(!snapEnabled)return x to y
-  var bx=x;var by=y;var best=16f/zoom
-  shapes.forEach{s->
-   if(layers.firstOrNull{it.name==s.layer}?.visible!=true)return@forEach
-   val pts=when(s.type){
-    TOOL_LINE->listOf(Triple(s.x1,s.y1,"نهاية"),Triple(s.x2,s.y2,"نهاية"),Triple((s.x1+s.x2)/2f,(s.y1+s.y2)/2f,"منتصف"))
-    TOOL_CIRCLE->listOf(Triple(s.x1,s.y1,"مركز"))
-    else->emptyList()
-   }
-   pts.forEach{val d=dist(x,y,it.first,it.second);if(d<best){best=d;bx=it.first;by=it.second;snapKind=it.third}}
-  }
-  snapFound=snapKind.isNotEmpty();snapX=bx;snapY=by;return bx to by
+  snapFound=false;snapKind=""
+  if(!snapEnabled)return x to y
+  val visible=shapes.filter{layers.firstOrNull{l->l.name==it.layer}?.visible==true}
+  val lines=visible.filter{it.type==TOOL_LINE}.map{CadLineSegment(CadLinePoint(it.x1,it.y1),CadLinePoint(it.x2,it.y2))}
+  val centers=visible.filter{it.type==TOOL_CIRCLE}.map{CadLinePoint(it.x1,it.y1)}
+  val target=CadSnapResolver.resolve(x,y,lines,centers,16f/zoom)
+  if(target==null){snapX=x;snapY=y;return x to y}
+  snapFound=true;snapKind=target.label;snapX=target.point.x;snapY=target.point.y
+  return snapX to snapY
  }
  private fun pointerCentroid(e:MotionEvent,skipIndex:Int=-1):Pair<Float,Float>{
   var x=0f;var y=0f;var count=0
@@ -274,7 +260,7 @@ class DrawingView(context:Context):View(context) {
  private fun segment(x:Float,y:Float,a:Float,b:Float,c:Float,d:Float):Float{val dx=c-a;val dy=d-b;val t=if(dx*dx+dy*dy==0f)0f else (((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)).coerceIn(0f,1f);return dist(x,y,a+t*dx,b+t*dy)}
  fun exportJson():String{val root=JSONObject().put("format","shadow-cad").put("version",2).put("currentLayer",currentLayer);val la=JSONArray();layers.forEach{la.put(JSONObject().put("name",it.name).put("color",it.color).put("visible",it.visible))};val a=JSONArray();shapes.forEach{s->a.put(JSONObject().put("type",s.type).put("x1",s.x1).put("y1",s.y1).put("x2",s.x2).put("y2",s.y2).put("layer",s.layer))};return root.put("layers",la).put("shapes",a).toString(2)}
  fun importJson(json:String){load(json,true)}
- private fun load(json:String,reset:Boolean){lineChainActive=false;choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false;val o=JSONObject(json);require(o.optString("format")=="shadow-cad");val ls=mutableListOf<CadLayer>();val la=o.optJSONArray("layers");if(la!=null)for(i in 0 until la.length()){val l=la.getJSONObject(i);ls.add(CadLayer(l.getString("name"),l.optInt("color",Color.DKGRAY),l.optBoolean("visible",true)))};if(ls.isEmpty())ls.add(CadLayer("0",Color.DKGRAY));val ss=mutableListOf<CadShape>();val a=o.optJSONArray("shapes")?:JSONArray();for(i in 0 until a.length()){val s=a.getJSONObject(i);val layer=s.optString("layer","0");if(ls.none{it.name==layer})ls.add(CadLayer(layer,Color.DKGRAY));ss.add(CadShape(s.getString("type"),s.getDouble("x1").toFloat(),s.getDouble("y1").toFloat(),s.getDouble("x2").toFloat(),s.getDouble("y2").toFloat(),layer))};layers.clear();layers.addAll(ls);shapes.clear();shapes.addAll(ss);currentLayer=o.optString("currentLayer","0").takeIf{n->layers.any{it.name==n&&it.visible}}?:layers.first().name;selected=-1;if(reset){history.clear();hi=-1;push()};invalidate();notifyInfo()}
+ private fun load(json:String,reset:Boolean){linePath.finish();choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false;val o=JSONObject(json);require(o.optString("format")=="shadow-cad");val ls=mutableListOf<CadLayer>();val la=o.optJSONArray("layers");if(la!=null)for(i in 0 until la.length()){val l=la.getJSONObject(i);ls.add(CadLayer(l.getString("name"),l.optInt("color",Color.DKGRAY),l.optBoolean("visible",true)))};if(ls.isEmpty())ls.add(CadLayer("0",Color.DKGRAY));val ss=mutableListOf<CadShape>();val a=o.optJSONArray("shapes")?:JSONArray();for(i in 0 until a.length()){val s=a.getJSONObject(i);val layer=s.optString("layer","0");if(ls.none{it.name==layer})ls.add(CadLayer(layer,Color.DKGRAY));ss.add(CadShape(s.getString("type"),s.getDouble("x1").toFloat(),s.getDouble("y1").toFloat(),s.getDouble("x2").toFloat(),s.getDouble("y2").toFloat(),layer))};layers.clear();layers.addAll(ls);shapes.clear();shapes.addAll(ss);currentLayer=o.optString("currentLayer","0").takeIf{n->layers.any{it.name==n&&it.visible}}?:layers.first().name;selected=-1;if(reset){history.clear();hi=-1;push()};invalidate();notifyInfo()}
  fun exportDxf(): String {
   val out = StringBuilder()
   out.append("0\nSECTION\n2\nHEADER\n9\n\$INSUNITS\n70\n4\n0\nENDSEC\n")
