@@ -161,7 +161,7 @@ class DrawingView(context:Context):View(context) {
    MotionEvent.ACTION_MOVE->{
     if(e.pointerCount>1){
      val center=pointerCentroid(e)
-     if(multiTouchActive){panX+=center.first-multiX;panY+=center.second-multiY}
+     if(multiTouchActive&&!scale.isInProgress){panX+=center.first-multiX;panY+=center.second-multiY}
      multiX=center.first;multiY=center.second;multiTouchActive=true
      invalidate();return true
     }
