@@ -3,8 +3,10 @@ package com.shadow.filemanager
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.PackageInstaller
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -54,6 +56,11 @@ class MainActivity : Activity() {
     private var statusMessage = "اضغط على مجلد لفتحه، واضغط مطولًا على عنصر لتحديده."
     private var statusView: TextView? = null
     private var searchInput: EditText? = null
+    private var pendingInstallUri: Uri? = null
+
+    companion object {
+        private const val ACTION_INSTALL_STATUS = "com.shadow.filemanager.INSTALL_STATUS"
+    }
 
     private enum class SortMode { NAME, SIZE, DATE }
 
@@ -65,6 +72,13 @@ class MainActivity : Activity() {
         currentPaths[1] = storageRoot.absolutePath
         render()
         checkStoragePermission()
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
     }
 
     override fun onResume() {
@@ -76,6 +90,11 @@ class MainActivity : Activity() {
                 statusMessage = "امنح إذن إدارة كل الملفات لعرض محتويات الهاتف."
             }
             render()
+        }
+        val waitingUri = pendingInstallUri
+        if (waitingUri != null && canInstallUnknownApps()) {
+            pendingInstallUri = null
+            beginApkInstall(waitingUri)
         }
     }
 
@@ -666,56 +685,137 @@ class MainActivity : Activity() {
 
     private fun openFile(file: File) {
         val ext = file.extension.lowercase(Locale.ROOT)
-        if (ext in setOf("txt", "md", "log", "csv", "json", "xml", "html", "htm", "css", "js", "kt", "java", "py", "sh", "yml", "yaml", "ini", "properties")) {
-            editTextFile(file)
+        if (ext == "apk") {
+            try {
+                installApkUri(FileProvider.getUriForFile(this, packageName + ".fileprovider", file))
+            } catch (_: Exception) {
+                toast("تعذر تجهيز ملف APK للتثبيت.")
+            }
             return
         }
         try {
             val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, if (ext == "apk") "application/vnd.android.package-archive" else mimeType(file))
+                setDataAndType(uri, mimeType(file))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            if (ext == "apk") {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-                    AlertDialog.Builder(this).setTitle("السماح بتثبيت التطبيقات")
-                        .setMessage("اسمح لملفاتي بتثبيت التطبيقات من هذا المصدر، ثم ارجع وافتح ملف APK مرة أخرى.")
-                        .setPositiveButton("فتح الإعدادات") { _, _ ->
-                            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName)))
-                        }.setNegativeButton("إلغاء", null).show()
-                    return
-                }
-                startActivity(intent)
-            } else startActivity(Intent.createChooser(intent, "فتح باستخدام"))
+            startActivity(Intent.createChooser(intent, "فتح باستخدام"))
         } catch (_: Exception) {
-            AlertDialog.Builder(this).setTitle(file.name)
-                .setMessage("تعذر فتح الملف أو لا يوجد تطبيق مناسب.\\n" + file.absolutePath)
-                .setPositiveButton("حسنًا", null).show()
+            AlertDialog.Builder(this)
+                .setTitle(file.name)
+                .setMessage("لم يتم العثور على تطبيق لفتح الملف.\\n" + file.absolutePath)
+                .setPositiveButton("حسنًا", null)
+                .show()
         }
     }
 
-    private fun editTextFile(file: File) {
-        try {
-            val editor = EditText(this).apply {
-                setText(file.readText(Charsets.UTF_8))
-                setTextColor(textMain); setHintTextColor(textMuted); textSize = 14f
-                gravity = Gravity.TOP or Gravity.START; minLines = 12; maxLines = 22
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                setPadding(dp(12), dp(10), dp(12), dp(10)); background = rounded(itemBg, 12)
-            }
-            val scroll = ScrollView(this).apply { setPadding(dp(12), dp(8), dp(12), 0); addView(editor) }
-            AlertDialog.Builder(this).setTitle("تحرير: " + file.name).setView(scroll)
-                .setNegativeButton("إلغاء", null)
-                .setNeutralButton("حفظ نسخة") { _, _ ->
-                    val copy = File(file.parentFile, file.nameWithoutExtension + "-edited." + file.extension)
-                    try { copy.writeText(editor.text.toString(), Charsets.UTF_8); toast("تم حفظ النسخة: " + copy.name); render() }
-                    catch (_: Exception) { toast("تعذر حفظ الملف.") }
+    private fun handleIncomingIntent(source: Intent?) {
+        if (source == null) return
+        if (source.action == ACTION_INSTALL_STATUS) {
+            handleInstallStatus(source)
+            return
+        }
+        if (source.action != Intent.ACTION_VIEW && source.action != Intent.ACTION_SEND) return
+        val uri = source.data
+            ?: source.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            ?: source.clipData?.getItemAt(0)?.uri
+            ?: return
+        val incomingType = source.type ?: try { contentResolver.getType(uri) } catch (_: Exception) { null }
+        val looksLikeApk = incomingType == "application/vnd.android.package-archive" ||
+            uri.toString().substringBefore('?').lowercase(Locale.ROOT).endsWith(".apk")
+        if (looksLikeApk) installApkUri(uri)
+    }
+
+    private fun canInstallUnknownApps(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+    }
+
+    private fun installApkUri(uri: Uri) {
+        if (!canInstallUnknownApps()) {
+            pendingInstallUri = uri
+            AlertDialog.Builder(this)
+                .setTitle("السماح بتثبيت التطبيقات")
+                .setMessage("فعّل السماح بتثبيت التطبيقات من ملفاتي. بعد الرجوع سيبدأ مُثبّت أندرويد الرسمي.")
+                .setPositiveButton("فتح الإعدادات") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName)))
                 }
-                .setPositiveButton("حفظ") { _, _ ->
-                    try { file.writeText(editor.text.toString(), Charsets.UTF_8); statusMessage = "تم حفظ التعديلات."; render() }
-                    catch (_: Exception) { toast("تعذر حفظ التعديلات.") }
-                }.show()
-        } catch (_: Exception) { toast("لا يمكن قراءة هذا الملف كنص UTF-8.") }
+                .setNegativeButton("إلغاء") { _, _ -> pendingInstallUri = null }
+                .show()
+            return
+        }
+        beginApkInstall(uri)
+    }
+
+    private fun beginApkInstall(uri: Uri) {
+        statusMessage = "جارٍ تجهيز التطبيق لمُثبّت أندرويد..."
+        render()
+        thread(name = "apk-install-session") {
+            var sessionId = -1
+            try {
+                val installer = packageManager.packageInstaller
+                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                sessionId = installer.createSession(params)
+                installer.openSession(sessionId).use { session ->
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("تعذر قراءة ملف APK.")
+                    input.use { source ->
+                        session.openWrite("base.apk", 0, -1).use { output ->
+                            source.copyTo(output)
+                            session.fsync(output)
+                        }
+                    }
+                    val callback = Intent(this, MainActivity::class.java).apply {
+                        action = ACTION_INSTALL_STATUS
+                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    }
+                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+                    val statusPendingIntent = PendingIntent.getActivity(this, sessionId, callback, flags)
+                    session.commit(statusPendingIntent.intentSender)
+                }
+                runOnUiThread {
+                    statusMessage = "تم إرسال الملف إلى مُثبّت أندرويد. أكمل التأكيد على الشاشة."
+                    render()
+                    toast("أكمل تثبيت التطبيق من نافذة أندرويد.")
+                }
+            } catch (error: Exception) {
+                if (sessionId >= 0) {
+                    try { packageManager.packageInstaller.abandonSession(sessionId) } catch (_: Exception) { }
+                }
+                runOnUiThread {
+                    statusMessage = "تعذر تجهيز ملف APK للتثبيت."
+                    render()
+                    toast(error.message ?: "فشل تجهيز ملف التثبيت.")
+                }
+            }
+        }
+    }
+
+    private fun handleInstallStatus(result: Intent) {
+        val status = result.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            val confirmation: Intent? = if (Build.VERSION.SDK_INT >= 33) {
+                result.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                result.getParcelableExtra(Intent.EXTRA_INTENT)
+            }
+            if (confirmation != null) {
+                confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(confirmation)
+            } else {
+                toast("افتح إشعار مُثبّت أندرويد لإكمال التثبيت.")
+            }
+        } else if (status == PackageInstaller.STATUS_SUCCESS) {
+            statusMessage = "اكتمل تثبيت التطبيق."
+            render()
+            toast("تم تثبيت التطبيق بنجاح.")
+        } else {
+            val detail = result.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "رفض النظام تثبيت التطبيق."
+            statusMessage = "لم يكتمل التثبيت."
+            render()
+            toast("تعذر التثبيت: " + detail)
+        }
     }
 
     private fun cycleSort() {
