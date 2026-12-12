@@ -77,12 +77,76 @@ class DrawingView(context:Context):View(context) {
  private fun snap(x:Float,y:Float):Pair<Float,Float>{if(!snapEnabled)return x to y;var bx=x;var by=y;var best=16f/zoom;shapes.forEach{s->if(layers.firstOrNull{it.name==s.layer}?.visible!=true)return@forEach;val pts=mutableListOf(s.x1 to s.y1,s.x2 to s.y2);if(s.type==TOOL_LINE)pts.add((s.x1+s.x2)/2 to (s.y1+s.y2)/2);if(s.type==TOOL_CIRCLE)pts.add(s.x1 to s.y1);pts.forEach{val d=dist(x,y,it.first,it.second);if(d<best){best=d;bx=it.first;by=it.second}}};return bx to by}
  override fun onTouchEvent(e:MotionEvent):Boolean{
   scale.onTouchEvent(e)
-  if(e.pointerCount>1){val x=(e.getX(0)+e.getX(1))/2;val y=(e.getY(0)+e.getY(1))/2;if(multiX!=0f||multiY!=0f){panX+=x-multiX;panY+=y-multiY};multiX=x;multiY=y;invalidate();if(e.actionMasked==MotionEvent.ACTION_POINTER_UP){multiX=0f;multiY=0f};return true}
   when(e.actionMasked){
-   MotionEvent.ACTION_DOWN->{multiX=0f;multiY=0f;px=e.x;py=e.y;val q=snap((e.x-panX)/zoom,(e.y-panY)/zoom);sx=q.first;sy=q.second;lx=sx;ly=sy;if(tool==TOOL_SELECT){selected=hit(sx,sy);moving=selected>=0;panning=selected<0;changed=false}else{preview=CadShape(tool,sx,sy,sx,sy,currentLayer);drawing=true};invalidate();notifyInfo();return true}
-   MotionEvent.ACTION_MOVE->{val q=snap((e.x-panX)/zoom,(e.y-panY)/zoom);val x=q.first;val y=q.second;if(drawing){preview?.let{it.x2=x;it.y2=y}}else if(moving&&selected in shapes.indices){val dx=x-lx;val dy=y-ly;val s=shapes[selected];s.x1+=dx;s.y1+=dy;s.x2+=dx;s.y2+=dy;changed=true}else if(panning){panX+=e.x-px;panY+=e.y-py};lx=x;ly=y;px=e.x;py=e.y;invalidate();notifyInfo();return true}
-   MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{if(drawing){preview?.let{s->val w=exactW;val h=exactH;if(w!=null){when(s.type){TOOL_LINE->{val d=dist(s.x1,s.y1,s.x2,s.y2).coerceAtLeast(.001f);s.x2=s.x1+(s.x2-s.x1)/d*w;s.y2=s.y1+(s.y2-s.y1)/d*w};TOOL_RECT->{s.x2=s.x1+w;s.y2=s.y1+(h?:w)};TOOL_CIRCLE->{s.x2=s.x1+w/2;s.y2=s.y1}};exactW=null;exactH=null};shapes.add(s);selected=shapes.lastIndex;push()}}else if(changed)push();preview=null;drawing=false;moving=false;panning=false;changed=false;invalidate();notifyInfo();return true}
-  };return true
+   MotionEvent.ACTION_POINTER_DOWN -> {
+    val a=(e.actionIndex.coerceAtMost(e.pointerCount-1))
+    multiX=e.getX(a);multiY=e.getY(a)
+    drawing=false;preview=null;moving=false;panning=false;changed=false
+    return true
+   }
+   MotionEvent.ACTION_MOVE -> {
+    if(e.pointerCount>1){
+     val x=(e.getX(0)+e.getX(1))/2f;val y=(e.getY(0)+e.getY(1))/2f
+     if(multiX!=0f||multiY!=0f){panX+=x-multiX;panY+=y-multiY}
+     multiX=x;multiY=y;invalidate();return true
+    }
+   }
+   MotionEvent.ACTION_POINTER_UP -> {
+    val remaining=if(e.actionIndex==0) 1 else 0
+    if(remaining<e.pointerCount){
+     px=e.getX(remaining);py=e.getY(remaining)
+     lx=(px-panX)/zoom;ly=(py-panY)/zoom
+    }
+    multiX=0f;multiY=0f
+    return true
+   }
+  }
+  if(e.pointerCount>1)return true
+  when(e.actionMasked){
+   MotionEvent.ACTION_DOWN->{
+    multiX=0f;multiY=0f;px=e.x;py=e.y
+    val rawX=(e.x-panX)/zoom;val rawY=(e.y-panY)/zoom
+    val q=if(tool==TOOL_SELECT) rawX to rawY else snap(rawX,rawY)
+    sx=q.first;sy=q.second;lx=sx;ly=sy
+    if(tool==TOOL_SELECT){selected=hit(sx,sy);moving=selected>=0;panning=selected<0;changed=false}
+    else{preview=CadShape(tool,sx,sy,sx,sy,currentLayer);drawing=true}
+    invalidate();notifyInfo();return true
+   }
+   MotionEvent.ACTION_MOVE->{
+    val rawX=(e.x-panX)/zoom;val rawY=(e.y-panY)/zoom
+    val q=if(drawing) snap(rawX,rawY) else rawX to rawY
+    val x=q.first;val y=q.second
+    if(drawing){preview?.let{it.x2=x;it.y2=y}}
+    else if(moving&&selected in shapes.indices){
+     val dx=x-lx;val dy=y-ly;val shape=shapes[selected]
+     shape.x1+=dx;shape.y1+=dy;shape.x2+=dx;shape.y2+=dy;changed=true
+    }else if(panning){panX+=e.x-px;panY+=e.y-py}
+    lx=x;ly=y;px=e.x;py=e.y;invalidate();notifyInfo();return true
+   }
+   MotionEvent.ACTION_UP->{
+    if(drawing){
+     preview?.let{shape->
+      val w=exactW;val h=exactH
+      if(w!=null){
+       when(shape.type){
+        TOOL_LINE->{val d=dist(shape.x1,shape.y1,shape.x2,shape.y2);if(d>0f){shape.x2=shape.x1+(shape.x2-shape.x1)/d*w;shape.y2=shape.y1+(shape.y2-shape.y1)/d*w}}
+        TOOL_RECT->{shape.x2=shape.x1+w;shape.y2=shape.y1+(h?:w)}
+        TOOL_CIRCLE->{shape.x2=shape.x1+w/2f;shape.y2=shape.y1}
+       }
+       exactW=null;exactH=null
+      }
+      val valid=when(shape.type){TOOL_LINE->dist(shape.x1,shape.y1,shape.x2,shape.y2)>.01f;TOOL_RECT->abs(shape.x2-shape.x1)>.01f&&abs(shape.y2-shape.y1)>.01f;TOOL_CIRCLE->dist(shape.x1,shape.y1,shape.x2,shape.y2)>.01f;else->false}
+      if(valid){shapes.add(shape);selected=shapes.lastIndex;push()}
+     }
+    }else if(changed)push()
+    preview=null;drawing=false;moving=false;panning=false;changed=false;invalidate();notifyInfo();return true
+   }
+   MotionEvent.ACTION_CANCEL->{
+    preview=null;drawing=false;moving=false;panning=false;changed=false
+    invalidate();notifyInfo();return true
+   }
+  }
+  return true
  }
  private fun dist(x:Float,y:Float,a:Float,b:Float)=hypot((x-a).toDouble(),(y-b).toDouble()).toFloat()
  private fun hit(x:Float,y:Float):Int{for(i in shapes.indices.reversed()){val s=shapes[i];if(layers.firstOrNull{it.name==s.layer}?.visible!=true)continue;val d=14f/zoom;val ok=when(s.type){TOOL_LINE->segment(x,y,s.x1,s.y1,s.x2,s.y2)<d;TOOL_RECT->x in (min(s.x1,s.x2)-d)..(max(s.x1,s.x2)+d)&&y in (min(s.y1,s.y2)-d)..(max(s.y1,s.y2)+d);else->abs(dist(x,y,s.x1,s.y1)-dist(s.x1,s.y1,s.x2,s.y2))<d};if(ok)return i};return -1}
