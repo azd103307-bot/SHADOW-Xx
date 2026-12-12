@@ -338,7 +338,7 @@ class MainActivity : Activity() {
             setPadding(dp(4), dp(3), dp(4), dp(5))
         })
 
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val scroll = ScrollView(this)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         if (!current.exists() || !current.isDirectory || !current.canRead()) {
             list.addView(label("لا يمكن فتح هذا المجلد.", 13, textMuted, false).apply {
