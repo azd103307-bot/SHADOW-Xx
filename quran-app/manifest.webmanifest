@@ -1,13 +1,13 @@
 {
-  "name": "بايرل",
-  "short_name": "بايرل",
+  "name": "مصحف ٢",
+  "short_name": "مصحف ٢",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#07152f",
-  "theme_color": "#07152f",
-  "description": "بايرل: تطبيق للبحث عن الصور والفيديوهات والأصوات والاستماع إلى التلاوات.",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "description": "مصحف ٢: القرآن الكريم ومكتبة ملفات محفوظة للتشغيل دون إنترنت.",
   "icons": [
     {
       "src": "./icon.svg",
