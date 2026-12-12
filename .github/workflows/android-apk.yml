@@ -1,9 +1,9 @@
 name: Build Bayerl Android APK
-# Build Bayerl without the CAD workspace.
+# Build مصحف ٢ Android APK from the app assets.
 
 on:
   push:
-    branches: [main, build/android-apk-trigger]
+    branches: [main, build/android-apk-trigger, feature/mushaf-2-offline-library]
     paths:
       - 'android/**'
       - 'quran-app/**'
