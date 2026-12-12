@@ -3,7 +3,7 @@ name: Build Bayerl Android APK
 
 on:
   push:
-    branches: [main, build/android-apk-trigger]
+    branches: [main, build/android-apk-trigger, feature/mushaf-2-offline-library]
     paths:
       - 'android/**'
       - 'quran-app/**'
