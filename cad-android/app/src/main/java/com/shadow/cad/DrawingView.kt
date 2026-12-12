@@ -3,428 +3,94 @@ package com.shadow.cad
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.DashPathEffect
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.*
 
-data class CadShape(var type: String, var x1: Float, var y1: Float, var x2: Float, var y2: Float)
+data class CadLayer(var name:String,var color:Int,var visible:Boolean=true)
+data class CadShape(var type:String,var x1:Float,var y1:Float,var x2:Float,var y2:Float,var layer:String="0")
 
-class DrawingView(context: Context) : View(context) {
-    companion object {
-        const val TOOL_SELECT = "select"
-        const val TOOL_LINE = "line"
-        const val TOOL_RECT = "rect"
-        const val TOOL_CIRCLE = "circle"
-        private const val GRID_STEP = 25f
-        private const val MIN_ZOOM = 0.2f
-        private const val MAX_ZOOM = 8f
-    }
-
-    private val shapes = mutableListOf<CadShape>()
-    private var selectedIndex = -1
-    private var activeTool = TOOL_SELECT
-    private var gridEnabled = true
-    private var dimensionsEnabled = true
-    private var zoom = 1f
-    private var panX = 0f
-    private var panY = 0f
-    private var startWorldX = 0f
-    private var startWorldY = 0f
-    private var lastWorldX = 0f
-    private var lastWorldY = 0f
-    private var lastScreenX = 0f
-    private var lastScreenY = 0f
-    private var isDrawing = false
-    private var isMoving = false
-    private var isPanning = false
-    private var shapeChanged = false
-    private var previewShape: CadShape? = null
-    private var lastMultiX = 0f
-    private var lastMultiY = 0f
-    private val history = mutableListOf<String>()
-    private var historyIndex = -1
-    var onInfoChanged: ((String) -> Unit)? = null
-
-    private val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(27, 48, 67)
-        style = Paint.Style.STROKE
-        strokeWidth = 2f
-        strokeJoin = Paint.Join.ROUND
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(0, 137, 123)
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-    }
-    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(229, 235, 239)
-        style = Paint.Style.STROKE
-        strokeWidth = 0.7f
-    }
-    private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(205, 216, 224)
-        style = Paint.Style.STROKE
-        strokeWidth = 1.2f
-    }
-    private val previewPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(0, 137, 123)
-        style = Paint.Style.STROKE
-        strokeWidth = 2f
-        pathEffect = DashPathEffect(floatArrayOf(7f, 5f), 0f)
-    }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(82, 100, 113)
-        textSize = 12f
-        style = Paint.Style.FILL
-    }
-    private val scaleDetector = ScaleGestureDetector(context,
-        object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            override fun onScale(detector: ScaleGestureDetector): Boolean {
-                val oldZoom = zoom
-                val nextZoom = (zoom * detector.scaleFactor).coerceIn(MIN_ZOOM, MAX_ZOOM)
-                val worldX = (detector.focusX - panX) / oldZoom
-                val worldY = (detector.focusY - panY) / oldZoom
-                zoom = nextZoom
-                panX = detector.focusX - worldX * zoom
-                panY = detector.focusY - worldY * zoom
-                invalidate()
-                notifyInfo()
-                return true
-            }
-        })
-
-    init {
-        setBackgroundColor(Color.WHITE)
-        isFocusable = true
-        pushHistory()
-    }
-
-    fun setTool(tool: String) { activeTool = tool; previewShape = null; invalidate(); notifyInfo() }
-    fun getTool(): String = activeTool
-
-    fun toggleGrid(): Boolean { gridEnabled = !gridEnabled; invalidate(); return gridEnabled }
-    fun toggleDimensions(): Boolean { dimensionsEnabled = !dimensionsEnabled; invalidate(); return dimensionsEnabled }
-    fun zoomIn() = zoomAt(1.25f, width / 2f, height / 2f)
-    fun zoomOut() = zoomAt(0.8f, width / 2f, height / 2f)
-
-    fun resetView() {
-        zoom = 1f
-        panX = 0f
-        panY = 0f
-        invalidate()
-        notifyInfo()
-    }
-
-    private fun zoomAt(factor: Float, focusX: Float, focusY: Float) {
-        val old = zoom
-        val next = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
-        val wx = (focusX - panX) / old
-        val wy = (focusY - panY) / old
-        zoom = next
-        panX = focusX - wx * zoom
-        panY = focusY - wy * zoom
-        invalidate()
-        notifyInfo()
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        canvas.drawColor(Color.WHITE)
-        canvas.save()
-        canvas.translate(panX, panY)
-        canvas.scale(zoom, zoom)
-        if (gridEnabled) drawGrid(canvas)
-        shapes.forEachIndexed { index, shape ->
-            drawShape(canvas, shape, if (index == selectedIndex) selectedPaint else shapePaint)
-        }
-        previewShape?.let { drawShape(canvas, it, previewPaint) }
-        if (selectedIndex in shapes.indices && dimensionsEnabled) drawDimensions(canvas, shapes[selectedIndex])
-        canvas.restore()
-
-        val overlay = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(95, 109, 120)
-            textSize = 11f * resources.displayMetrics.density
-        }
-        canvas.drawText("مقياس " + String.format("%.1f", zoom) + "×",
-            12f * resources.displayMetrics.density, height - 12f * resources.displayMetrics.density, overlay)
-    }
-
-    private fun drawGrid(canvas: Canvas) {
-        val left = -panX / zoom
-        val top = -panY / zoom
-        val right = (width - panX) / zoom
-        val bottom = (height - panY) / zoom
-        var x = kotlin.math.floor(left / GRID_STEP).toInt() * GRID_STEP
-        while (x <= right) {
-            canvas.drawLine(x, top, x, bottom, if (abs(x) < 0.01f) axisPaint else gridPaint)
-            x += GRID_STEP
-        }
-        var y = kotlin.math.floor(top / GRID_STEP).toInt() * GRID_STEP
-        while (y <= bottom) {
-            canvas.drawLine(left, y, right, y, if (abs(y) < 0.01f) axisPaint else gridPaint)
-            y += GRID_STEP
-        }
-    }
-
-    private fun drawShape(canvas: Canvas, shape: CadShape, paint: Paint) {
-        when (shape.type) {
-            TOOL_LINE -> canvas.drawLine(shape.x1, shape.y1, shape.x2, shape.y2, paint)
-            TOOL_RECT -> canvas.drawRect(min(shape.x1, shape.x2), min(shape.y1, shape.y2),
-                max(shape.x1, shape.x2), max(shape.y1, shape.y2), paint)
-            TOOL_CIRCLE -> canvas.drawCircle(shape.x1, shape.y1, shapeSize(shape), paint)
-        }
-    }
-
-    private fun drawDimensions(canvas: Canvas, shape: CadShape) {
-        val p = Paint(textPaint).apply {
-            textSize = 12f / zoom.coerceAtLeast(0.35f)
-            color = Color.rgb(0, 110, 101)
-        }
-        val label: String
-        val x: Float
-        val y: Float
-        when (shape.type) {
-            TOOL_LINE -> {
-                label = String.format("%.2f", shapeSize(shape))
-                x = (shape.x1 + shape.x2) / 2f
-                y = (shape.y1 + shape.y2) / 2f - 8f / zoom
-            }
-            TOOL_RECT -> {
-                label = String.format("%.2f × %.2f", abs(shape.x2 - shape.x1), abs(shape.y2 - shape.y1))
-                x = min(shape.x1, shape.x2)
-                y = min(shape.y1, shape.y2) - 8f / zoom
-            }
-            TOOL_CIRCLE -> {
-                label = "قطر " + String.format("%.2f", shapeSize(shape) * 2f)
-                x = shape.x1 + shapeSize(shape) + 5f / zoom
-                y = shape.y1
-            }
-            else -> return
-        }
-        canvas.drawText(label, x, y, p)
-    }
-
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        scaleDetector.onTouchEvent(event)
-        if (event.pointerCount > 1) {
-            when (event.actionMasked) {
-                MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_MOVE -> {
-                    val cx = (event.getX(0) + event.getX(1)) / 2f
-                    val cy = (event.getY(0) + event.getY(1)) / 2f
-                    if (lastMultiX != 0f || lastMultiY != 0f) {
-                        panX += cx - lastMultiX
-                        panY += cy - lastMultiY
-                    }
-                    lastMultiX = cx
-                    lastMultiY = cy
-                    invalidate()
-                }
-                MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> { lastMultiX = 0f; lastMultiY = 0f }
-            }
-            return true
-        }
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                lastMultiX = 0f
-                lastMultiY = 0f
-                lastScreenX = event.x
-                lastScreenY = event.y
-                startWorldX = screenToWorldX(event.x)
-                startWorldY = screenToWorldY(event.y)
-                lastWorldX = startWorldX
-                lastWorldY = startWorldY
-                when (activeTool) {
-                    TOOL_SELECT -> {
-                        selectedIndex = hitTest(startWorldX, startWorldY)
-                        isMoving = selectedIndex >= 0
-                        isPanning = selectedIndex < 0
-                        shapeChanged = false
-                    }
-                    else -> {
-                        previewShape = CadShape(activeTool, startWorldX, startWorldY, startWorldX, startWorldY)
-                        isDrawing = true
-                    }
-                }
-                invalidate()
-                notifyInfo()
-                return true
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val wx = screenToWorldX(event.x)
-                val wy = screenToWorldY(event.y)
-                if (isDrawing) {
-                    previewShape = CadShape(activeTool, startWorldX, startWorldY, wx, wy)
-                } else if (isMoving && selectedIndex in shapes.indices) {
-                    val dx = wx - lastWorldX
-                    val dy = wy - lastWorldY
-                    val shape = shapes[selectedIndex]
-                    shape.x1 += dx; shape.y1 += dy; shape.x2 += dx; shape.y2 += dy
-                    shapeChanged = shapeChanged || abs(dx) + abs(dy) > 0.001f
-                } else if (isPanning) {
-                    panX += event.x - lastScreenX
-                    panY += event.y - lastScreenY
-                }
-                lastWorldX = wx; lastWorldY = wy
-                lastScreenX = event.x; lastScreenY = event.y
-                invalidate()
-                if (isDrawing) notifyInfo()
-                return true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (isDrawing) {
-                    val preview = previewShape
-                    if (preview != null && shapeSize(preview) > 2f) {
-                        shapes.add(preview)
-                        selectedIndex = shapes.lastIndex
-                        pushHistory()
-                    }
-                } else if (shapeChanged) pushHistory()
-                previewShape = null
-                isDrawing = false; isMoving = false; isPanning = false; shapeChanged = false
-                invalidate()
-                notifyInfo()
-                return true
-            }
-        }
-        return true
-    }
-
-    private fun shapeSize(shape: CadShape): Float =
-        hypot((shape.x2 - shape.x1).toDouble(), (shape.y2 - shape.y1).toDouble()).toFloat()
-
-    private fun screenToWorldX(x: Float) = (x - panX) / zoom
-    private fun screenToWorldY(y: Float) = (y - panY) / zoom
-
-    private fun hitTest(x: Float, y: Float): Int {
-        val tolerance = 14f / zoom
-        for (i in shapes.indices.reversed()) {
-            val s = shapes[i]
-            val hit = when (s.type) {
-                TOOL_LINE -> distanceToSegment(x, y, s.x1, s.y1, s.x2, s.y2) <= tolerance
-                TOOL_RECT -> x >= min(s.x1, s.x2) - tolerance && x <= max(s.x1, s.x2) + tolerance &&
-                    y >= min(s.y1, s.y2) - tolerance && y <= max(s.y1, s.y2) + tolerance
-                TOOL_CIRCLE -> abs(hypot((x - s.x1).toDouble(), (y - s.y1).toDouble()).toFloat() - shapeSize(s)) <= tolerance
-                else -> false
-            }
-            if (hit) return i
-        }
-        return -1
-    }
-
-    private fun distanceToSegment(px: Float, py: Float, x1: Float, y1: Float, x2: Float, y2: Float): Float {
-        val dx = x2 - x1
-        val dy = y2 - y1
-        if (dx == 0f && dy == 0f) return hypot((px - x1).toDouble(), (py - y1).toDouble()).toFloat()
-        val t = (((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)).coerceIn(0f, 1f)
-        val qx = x1 + t * dx
-        val qy = y1 + t * dy
-        return hypot((px - qx).toDouble(), (py - qy).toDouble()).toFloat()
-    }
-
-    fun deleteSelected() {
-        if (selectedIndex !in shapes.indices) return
-        shapes.removeAt(selectedIndex)
-        selectedIndex = -1
-        pushHistory()
-        invalidate()
-        notifyInfo()
-    }
-
-    fun undo() { if (historyIndex > 0) { historyIndex--; restoreHistory() } }
-    fun redo() { if (historyIndex < history.lastIndex) { historyIndex++; restoreHistory() } }
-    fun canUndo() = historyIndex > 0
-    fun canRedo() = historyIndex in 0 until history.lastIndex
-
-    private fun pushHistory() {
-        val snapshot = exportJson()
-        while (history.size > historyIndex + 1) history.removeAt(history.lastIndex)
-        if (history.lastOrNull() != snapshot) {
-            history.add(snapshot)
-            historyIndex = history.lastIndex
-        }
-    }
-
-    private fun restoreHistory() {
-        importJson(history[historyIndex], resetHistory = false)
-        invalidate()
-        notifyInfo()
-    }
-
-    fun exportJson(): String {
-        val root = JSONObject()
-        root.put("format", "shadow-cad")
-        root.put("version", 1)
-        val items = JSONArray()
-        shapes.forEach { shape ->
-            val item = JSONObject()
-            item.put("type", shape.type)
-            item.put("x1", shape.x1.toDouble())
-            item.put("y1", shape.y1.toDouble())
-            item.put("x2", shape.x2.toDouble())
-            item.put("y2", shape.y2.toDouble())
-            items.put(item)
-        }
-        root.put("shapes", items)
-        return root.toString(2)
-    }
-
-    fun importJson(json: String, resetHistory: Boolean = true) {
-        val root = JSONObject(json)
-        require(root.optString("format") == "shadow-cad") { "هذا ليس ملف مشروع للرسم الهندسي." }
-        val items = root.optJSONArray("shapes") ?: JSONArray()
-        val loaded = mutableListOf<CadShape>()
-        for (i in 0 until items.length()) {
-            val item = items.getJSONObject(i)
-            val type = item.getString("type")
-            require(type in setOf(TOOL_LINE, TOOL_RECT, TOOL_CIRCLE)) { "نوع شكل غير معروف." }
-            loaded.add(CadShape(type, item.getDouble("x1").toFloat(), item.getDouble("y1").toFloat(),
-                item.getDouble("x2").toFloat(), item.getDouble("y2").toFloat()))
-        }
-        shapes.clear()
-        shapes.addAll(loaded)
-        selectedIndex = -1
-        previewShape = null
-        if (resetHistory) {
-            history.clear()
-            historyIndex = -1
-            pushHistory()
-        }
-        invalidate()
-        notifyInfo()
-    }
-
-    fun getSelectionInfo(): String {
-        if (selectedIndex !in shapes.indices) return "اختر أداة ثم ارسم. استخدم إصبعين للتكبير والتحريك."
-        val shape = shapes[selectedIndex]
-        return when (shape.type) {
-            TOOL_LINE -> "خط • الطول: " + String.format("%.2f", shapeSize(shape)) + " وحدة"
-            TOOL_RECT -> "مستطيل • العرض: " + String.format("%.2f", abs(shape.x2 - shape.x1)) +
-                " • الارتفاع: " + String.format("%.2f", abs(shape.y2 - shape.y1)) + " وحدة"
-            TOOL_CIRCLE -> "دائرة • القطر: " + String.format("%.2f", shapeSize(shape) * 2f) + " وحدة"
-            else -> "عنصر محدد"
-        }
-    }
-
-    private fun notifyInfo() {
-        val info = if (isDrawing && previewShape != null) {
-            val p = previewShape!!
-            when (p.type) {
-                TOOL_LINE -> "الطول: " + String.format("%.2f", shapeSize(p)) + " وحدة"
-                TOOL_RECT -> "العرض: " + String.format("%.2f", abs(p.x2 - p.x1)) +
-                    " • الارتفاع: " + String.format("%.2f", abs(p.y2 - p.y1))
-                TOOL_CIRCLE -> "القطر: " + String.format("%.2f", shapeSize(p) * 2f) + " وحدة"
-                else -> getSelectionInfo()
-            }
-        } else getSelectionInfo()
-        onInfoChanged?.invoke(info)
-    }
+class DrawingView(context:Context):View(context) {
+ companion object {
+  const val TOOL_SELECT="select"; const val TOOL_LINE="line"; const val TOOL_RECT="rect"; const val TOOL_CIRCLE="circle"
+ }
+ val layers= mutableListOf(CadLayer("0",Color.rgb(27,48,67)))
+ var currentLayer="0"; private set
+ var snapEnabled=true; private set
+ private val shapes=mutableListOf<CadShape>()
+ private var selected=-1; private var tool=TOOL_SELECT
+ private var grid=true; private var dimensions=true
+ private var zoom=1f; private var panX=0f; private var panY=0f
+ private var drawing=false; private var moving=false; private var panning=false; private var changed=false
+ private var sx=0f; private var sy=0f; private var lx=0f; private var ly=0f; private var px=0f; private var py=0f
+ private var preview:CadShape?=null; private var multiX=0f; private var multiY=0f
+ private var exactW:Float?=null; private var exactH:Float?=null
+ private val history= mutableListOf<String>(); private var hi=-1
+ var onInfoChanged:((String)->Unit)?=null
+ private val line=Paint(3).apply{style=Paint.Style.STROKE;strokeWidth=2f;color=Color.DKGRAY}
+ private val chosen=Paint(3).apply{style=Paint.Style.STROKE;strokeWidth=3f;color=Color.rgb(0,137,123)}
+ private val gridPaint=Paint(3).apply{style=Paint.Style.STROKE;strokeWidth=.7f;color=0xffe5ebef.toInt()}
+ private val dash=Paint(3).apply{style=Paint.Style.STROKE;strokeWidth=2f;color=Color.rgb(0,137,123);pathEffect=DashPathEffect(floatArrayOf(7f,5f),0f)}
+ private val text=Paint(3).apply{color=0xff006e65.toInt();textSize=12f}
+ private val scale=ScaleGestureDetector(context,object:ScaleGestureDetector.SimpleOnScaleGestureListener(){
+  override fun onScale(d:ScaleGestureDetector):Boolean {
+   val old=zoom; val next=(zoom*d.scaleFactor).coerceIn(.2f,8f)
+   val wx=(d.focusX-panX)/old; val wy=(d.focusY-panY)/old
+   zoom=next;panX=d.focusX-wx*zoom;panY=d.focusY-wy*zoom;invalidate();return true
+  }
+ })
+ init{setBackgroundColor(Color.WHITE);push()}
+ fun setTool(t:String){tool=t;invalidate();notifyInfo()}
+ fun toggleGrid():Boolean{grid=!grid;invalidate();return grid}
+ fun toggleDimensions():Boolean{dimensions=!dimensions;invalidate();return dimensions}
+ fun toggleSnap():Boolean{snapEnabled=!snapEnabled;invalidate();return snapEnabled}
+ fun zoomIn()=zoomAt(1.25f); fun zoomOut()=zoomAt(.8f)
+ private fun zoomAt(f:Float){val old=zoom;val n=(zoom*f).coerceIn(.2f,8f);val x=(width/2f-panX)/old;val y=(height/2f-panY)/old;zoom=n;panX=width/2f-x*n;panY=height/2f-y*n;invalidate()}
+ fun resetView(){zoom=1f;panX=0f;panY=0f;invalidate()}
+ fun setExactDimensions(w:Float,h:Float=w){require(w>0&&h>0);exactW=w;exactH=h;if(tool==TOOL_SELECT)tool=TOOL_LINE}
+ fun setCurrentLayer(n:String){require(layers.any{it.name==n&&it.visible});currentLayer=n;notifyInfo()}
+ fun addLayer(n:String,c:Int){require(n.isNotBlank()&&layers.none{it.name.equals(n,true)});layers.add(CadLayer(n.trim(),c));currentLayer=n.trim();push();invalidate()}
+ fun renameLayer(old:String,n:String){require(n.isNotBlank()&&layers.none{it.name.equals(n,true)&&it.name!=old});layers.first{it.name==old}.name=n;shapes.filter{it.layer==old}.forEach{it.layer=n};if(currentLayer==old)currentLayer=n;push();invalidate()}
+ fun setLayerColor(n:String,c:Int){layers.first{it.name==n}.color=c;push();invalidate()}
+ fun toggleLayerVisibility(n:String):Boolean{val l=layers.first{it.name==n};l.visible=!l.visible;if(!l.visible&&currentLayer==n)currentLayer=layers.firstOrNull{it.visible}?.name?: "0";invalidate();return l.visible}
+ fun deleteSelected(){if(selected !in shapes.indices)return;shapes.removeAt(selected);selected=-1;push();invalidate();notifyInfo()}
+ fun undo(){if(hi>0){hi--;load(history[hi],false)}}
+ fun redo(){if(hi<history.lastIndex){hi++;load(history[hi],false)}}
+ fun canUndo()=hi>0;fun canRedo()=hi in 0 until history.lastIndex
+ private fun push(){val s=exportJson();while(history.size>hi+1)history.removeAt(history.lastIndex);if(history.lastOrNull()!=s){history.add(s);hi=history.lastIndex}}
+ override fun onDraw(c:Canvas){
+  super.onDraw(c);c.drawColor(Color.WHITE);c.save();c.translate(panX,panY);c.scale(zoom,zoom)
+  if(grid){val l=-panX/zoom;val t=-panY/zoom;val r=(width-panX)/zoom;val b=(height-panY)/zoom;var x=floor(l/25)*25;while(x<r){c.drawLine(x,t,x,b,gridPaint);x+=25};var y=floor(t/25)*25;while(y<b){c.drawLine(l,y,r,y,gridPaint);y+=25}}
+  shapes.forEachIndexed{i,s->val layer=layers.firstOrNull{it.name==s.layer};if(layer?.visible==true){line.color=layer.color;drawShape(c,s,if(i==selected)chosen else line)}}
+  preview?.let{drawShape(c,it,dash)}
+  if(selected in shapes.indices&&dimensions)drawMeasure(c,shapes[selected])
+  c.restore()
+ }
+ private fun drawShape(c:Canvas,s:CadShape,p:Paint){when(s.type){TOOL_LINE->c.drawLine(s.x1,s.y1,s.x2,s.y2,p);TOOL_RECT->c.drawRect(min(s.x1,s.x2),min(s.y1,s.y2),max(s.x1,s.x2),max(s.y1,s.y2),p);TOOL_CIRCLE->c.drawCircle(s.x1,s.y1,dist(s.x1,s.y1,s.x2,s.y2),p)}}
+ private fun drawMeasure(c:Canvas,s:CadShape){val label=when(s.type){TOOL_LINE->"%.2f mm".format(Locale.US,dist(s.x1,s.y1,s.x2,s.y2));TOOL_RECT->"%.2f × %.2f mm".format(Locale.US,abs(s.x2-s.x1),abs(s.y2-s.y1));else->"D %.2f mm".format(Locale.US,dist(s.x1,s.y1,s.x2,s.y2)*2)};text.textSize=12f/zoom;c.drawText(label,s.x1,s.y1-8/zoom,text)}
+ private fun snap(x:Float,y:Float):Pair<Float,Float>{if(!snapEnabled)return x to y;var bx=x;var by=y;var best=16f/zoom;shapes.forEach{s->if(layers.firstOrNull{it.name==s.layer}?.visible!=true)return@forEach;val pts=mutableListOf(s.x1 to s.y1,s.x2 to s.y2);if(s.type==TOOL_LINE)pts.add((s.x1+s.x2)/2 to (s.y1+s.y2)/2);if(s.type==TOOL_CIRCLE)pts.add(s.x1 to s.y1);pts.forEach{val d=dist(x,y,it.first,it.second);if(d<best){best=d;bx=it.first;by=it.second}}};return bx to by}
+ override fun onTouchEvent(e:MotionEvent):Boolean{
+  scale.onTouchEvent(e)
+  if(e.pointerCount>1){val x=(e.getX(0)+e.getX(1))/2;val y=(e.getY(0)+e.getY(1))/2;if(multiX!=0f||multiY!=0f){panX+=x-multiX;panY+=y-multiY};multiX=x;multiY=y;invalidate();if(e.actionMasked==MotionEvent.ACTION_POINTER_UP){multiX=0f;multiY=0f};return true}
+  when(e.actionMasked){
+   MotionEvent.ACTION_DOWN->{multiX=0f;multiY=0f;px=e.x;py=e.y;val q=snap((e.x-panX)/zoom,(e.y-panY)/zoom);sx=q.first;sy=q.second;lx=sx;ly=sy;if(tool==TOOL_SELECT){selected=hit(sx,sy);moving=selected>=0;panning=selected<0;changed=false}else{preview=CadShape(tool,sx,sy,sx,sy,currentLayer);drawing=true};invalidate();notifyInfo();return true}
+   MotionEvent.ACTION_MOVE->{val q=snap((e.x-panX)/zoom,(e.y-panY)/zoom);val x=q.first;val y=q.second;if(drawing){preview?.let{it.x2=x;it.y2=y}}else if(moving&&selected in shapes.indices){val dx=x-lx;val dy=y-ly;val s=shapes[selected];s.x1+=dx;s.y1+=dy;s.x2+=dx;s.y2+=dy;changed=true}else if(panning){panX+=e.x-px;panY+=e.y-py};lx=x;ly=y;px=e.x;py=e.y;invalidate();notifyInfo();return true}
+   MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{if(drawing){preview?.let{s->val w=exactW;val h=exactH;if(w!=null){when(s.type){TOOL_LINE->{val d=dist(s.x1,s.y1,s.x2,s.y2).coerceAtLeast(.001f);s.x2=s.x1+(s.x2-s.x1)/d*w;s.y2=s.y1+(s.y2-s.y1)/d*w};TOOL_RECT->{s.x2=s.x1+w;s.y2=s.y1+(h?:w)};TOOL_CIRCLE->{s.x2=s.x1+w/2;s.y2=s.y1}};exactW=null;exactH=null};shapes.add(s);selected=shapes.lastIndex;push()}}else if(changed)push();preview=null;drawing=false;moving=false;panning=false;changed=false;invalidate();notifyInfo();return true}
+  };return true
+ }
+ private fun dist(x:Float,y:Float,a:Float,b:Float)=hypot((x-a).toDouble(),(y-b).toDouble()).toFloat()
+ private fun hit(x:Float,y:Float):Int{for(i in shapes.indices.reversed()){val s=shapes[i];if(layers.firstOrNull{it.name==s.layer}?.visible!=true)continue;val d=14f/zoom;val ok=when(s.type){TOOL_LINE->segment(x,y,s.x1,s.y1,s.x2,s.y2)<d;TOOL_RECT->x in (min(s.x1,s.x2)-d)..(max(s.x1,s.x2)+d)&&y in (min(s.y1,s.y2)-d)..(max(s.y1,s.y2)+d);else->abs(dist(x,y,s.x1,s.y1)-dist(s.x1,s.y1,s.x2,s.y2))<d};if(ok)return i};return -1}
+ private fun segment(x:Float,y:Float,a:Float,b:Float,c:Float,d:Float):Float{val dx=c-a;val dy=d-b;val t=if(dx*dx+dy*dy==0f)0f else (((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)).coerceIn(0f,1f);return dist(x,y,a+t*dx,b+t*dy)}
+ fun exportJson():String{val root=JSONObject().put("format","shadow-cad").put("version",2).put("currentLayer",currentLayer);val la=JSONArray();layers.forEach{la.put(JSONObject().put("name",it.name).put("color",it.color).put("visible",it.visible))};val a=JSONArray();shapes.forEach{s->a.put(JSONObject().put("type",s.type).put("x1",s.x1).put("y1",s.y1).put("x2",s.x2).put("y2",s.y2).put("layer",s.layer))};return root.put("layers",la).put("shapes",a).toString(2)}
+ fun importJson(json:String){load(json,true)}
+ private fun load(json:String,reset:Boolean){val o=JSONObject(json);require(o.optString("format")=="shadow-cad");val ls=mutableListOf<CadLayer>();val la=o.optJSONArray("layers");if(la!=null)for(i in 0 until la.length()){val l=la.getJSONObject(i);ls.add(CadLayer(l.getString("name"),l.optInt("color",Color.DKGRAY),l.optBoolean("visible",true)))};if(ls.isEmpty())ls.add(CadLayer("0",Color.DKGRAY));val ss=mutableListOf<CadShape>();val a=o.optJSONArray("shapes")?:JSONArray();for(i in 0 until a.length()){val s=a.getJSONObject(i);val layer=s.optString("layer","0");if(ls.none{it.name==layer})ls.add(CadLayer(layer,Color.DKGRAY));ss.add(CadShape(s.getString("type"),s.getDouble("x1").toFloat(),s.getDouble("y1").toFloat(),s.getDouble("x2").toFloat(),s.getDouble("y2").toFloat(),layer))};layers.clear();layers.addAll(ls);shapes.clear();shapes.addAll(ss);currentLayer=o.optString("currentLayer","0").takeIf{n->layers.any{it.name==n&&it.visible}}?:layers.first().name;selected=-1;if(reset){history.clear();hi=-1;push()};invalidate();notifyInfo()}
+ fun exportDxf():String{fun n(v:Float)=String.format(Locale.US,"%.4f",v);fun ln(layer:String,x:Float,y:Float,a:Float,b:Float)="0$nLINE$n8$n$layer$n10$n${n(x)}$n20$n${n(-y)}$n30$n0$n11$n${n(a)}$n21$n${n(-b)}$n31$n0$n";fun layer(s:String)=s.replace(Regex("[^A-Za-z0-9_-]"),"_").ifBlank{"Layer"};val o=StringBuilder("0$nSECTION$n2$nHEADER$n9$n$$INSUNITS$n70$n4$n0$nENDSEC$n0$nSECTION$n2$nTABLES$n0$nTABLE$n2$nLAYER$n70$n${layers.size}$n");layers.forEach{l->o.append("0$nLAYER$n2$n").append(layer(l.name)).append("$n70$n").append(if(l.visible)0 else 1).append("$n62$n").append(colorIndex(l.color)).append("$n6$nCONTINUOUS$n")};o.append("0$nENDTAB$n0$nENDSEC$n0$nSECTION$n2$nENTITIES$n");shapes.forEach{s->val l=layers.firstOrNull{it.name==s.layer};if(l?.visible==false)return@forEach;val name=layer(s.layer);when(s.type){TOOL_LINE->o.append(ln(name,s.x1,s.y1,s.x2,s.y2));TOOL_CIRCLE->o.append("0$nCIRCLE$n8$n$name$n10$n${n(s.x1)}$n20$n${n(-s.y1)}$n30$n0$n40$n${n(dist(s.x1,s.y1,s.x2,s.y2))}$n");TOOL_RECT->{val x=min(s.x1,s.x2);val X=max(s.x1,s.x2);val y=min(s.y1,s.y2);val Y=max(s.y1,s.y2);o.append(ln(name,x,y,X,y)).append(ln(name,X,y,X,Y)).append(ln(name,X,Y,x,Y)).append(ln(name,x,Y,x,y))}}};return o.append("0$nENDSEC$n0$nEOF$n").toString().replace("$","\\")}
+ private fun colorIndex(c:Int)=when{Color.red(c)>200&&Color.green(c)<100->1;Color.green(c)>150->3;Color.blue(c)>150->5;else->7}
+ fun getSelectionInfo():String{if(selected !in shapes.indices)return "الطبقة: $currentLayer • وحدات الرسم mm";val s=shapes[selected];return "${s.type} • ${s.layer} • "+String.format(Locale.US,"%.2f mm",dist(s.x1,s.y1,s.x2,s.y2))}
+ private fun notifyInfo(){onInfoChanged?.invoke(getSelectionInfo())}
 }
