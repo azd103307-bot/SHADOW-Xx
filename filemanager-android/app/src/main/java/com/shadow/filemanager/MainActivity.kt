@@ -562,6 +562,7 @@ class MainActivity : Activity() {
         clipboardIsCut = cut
         selectedPaths[activePane].clear()
         statusMessage = if (cut) "تم تجهيز " + selected.size + " عنصر للنقل. افتح المجلد المطلوب ثم اختر لصق من القائمة." else "تم نسخ " + selected.size + " عنصر. افتح المجلد المطلوب ثم اختر لصق من القائمة."
+        toast(statusMessage)
         render()
     }
 
@@ -851,11 +852,13 @@ class MainActivity : Activity() {
                 val result = operation()
                 runOnUiThread {
                     statusMessage = result
+                    toast(result)
                     render()
                 }
             } catch (error: Exception) {
                 runOnUiThread {
                     statusMessage = "تعذرت العملية: " + (error.message ?: "خطأ غير معروف")
+                    toast(statusMessage)
                     render()
                 }
             }
