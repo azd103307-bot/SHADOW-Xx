@@ -201,31 +201,32 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(44), dp(46)))
         page.addView(searchRow)
 
-        val toolsScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-        }
+        val selectedCount = selectedPaths[activePane].size
+        val toolsScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val toolsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(9), 0, dp(8))
         }
-        toolsRow.addView(actionButton("＋ مجلد") { createEntry(true) })
-        toolsRow.addView(actionButton("＋ ملف") { createEntry(false) })
-        toolsRow.addView(actionButton("نسخ") { copySelection(false) })
-        toolsRow.addView(actionButton("قص") { copySelection(true) })
-        toolsRow.addView(actionButton("لصق") { pasteClipboard() })
-        toolsRow.addView(actionButton("إعادة تسمية") { renameSelection() })
-        toolsRow.addView(actionButton("حذف") { deleteSelection() })
-        toolsRow.addView(actionButton("مشاركة") { shareSelection() })
-        toolsRow.addView(actionButton("ترتيب") { cycleSort() })
-        toolsRow.addView(actionButton("تحديد الكل") { selectAllVisible() })
-        toolsRow.addView(actionButton("إلغاء التحديد") {
-            selectedPaths[activePane].clear()
-            statusMessage = "تم إلغاء التحديد."
-            render()
-        })
+        if (selectedCount > 0) {
+            toolsRow.addView(actionButton("✓ تحديد الكل") { selectAllVisible() })
+            toolsRow.addView(actionButton("نسخ") { copySelection(false) })
+            toolsRow.addView(actionButton("قص") { copySelection(true) })
+            toolsRow.addView(actionButton("لصق") { pasteClipboard() })
+            toolsRow.addView(actionButton("إعادة تسمية") { renameSelection() })
+            toolsRow.addView(actionButton("حذف") { deleteSelection() })
+            toolsRow.addView(actionButton("مشاركة") { shareSelection() })
+            toolsRow.addView(actionButton("إلغاء") { selectedPaths[activePane].clear(); statusMessage = "تم إلغاء التحديد."; render() })
+        } else {
+            toolsRow.addView(actionButton("＋ مجلد") { createEntry(true) })
+            toolsRow.addView(actionButton("＋ ملف") { createEntry(false) })
+            toolsRow.addView(actionButton("لصق") { pasteClipboard() })
+            toolsRow.addView(actionButton("ترتيب") { cycleSort() })
+            toolsRow.addView(actionButton("تحديد الكل") { selectAllVisible() })
+        }
         toolsScroll.addView(toolsRow)
         page.addView(toolsScroll)
+        if (selectedCount > 0) page.addView(label("تم تحديد $selectedCount عنصر", 12, accent, true).apply { setPadding(dp(3), 0, dp(3), dp(7)) })
 
         val status = label(statusMessage, 11, textMuted, false).apply {
             setPadding(dp(3), dp(2), dp(3), dp(8))
@@ -383,7 +384,7 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(10), dp(11), dp(10), dp(11))
             background = rounded(if (selected) Color.rgb(40, 73, 112) else itemBg, 12)
             setOnClickListener { onFileClicked(file, paneIndex) }
             setOnLongClickListener {
@@ -395,7 +396,7 @@ class MainActivity : Activity() {
                 true
             }
         }
-        val icon = label(fileIcon(file), 21, textMain, false).apply {
+        val icon = label(fileIcon(file), 27, textMain, false).apply {
             gravity = Gravity.CENTER
             background = rounded(Color.rgb(42, 54, 72), 10)
             setPadding(dp(7), dp(7), dp(7), dp(7))
@@ -405,14 +406,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(9), 0, dp(3), 0)
         }
-        details.addView(label(file.name, 13, textMain, true).apply { maxLines = 1 })
+        details.addView(label(file.name, 15, textMain, true).apply { maxLines = 1 })
         val info = if (file.isDirectory) {
             val number = try { file.list()?.size ?: 0 } catch (_: Exception) { 0 }
             "مجلد • " + number + " عنصر"
         } else {
             formatBytes(file.length()) + " • " + DateFormat.getDateInstance(DateFormat.SHORT).format(Date(file.lastModified()))
         }
-        details.addView(label(info, 10, textMuted, false).apply { maxLines = 1 })
+        details.addView(label(info, 11, textMuted, false).apply { maxLines = 1 })
         row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
         if (selected) row.addView(label("✓", 18, green, true).apply { setPadding(dp(5), 0, dp(2), 0) })
         return row
@@ -664,20 +665,57 @@ class MainActivity : Activity() {
     }
 
     private fun openFile(file: File) {
+        val ext = file.extension.lowercase(Locale.ROOT)
+        if (ext in setOf("txt", "md", "log", "csv", "json", "xml", "html", "htm", "css", "js", "kt", "java", "py", "sh", "yml", "yaml", "ini", "properties")) {
+            editTextFile(file)
+            return
+        }
         try {
             val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, mimeType(file))
+                setDataAndType(uri, if (ext == "apk") "application/vnd.android.package-archive" else mimeType(file))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(intent, "فتح باستخدام"))
+            if (ext == "apk") {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                    AlertDialog.Builder(this).setTitle("السماح بتثبيت التطبيقات")
+                        .setMessage("اسمح لملفاتي بتثبيت التطبيقات من هذا المصدر، ثم ارجع وافتح ملف APK مرة أخرى.")
+                        .setPositiveButton("فتح الإعدادات") { _, _ ->
+                            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName)))
+                        }.setNegativeButton("إلغاء", null).show()
+                    return
+                }
+                startActivity(intent)
+            } else startActivity(Intent.createChooser(intent, "فتح باستخدام"))
         } catch (_: Exception) {
-            AlertDialog.Builder(this)
-                .setTitle(file.name)
-                .setMessage("لم يتم العثور على تطبيق لفتح الملف.\n" + file.absolutePath)
-                .setPositiveButton("حسنًا", null)
-                .show()
+            AlertDialog.Builder(this).setTitle(file.name)
+                .setMessage("تعذر فتح الملف أو لا يوجد تطبيق مناسب.\\n" + file.absolutePath)
+                .setPositiveButton("حسنًا", null).show()
         }
+    }
+
+    private fun editTextFile(file: File) {
+        try {
+            val editor = EditText(this).apply {
+                setText(file.readText(Charsets.UTF_8))
+                setTextColor(textMain); setHintTextColor(textMuted); textSize = 14f
+                gravity = Gravity.TOP or Gravity.START; minLines = 12; maxLines = 22
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                setPadding(dp(12), dp(10), dp(12), dp(10)); background = rounded(itemBg, 12)
+            }
+            val scroll = ScrollView(this).apply { setPadding(dp(12), dp(8), dp(12), 0); addView(editor) }
+            AlertDialog.Builder(this).setTitle("تحرير: " + file.name).setView(scroll)
+                .setNegativeButton("إلغاء", null)
+                .setNeutralButton("حفظ نسخة") { _, _ ->
+                    val copy = File(file.parentFile, file.nameWithoutExtension + "-edited." + file.extension)
+                    try { copy.writeText(editor.text.toString(), Charsets.UTF_8); toast("تم حفظ النسخة: " + copy.name); render() }
+                    catch (_: Exception) { toast("تعذر حفظ الملف.") }
+                }
+                .setPositiveButton("حفظ") { _, _ ->
+                    try { file.writeText(editor.text.toString(), Charsets.UTF_8); statusMessage = "تم حفظ التعديلات."; render() }
+                    catch (_: Exception) { toast("تعذر حفظ التعديلات.") }
+                }.show()
+        } catch (_: Exception) { toast("لا يمكن قراءة هذا الملف كنص UTF-8.") }
     }
 
     private fun cycleSort() {
