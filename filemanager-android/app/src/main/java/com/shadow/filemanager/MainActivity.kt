@@ -59,11 +59,11 @@ class MainActivity : Activity() {
         status = text(if (treeUri == null) "اختر مجلدًا لمنح التطبيق صلاحية الوصول." else "اضغط على مجلد لفتحه، أو اضغط مطولًا لتحديد ملف.",12,muted,false)
         page.addView(status)
         val panes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        panes.addView(makePane("المجلد الأول",left,true), LinearLayout.LayoutParams(0,0,1f))
+        panes.addView(makePane("المجلد الأول",left,true), LinearLayout.LayoutParams(0,-1,1f))
         if (split) {
             val line = android.view.View(this).apply { setBackgroundColor(Color.DKGRAY) }
             panes.addView(line, LinearLayout.LayoutParams(1,-1))
-            panes.addView(makePane("المجلد الثاني",right,false), LinearLayout.LayoutParams(0,0,1f))
+            panes.addView(makePane("المجلد الثاني",right,false), LinearLayout.LayoutParams(0,-1,1f))
         }
         page.addView(panes, LinearLayout.LayoutParams(-1,0,1f))
         setContentView(page)
