@@ -203,7 +203,6 @@ class MainActivity : Activity() {
 
         val toolsScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            fillViewport = false
         }
         val toolsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
