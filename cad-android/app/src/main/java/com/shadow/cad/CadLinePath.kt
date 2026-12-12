@@ -64,7 +64,7 @@ internal class CadLinePath {
     fun submit(value: String): CadLineInputResult {
         return when (val input = CadLineInputParser.parse(value)) {
             is CadLineInput.Absolute -> {
-                val point = CadLinePoint(input.point.x, -input.point.y)
+                val point = CadLinePoint(input.point.x, if (input.point.y == 0f) 0f else -input.point.y)
                 if (!isActive) {
                     begin(point)
                     CadLineInputResult(
