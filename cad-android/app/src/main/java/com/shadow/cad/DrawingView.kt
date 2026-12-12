@@ -113,12 +113,12 @@ class DrawingView(context:Context):View(context) {
  private fun zoomAt(f:Float){val old=zoom;val n=(zoom*f).coerceIn(.2f,8f);val x=(width/2f-panX)/old;val y=(height/2f-panY)/old;zoom=n;panX=width/2f-x*n;panY=height/2f-y*n;invalidate()}
  fun resetView(){zoom=1f;panX=0f;panY=0f;invalidate()}
  fun setExactDimensions(w:Float,h:Float=w){require(w>0&&h>0);exactW=w;exactH=h;if(tool==TOOL_SELECT)tool=TOOL_LINE}
- fun setCurrentLayer(n:String){require(layers.any{it.name==n&&it.visible});currentLayer=n;notifyInfo()}
+ fun setCurrentLayer(n:String){require(layers.any{it.name==n&&it.visible});if(currentLayer!=n&&lineChainActive)finishLine();currentLayer=n;notifyInfo()}
  fun addLayer(n:String,c:Int){require(n.isNotBlank()&&layers.none{it.name.equals(n,true)});layers.add(CadLayer(n.trim(),c));currentLayer=n.trim();push();invalidate()}
  fun renameLayer(old:String,n:String){require(n.isNotBlank()&&layers.none{it.name.equals(n,true)&&it.name!=old});layers.first{it.name==old}.name=n;shapes.filter{it.layer==old}.forEach{it.layer=n};if(currentLayer==old)currentLayer=n;push();invalidate()}
  fun setLayerColor(n:String,c:Int){layers.first{it.name==n}.color=c;push();invalidate()}
- fun toggleLayerVisibility(n:String):Boolean{val l=layers.first{it.name==n};l.visible=!l.visible;if(!l.visible&&currentLayer==n)currentLayer=layers.firstOrNull{it.visible}?.name?: "0";invalidate();return l.visible}
- fun deleteSelected(){if(selected !in shapes.indices)return;shapes.removeAt(selected);selected=-1;push();invalidate();notifyInfo()}
+ fun toggleLayerVisibility(n:String):Boolean{val l=layers.first{it.name==n};l.visible=!l.visible;if(!l.visible&&currentLayer==n){if(lineChainActive)finishLine();currentLayer=layers.firstOrNull{it.visible}?.name?: "0"};invalidate();return l.visible}
+ fun deleteSelected(){if(selected !in shapes.indices)return;val target=shapes[selected];if(lineChainSegments.any{it===target})finishLine();shapes.removeAt(selected);selected=-1;push();invalidate();notifyInfo()}
  fun undo(){if(hi>0){hi--;load(history[hi],false)}}
  fun redo(){if(hi<history.lastIndex){hi++;load(history[hi],false)}}
  fun canUndo()=hi>0;fun canRedo()=hi in 0 until history.lastIndex
