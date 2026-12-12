@@ -71,7 +71,7 @@ class DrawingView(context:Context):View(context) {
  fun closeLine():Boolean{
   if(tool!=TOOL_LINE||!lineChainActive||lineChainSegments.isEmpty())return false
   val segment=linePath.close()?:return false
-  addLineShape(segment);push();invalidate();notifyInfo();return true
+  addLineShape(segment);lineChainSegments.clear();push();invalidate();notifyInfo();return true
  }
  private fun beginLineAt(x:Float,y:Float){
   linePath.begin(CadLinePoint(x,y));selected=-1
