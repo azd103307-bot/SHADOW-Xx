@@ -715,7 +715,7 @@ class MainActivity : Activity() {
             handleInstallStatus(source)
             return
         }
-        if (source.action != Intent.ACTION_VIEW && source.action != Intent.ACTION_SEND) return
+        if (source.action != Intent.ACTION_VIEW && source.action != Intent.ACTION_SEND && source.action != "android.intent.action.INSTALL_PACKAGE") return
         val uri = source.data
             ?: source.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
             ?: source.clipData?.getItemAt(0)?.uri
