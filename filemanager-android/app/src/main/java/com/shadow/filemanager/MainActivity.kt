@@ -33,13 +33,13 @@ import java.util.Locale
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
-    private val pageBg = Color.rgb(14, 18, 26)
-    private val cardBg = Color.rgb(25, 32, 44)
-    private val itemBg = Color.rgb(31, 40, 54)
-    private val accent = Color.rgb(76, 145, 255)
-    private val textMain = Color.rgb(241, 245, 251)
-    private val textMuted = Color.rgb(154, 169, 190)
-    private val green = Color.rgb(81, 190, 145)
+    private val pageBg = Color.WHITE
+    private val cardBg = Color.WHITE
+    private val itemBg = Color.WHITE
+    private val accent = Color.rgb(0, 137, 123)
+    private val textMain = Color.rgb(28, 31, 34)
+    private val textMuted = Color.rgb(105, 110, 115)
+    private val green = Color.rgb(0, 137, 123)
 
     private val storageRoot: File by lazy { Environment.getExternalStorageDirectory() }
     private val currentPaths = arrayOf("", "")
@@ -160,98 +160,27 @@ class MainActivity : Activity() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(14), dp(12), dp(14), dp(8))
             setBackgroundColor(pageBg)
         }
-
+        val selectedCount = selectedPaths[activePane].size
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            setBackgroundColor(Color.rgb(245, 247, 247))
         }
-        val logo = label("SF", 16, Color.WHITE, true).apply {
+        val pathText = label(displayPath(File(currentPaths[activePane])), 13, textMain, true).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+        }
+        header.addView(pathText, LinearLayout.LayoutParams(0, dp(42), 1f))
+        header.addView(label(if (selectedCount > 0) selectedCount.toString() + " محدد" else visibleFiles(activePane).size.toString() + " عنصر", 12, accent, true).apply {
             gravity = Gravity.CENTER
-            background = rounded(accent, 15)
-            setPadding(dp(13), dp(10), dp(13), dp(10))
-        }
-        header.addView(logo)
-        val titleBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), 0, 0, 0)
-        }
-        titleBox.addView(label("ملفاتي", 21, textMain, true))
-        titleBox.addView(label("إدارة ملفات الهاتف", 11, textMuted, false))
-        header.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(actionButton(if (splitMode) "لوحة واحدة" else "لوحتان") {
-            splitMode = !splitMode
-            render()
-        }, LinearLayout.LayoutParams(-2, dp(42)))
+            setPadding(dp(7), 0, dp(7), 0)
+        })
+        header.addView(actionButton("⋮") { showMoreMenu() }, LinearLayout.LayoutParams(dp(42), dp(40)))
         page.addView(header)
-
-        page.addView(storageCard(), LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(12)
-            bottomMargin = dp(10)
-        })
-
-        val searchRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val input = EditText(this).apply {
-            setSingleLine(true)
-            textSize = 14f
-            setTextColor(textMain)
-            setHintTextColor(textMuted)
-            hint = "ابحث داخل المجلد الحالي..."
-            inputType = InputType.TYPE_CLASS_TEXT
-            setPadding(dp(12), 0, dp(12), 0)
-            background = rounded(itemBg, 13)
-            setText(searchTerms[activePane])
-        }
-        searchInput = input
-        searchRow.addView(input, LinearLayout.LayoutParams(0, dp(46), 1f))
-        searchRow.addView(actionButton("بحث") { runSearch(input.text.toString()) }, LinearLayout.LayoutParams(dp(66), dp(46)).apply {
-            marginStart = dp(7)
-        })
-        searchRow.addView(actionButton("×") {
-            searchTerms[activePane] = ""
-            searchResults[activePane] = null
-            searching[activePane] = false
-            render()
-        }, LinearLayout.LayoutParams(dp(44), dp(46)))
-        page.addView(searchRow)
-
-        val selectedCount = selectedPaths[activePane].size
-        val toolsScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        val toolsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(9), 0, dp(8))
-        }
-        if (selectedCount > 0) {
-            toolsRow.addView(actionButton("✓ تحديد الكل") { selectAllVisible() })
-            toolsRow.addView(actionButton("نسخ") { copySelection(false) })
-            toolsRow.addView(actionButton("قص") { copySelection(true) })
-            toolsRow.addView(actionButton("لصق") { pasteClipboard() })
-            toolsRow.addView(actionButton("إعادة تسمية") { renameSelection() })
-            toolsRow.addView(actionButton("حذف") { deleteSelection() })
-            toolsRow.addView(actionButton("مشاركة") { shareSelection() })
-            toolsRow.addView(actionButton("إلغاء") { selectedPaths[activePane].clear(); statusMessage = "تم إلغاء التحديد."; render() })
-        } else {
-            toolsRow.addView(actionButton("＋ مجلد") { createEntry(true) })
-            toolsRow.addView(actionButton("＋ ملف") { createEntry(false) })
-            toolsRow.addView(actionButton("لصق") { pasteClipboard() })
-            toolsRow.addView(actionButton("ترتيب") { cycleSort() })
-            toolsRow.addView(actionButton("تحديد الكل") { selectAllVisible() })
-        }
-        toolsScroll.addView(toolsRow)
-        page.addView(toolsScroll)
-        if (selectedCount > 0) page.addView(label("تم تحديد $selectedCount عنصر", 12, accent, true).apply { setPadding(dp(3), 0, dp(3), dp(7)) })
-
-        val status = label(statusMessage, 11, textMuted, false).apply {
-            setPadding(dp(3), dp(2), dp(3), dp(8))
-        }
-        statusView = status
-        page.addView(status)
+        page.addView(View(this).apply { setBackgroundColor(Color.rgb(220, 224, 224)) }, LinearLayout.LayoutParams(-1, dp(1)))
 
         val panes = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -259,20 +188,94 @@ class MainActivity : Activity() {
         }
         if (splitMode) {
             panes.addView(makePane(0), LinearLayout.LayoutParams(0, -1, 1f))
-            val separator = View(this).apply { setBackgroundColor(Color.rgb(55, 68, 88)) }
-            panes.addView(separator, LinearLayout.LayoutParams(dp(1), -1))
+            panes.addView(View(this).apply { setBackgroundColor(Color.rgb(220, 224, 224)) }, LinearLayout.LayoutParams(dp(1), -1))
             panes.addView(makePane(1), LinearLayout.LayoutParams(0, -1, 1f))
         } else {
             panes.addView(makePane(activePane), LinearLayout.LayoutParams(-1, -1))
         }
         page.addView(panes, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        page.addView(label("اضغط لفتح • ضغط مطول للتحديد • النسخ أو القص ثم اللصق", 10, textMuted, false).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(3))
-        })
-
+        if (selectedCount > 0) {
+            val bottom = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(7), dp(4), dp(7))
+                setBackgroundColor(accent)
+            }
+            bottom.addView(bottomAction("نسخ") { copySelection(false) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            bottom.addView(bottomAction("نقل") { copySelection(true) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            bottom.addView(bottomAction("إعادة تسمية") { renameSelection() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            bottom.addView(bottomAction("حذف") { deleteSelection() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            bottom.addView(bottomAction("المزيد") { showSelectionMoreMenu() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            page.addView(bottom)
+        }
         setContentView(page)
+    }
+
+    private fun bottomAction(value: String, action: () -> Unit): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(3), 0, dp(3), 0)
+            setOnClickListener { action() }
+        }
+    }
+
+    private fun showMoreMenu() {
+        val options = arrayOf("بحث داخل المجلد", "إنشاء مجلد", "إنشاء ملف", "لصق هنا", "ترتيب الملفات", "تحديد الكل", "إلغاء التحديد", if (splitMode) "إخفاء اللوحة الثانية" else "عرض لوحتين", "صلاحية التخزين")
+        AlertDialog.Builder(this).setTitle("خيارات الملفات").setItems(options) { _, which ->
+            when (which) {
+                0 -> showSearchDialog()
+                1 -> createEntry(true)
+                2 -> createEntry(false)
+                3 -> pasteClipboard()
+                4 -> cycleSort()
+                5 -> selectAllVisible()
+                6 -> { selectedPaths[activePane].clear(); render() }
+                7 -> { splitMode = !splitMode; render() }
+                8 -> openPermissionSettings()
+            }
+        }.show()
+    }
+
+    private fun showSelectionMoreMenu() {
+        val options = arrayOf("مشاركة", "تحديد الكل", "نسخ المسار", "إلغاء التحديد")
+        AlertDialog.Builder(this).setTitle("المزيد").setItems(options) { _, which ->
+            when (which) {
+                0 -> shareSelection()
+                1 -> selectAllVisible()
+                2 -> {
+                    val paths = selectedNow().joinToString("\\n") { it.absolutePath }
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("مسارات الملفات", paths))
+                    toast("تم نسخ المسارات.")
+                }
+                3 -> { selectedPaths[activePane].clear(); render() }
+            }
+        }.show()
+    }
+
+    private fun showSearchDialog() {
+        val field = EditText(this).apply {
+            setSingleLine(true)
+            hint = "اكتب اسم الملف أو المجلد"
+            setText(searchTerms[activePane])
+            setTextColor(textMain)
+        }
+        AlertDialog.Builder(this).setTitle("بحث").setView(field)
+            .setNegativeButton("إلغاء", null)
+            .setNeutralButton("مسح") { _, _ ->
+                searchTerms[activePane] = ""
+                searchResults[activePane] = null
+                searching[activePane] = false
+                render()
+            }
+            .setPositiveButton("بحث") { _, _ -> runSearch(field.text.toString()) }
+            .show()
     }
 
     private fun storageCard(): View {
@@ -311,8 +314,8 @@ class MainActivity : Activity() {
     private fun makePane(index: Int): View {
         val pane = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(7), dp(8), dp(7), dp(7))
-            background = rounded(if (activePane == index) Color.rgb(30, 43, 61) else cardBg, 16)
+            setPadding(0, 0, 0, 0)
+            setBackgroundColor(Color.WHITE)
             setOnClickListener {
                 if (activePane != index) {
                     activePane = index
@@ -321,23 +324,18 @@ class MainActivity : Activity() {
             }
         }
         val current = File(currentPaths[index])
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        if (splitMode) {
+            val splitHeader = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(6), dp(4), dp(6), dp(4))
+            }
+            splitHeader.addView(label(if (index == 0) "اللوحة 1" else "اللوحة 2", 11, textMuted, true), LinearLayout.LayoutParams(0, dp(34), 1f))
+            splitHeader.addView(actionButton("↑") { activePane = index; goUp(index) }, LinearLayout.LayoutParams(dp(38), dp(34)))
+            splitHeader.addView(actionButton("⟳") { activePane = index; searchTerms[index] = ""; searchResults[index] = null; render() }, LinearLayout.LayoutParams(dp(38), dp(34)))
+            pane.addView(splitHeader)
         }
-        val title = if (index == 0) "المجلد الأول" else "المجلد الثاني"
-        val titleColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titleColumn.addView(label(title + if (activePane == index) " • نشطة" else "", 13, textMain, true))
-        titleColumn.addView(label(displayPath(current), 10, textMuted, false).apply { maxLines = 2 })
-        top.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(actionButton("↑") { activePane = index; goUp(index) }, LinearLayout.LayoutParams(dp(42), dp(38)))
-        top.addView(actionButton("⟳") { activePane = index; searchTerms[index] = ""; searchResults[index] = null; render() },
-            LinearLayout.LayoutParams(dp(42), dp(38)).apply { marginStart = dp(5) })
-        pane.addView(top)
-        pane.addView(View(this).apply { setBackgroundColor(Color.rgb(52, 65, 84)) }, LinearLayout.LayoutParams(-1, dp(1)).apply {
-            topMargin = dp(8)
-            bottomMargin = dp(5)
-        })
+        pane.addView(View(this).apply { setBackgroundColor(Color.rgb(230, 232, 232)) }, LinearLayout.LayoutParams(-1, dp(1)))
 
         if (!hasStorageAccess()) {
             pane.addView(label("يلزم منح إذن إدارة كل الملفات لعرض المجلدات.", 13, textMuted, false).apply {
@@ -353,12 +351,10 @@ class MainActivity : Activity() {
         } else {
             visible.size.toString() + " عنصر"
         }
-        pane.addView(label(countText, 10, textMuted, false).apply {
-            setPadding(dp(4), dp(3), dp(4), dp(5))
-        })
+        if (searching[index]) pane.addView(label(countText, 10, textMuted, false).apply { setPadding(dp(8), dp(3), dp(8), dp(3)) })
 
         val scroll = ScrollView(this)
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
         if (!current.exists() || !current.isDirectory || !current.canRead()) {
             list.addView(label("لا يمكن فتح هذا المجلد.", 13, textMuted, false).apply {
                 gravity = Gravity.CENTER
@@ -403,8 +399,8 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(11), dp(10), dp(11))
-            background = rounded(if (selected) Color.rgb(40, 73, 112) else itemBg, 12)
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setBackgroundColor(if (selected) Color.rgb(220, 242, 239) else Color.WHITE)
             setOnClickListener { onFileClicked(file, paneIndex) }
             setOnLongClickListener {
                 activePane = paneIndex
@@ -417,7 +413,7 @@ class MainActivity : Activity() {
         }
         val icon = label(fileIcon(file), 27, textMain, false).apply {
             gravity = Gravity.CENTER
-            background = rounded(Color.rgb(42, 54, 72), 10)
+            background = rounded(Color.rgb(255, 244, 214), 8)
             setPadding(dp(7), dp(7), dp(7), dp(7))
         }
         row.addView(icon)
@@ -432,7 +428,7 @@ class MainActivity : Activity() {
         } else {
             formatBytes(file.length()) + " • " + DateFormat.getDateInstance(DateFormat.SHORT).format(Date(file.lastModified()))
         }
-        details.addView(label(info, 11, textMuted, false).apply { maxLines = 1 })
+        details.addView(label(if (file.isDirectory) info + " • " + DateFormat.getDateInstance(DateFormat.SHORT).format(Date(file.lastModified())) else info, 11, textMuted, false).apply { maxLines = 1 })
         row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
         if (selected) row.addView(label("✓", 18, green, true).apply { setPadding(dp(5), 0, dp(2), 0) })
         return row
