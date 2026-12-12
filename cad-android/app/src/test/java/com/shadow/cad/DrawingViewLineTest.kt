@@ -64,7 +64,7 @@ class DrawingViewLineTest {
     }
 
     @Test
-    fun undoRestoresPreviousEndpointAndCloseConnectsToOrigin() {
+    fun closeConnectsToOriginAndEndsTheLineCommand() {
         val path = CadLinePath()
         path.submit("0,0")
         path.submit("100,0")
@@ -75,14 +75,25 @@ class DrawingViewLineTest {
         assertEquals(CadLinePoint(100f, -50f), closing!!.start)
         assertEquals(CadLinePoint(0f, 0f), closing.end)
         assertEquals(3, path.segments.size)
+        assertTrue(!path.isActive)
+        assertNull(path.close())
+    }
 
-        assertNotNull(path.undo())
-        assertEquals(CadLinePoint(100f, -50f), path.current)
-        assertEquals(2, path.segments.size)
+    @Test
+    fun undoRestoresPreviousEndpointDuringAnActiveLineCommand() {
+        val path = CadLinePath()
+        path.submit("0,0")
+        path.submit("100,0")
+        path.submit("@0,50")
 
         assertNotNull(path.undo())
         assertEquals(CadLinePoint(100f, 0f), path.current)
         assertEquals(1, path.segments.size)
+
+        assertNotNull(path.undo())
+        assertEquals(CadLinePoint(0f, 0f), path.current)
+        assertEquals(0, path.segments.size)
+        assertTrue(path.isActive)
     }
 
     @Test
