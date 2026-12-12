@@ -366,7 +366,12 @@ class MainActivity : Activity() {
                 setPadding(dp(10), dp(30), dp(10), dp(30))
             })
         } else {
-            visible.forEach { file -> list.addView(fileRow(file, index)) }
+            visible.forEachIndexed { position, file ->
+                list.addView(fileRow(file, index))
+                if (position < visible.lastIndex) list.addView(View(this).apply {
+                    setBackgroundColor(Color.rgb(232, 234, 234))
+                }, LinearLayout.LayoutParams(-1, dp(1)))
+            }
         }
         scroll.addView(list)
         pane.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -555,7 +560,8 @@ class MainActivity : Activity() {
         if (selected.isEmpty()) return toast("حدد عنصرًا واحدًا على الأقل بالضغط المطول.")
         clipboardFiles = selected
         clipboardIsCut = cut
-        statusMessage = if (cut) "تم تجهيز " + selected.size + " عنصر للنقل." else "تم نسخ " + selected.size + " عنصر."
+        selectedPaths[activePane].clear()
+        statusMessage = if (cut) "تم تجهيز " + selected.size + " عنصر للنقل. افتح المجلد المطلوب ثم اختر لصق من القائمة." else "تم نسخ " + selected.size + " عنصر. افتح المجلد المطلوب ثم اختر لصق من القائمة."
         render()
     }
 
@@ -934,7 +940,7 @@ class MainActivity : Activity() {
             isClickable = true
             isFocusable = true
             setPadding(dp(11), dp(7), dp(11), dp(7))
-            background = rounded(Color.rgb(40, 54, 73), 12)
+            background = rounded(Color.rgb(232, 238, 237), 10)
             setOnClickListener { action() }
             layoutParams = LinearLayout.LayoutParams(-2, dp(40)).apply {
                 marginStart = dp(4)
