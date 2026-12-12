@@ -92,22 +92,22 @@ class DrawingView(context:Context):View(context) {
  private fun load(json:String,reset:Boolean){val o=JSONObject(json);require(o.optString("format")=="shadow-cad");val ls=mutableListOf<CadLayer>();val la=o.optJSONArray("layers");if(la!=null)for(i in 0 until la.length()){val l=la.getJSONObject(i);ls.add(CadLayer(l.getString("name"),l.optInt("color",Color.DKGRAY),l.optBoolean("visible",true)))};if(ls.isEmpty())ls.add(CadLayer("0",Color.DKGRAY));val ss=mutableListOf<CadShape>();val a=o.optJSONArray("shapes")?:JSONArray();for(i in 0 until a.length()){val s=a.getJSONObject(i);val layer=s.optString("layer","0");if(ls.none{it.name==layer})ls.add(CadLayer(layer,Color.DKGRAY));ss.add(CadShape(s.getString("type"),s.getDouble("x1").toFloat(),s.getDouble("y1").toFloat(),s.getDouble("x2").toFloat(),s.getDouble("y2").toFloat(),layer))};layers.clear();layers.addAll(ls);shapes.clear();shapes.addAll(ss);currentLayer=o.optString("currentLayer","0").takeIf{n->layers.any{it.name==n&&it.visible}}?:layers.first().name;selected=-1;if(reset){history.clear();hi=-1;push()};invalidate();notifyInfo()}
  fun exportDxf(): String {
   val out = StringBuilder()
-  out.append("0\\nSECTION\\n2\\nHEADER\\n9\\n\\$INSUNITS\\n70\\n4\\n0\\nENDSEC\\n")
-  out.append("0\\nSECTION\\n2\\nTABLES\\n0\\nTABLE\\n2\\nLAYER\\n70\\n").append(layers.size).append("\\n")
+  out.append("0\nSECTION\n2\nHEADER\n9\n\$INSUNITS\n70\n4\n0\nENDSEC\n")
+  out.append("0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n").append(layers.size).append("\n")
   layers.forEach { layer ->
-   out.append("0\\nLAYER\\n2\\n").append(dxfLayerName(layer.name))
-    .append("\\n70\\n").append(if (layer.visible) 0 else 1)
-    .append("\\n62\\n").append(colorIndex(layer.color)).append("\\n6\\nCONTINUOUS\\n")
+   out.append("0\nLAYER\n2\n").append(dxfLayerName(layer.name))
+    .append("\n70\n").append(if (layer.visible) 0 else 1)
+    .append("\n62\n").append(colorIndex(layer.color)).append("\n6\nCONTINUOUS\n")
   }
-  out.append("0\\nENDTAB\\n0\\nENDSEC\\n0\\nSECTION\\n2\\nENTITIES\\n")
+  out.append("0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n")
   shapes.forEach { shape ->
    if (layers.firstOrNull { it.name == shape.layer }?.visible == false) return@forEach
    val layerName = dxfLayerName(shape.layer)
    when (shape.type) {
     TOOL_LINE -> appendDxfLine(out, layerName, shape.x1, shape.y1, shape.x2, shape.y2)
-    TOOL_CIRCLE -> out.append("0\\nCIRCLE\\n8\\n").append(layerName)
-     .append("\\n10\\n").append(dxfNum(shape.x1)).append("\\n20\\n").append(dxfNum(-shape.y1))
-     .append("\\n30\\n0\\n40\\n").append(dxfNum(dist(shape.x1,shape.y1,shape.x2,shape.y2))).append("\\n")
+    TOOL_CIRCLE -> out.append("0\nCIRCLE\n8\n").append(layerName)
+     .append("\n10\n").append(dxfNum(shape.x1)).append("\n20\n").append(dxfNum(-shape.y1))
+     .append("\n30\n0\n40\n").append(dxfNum(dist(shape.x1,shape.y1,shape.x2,shape.y2))).append("\n")
     TOOL_RECT -> {
      val left=min(shape.x1,shape.x2); val right=max(shape.x1,shape.x2)
      val top=min(shape.y1,shape.y2); val bottom=max(shape.y1,shape.y2)
@@ -118,14 +118,14 @@ class DrawingView(context:Context):View(context) {
     }
    }
   }
-  return out.append("0\\nENDSEC\\n0\\nEOF\\n").toString()
+  return out.append("0\nENDSEC\n0\nEOF\n").toString()
  }
  private fun dxfNum(value:Float)=String.format(Locale.US,"%.4f",value)
  private fun dxfLayerName(value:String)=value.replace(Regex("[^A-Za-z0-9_-]"),"_").ifBlank { "Layer" }
  private fun appendDxfLine(out:StringBuilder,layer:String,x:Float,y:Float,a:Float,b:Float) {
-  out.append("0\\nLINE\\n8\\n").append(layer).append("\\n10\\n").append(dxfNum(x))
-   .append("\\n20\\n").append(dxfNum(-y)).append("\\n30\\n0\\n11\\n").append(dxfNum(a))
-   .append("\\n21\\n").append(dxfNum(-b)).append("\\n31\\n0\\n")
+  out.append("0\nLINE\n8\n").append(layer).append("\n10\n").append(dxfNum(x))
+   .append("\n20\n").append(dxfNum(-y)).append("\n30\n0\n11\n").append(dxfNum(a))
+   .append("\n21\n").append(dxfNum(-b)).append("\n31\n0\n")
  }
  private fun colorIndex(c:Int)=when{Color.red(c)>200&&Color.green(c)<100->1;Color.green(c)>150->3;Color.blue(c)>150->5;else->7}
  fun getSelectionInfo():String{if(selected !in shapes.indices)return "الطبقة: $currentLayer • وحدات الرسم mm";val s=shapes[selected];return "${s.type} • ${s.layer} • "+String.format(Locale.US,"%.2f mm",dist(s.x1,s.y1,s.x2,s.y2))}
