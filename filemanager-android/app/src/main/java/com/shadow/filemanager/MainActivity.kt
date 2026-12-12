@@ -248,7 +248,7 @@ class MainActivity : Activity() {
                 0 -> shareSelection()
                 1 -> selectAllVisible()
                 2 -> {
-                    val paths = selectedNow().joinToString("\\n") { it.absolutePath }
+                    val paths = selectedNow().joinToString("\n") { it.absolutePath }
                     val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("مسارات الملفات", paths))
                     toast("تم نسخ المسارات.")
