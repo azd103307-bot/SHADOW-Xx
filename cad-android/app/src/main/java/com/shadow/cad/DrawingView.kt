@@ -244,9 +244,17 @@ class DrawingView(context:Context):View(context) {
  private fun dist(x:Float,y:Float,a:Float,b:Float)=hypot((x-a).toDouble(),(y-b).toDouble()).toFloat()
  private fun hit(x:Float,y:Float):Int{for(i in shapes.indices.reversed()){val s=shapes[i];if(layers.firstOrNull{it.name==s.layer}?.visible!=true)continue;val d=14f/zoom;val ok=when(s.type){TOOL_LINE->segment(x,y,s.x1,s.y1,s.x2,s.y2)<d;TOOL_RECT->x in (min(s.x1,s.x2)-d)..(max(s.x1,s.x2)+d)&&y in (min(s.y1,s.y2)-d)..(max(s.y1,s.y2)+d);else->abs(dist(x,y,s.x1,s.y1)-dist(s.x1,s.y1,s.x2,s.y2))<d};if(ok)return i};return -1}
  private fun segment(x:Float,y:Float,a:Float,b:Float,c:Float,d:Float):Float{val dx=c-a;val dy=d-b;val t=if(dx*dx+dy*dy==0f)0f else (((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)).coerceIn(0f,1f);return dist(x,y,a+t*dx,b+t*dy)}
- fun exportJson():String{val root=JSONObject().put("format","shadow-cad").put("version",2).put("currentLayer",currentLayer);val la=JSONArray();layers.forEach{la.put(JSONObject().put("name",it.name).put("color",it.color).put("visible",it.visible))};val a=JSONArray();shapes.forEach{s->a.put(JSONObject().put("type",s.type).put("x1",s.x1).put("y1",s.y1).put("x2",s.x2).put("y2",s.y2).put("layer",s.layer))};return root.put("layers",la).put("shapes",a).toString(2)}
+ fun exportJson():String = CadDocumentCodec.encode(layers,shapes,currentLayer)
  fun importJson(json:String){load(json,true)}
- private fun load(json:String,reset:Boolean){linePath.finish();choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false;val o=JSONObject(json);require(o.optString("format")=="shadow-cad");val ls=mutableListOf<CadLayer>();val la=o.optJSONArray("layers");if(la!=null)for(i in 0 until la.length()){val l=la.getJSONObject(i);ls.add(CadLayer(l.getString("name"),l.optInt("color",Color.DKGRAY),l.optBoolean("visible",true)))};if(ls.isEmpty())ls.add(CadLayer("0",Color.DKGRAY));val ss=mutableListOf<CadShape>();val a=o.optJSONArray("shapes")?:JSONArray();for(i in 0 until a.length()){val s=a.getJSONObject(i);val layer=s.optString("layer","0");if(ls.none{it.name==layer})ls.add(CadLayer(layer,Color.DKGRAY));ss.add(CadShape(s.getString("type"),s.getDouble("x1").toFloat(),s.getDouble("y1").toFloat(),s.getDouble("x2").toFloat(),s.getDouble("y2").toFloat(),layer))};layers.clear();layers.addAll(ls);shapes.clear();shapes.addAll(ss);currentLayer=o.optString("currentLayer","0").takeIf{n->layers.any{it.name==n&&it.visible}}?:layers.first().name;selected=-1;if(reset){history.clear();hi=-1;push()};invalidate();notifyInfo()}
+ private fun load(json:String,reset:Boolean){
+  linePath.finish();choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false
+  val document=CadDocumentCodec.decode(json)
+  layers.clear();layers.addAll(document.layers)
+  shapes.clear();shapes.addAll(document.shapes)
+  currentLayer=document.currentLayer;selected=-1
+  if(reset){history.clear();hi=-1;push()}
+  invalidate();notifyInfo()
+ }
  fun exportDxf(): String {
   val out = StringBuilder()
   out.append("0\nSECTION\n2\nHEADER\n9\n\$INSUNITS\n70\n4\n0\nENDSEC\n")
