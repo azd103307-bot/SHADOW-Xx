@@ -90,7 +90,43 @@ class DrawingView(context:Context):View(context) {
  fun exportJson():String{val root=JSONObject().put("format","shadow-cad").put("version",2).put("currentLayer",currentLayer);val la=JSONArray();layers.forEach{la.put(JSONObject().put("name",it.name).put("color",it.color).put("visible",it.visible))};val a=JSONArray();shapes.forEach{s->a.put(JSONObject().put("type",s.type).put("x1",s.x1).put("y1",s.y1).put("x2",s.x2).put("y2",s.y2).put("layer",s.layer))};return root.put("layers",la).put("shapes",a).toString(2)}
  fun importJson(json:String){load(json,true)}
  private fun load(json:String,reset:Boolean){val o=JSONObject(json);require(o.optString("format")=="shadow-cad");val ls=mutableListOf<CadLayer>();val la=o.optJSONArray("layers");if(la!=null)for(i in 0 until la.length()){val l=la.getJSONObject(i);ls.add(CadLayer(l.getString("name"),l.optInt("color",Color.DKGRAY),l.optBoolean("visible",true)))};if(ls.isEmpty())ls.add(CadLayer("0",Color.DKGRAY));val ss=mutableListOf<CadShape>();val a=o.optJSONArray("shapes")?:JSONArray();for(i in 0 until a.length()){val s=a.getJSONObject(i);val layer=s.optString("layer","0");if(ls.none{it.name==layer})ls.add(CadLayer(layer,Color.DKGRAY));ss.add(CadShape(s.getString("type"),s.getDouble("x1").toFloat(),s.getDouble("y1").toFloat(),s.getDouble("x2").toFloat(),s.getDouble("y2").toFloat(),layer))};layers.clear();layers.addAll(ls);shapes.clear();shapes.addAll(ss);currentLayer=o.optString("currentLayer","0").takeIf{n->layers.any{it.name==n&&it.visible}}?:layers.first().name;selected=-1;if(reset){history.clear();hi=-1;push()};invalidate();notifyInfo()}
- fun exportDxf():String{fun n(v:Float)=String.format(Locale.US,"%.4f",v);fun ln(layer:String,x:Float,y:Float,a:Float,b:Float)="0\nLINE\n8\n$layer\n10\n${n(x)}\n20\n${n(-y)}\n30\n0\n11\n${n(a)}\n21\n${n(-b)}\n31\n0\n";fun layer(s:String)=s.replace(Regex("[^A-Za-z0-9_-]"),"_").ifBlank{"Layer"};val o=StringBuilder("0\nSECTION\n2\nHEADER\n9\n\$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n${layers.size}\n");layers.forEach{l->o.append("0\nLAYER\n2\n").append(layer(l.name)).append("\n70\n").append(if(l.visible)0 else 1).append("\n62\n").append(colorIndex(l.color)).append("\n6\nCONTINUOUS\n")};o.append("0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n");shapes.forEach{s->val l=layers.firstOrNull{it.name==s.layer};if(l?.visible==false)return@forEach;val name=layer(s.layer);when(s.type){TOOL_LINE->o.append(ln(name,s.x1,s.y1,s.x2,s.y2));TOOL_CIRCLE->o.append("0\nCIRCLE\n8\n${name}\n10\n${n(s.x1)}\n20\n${n(-s.y1)}\n30\n0\n40\n${n(dist(s.x1,s.y1,s.x2,s.y2))}\n");TOOL_RECT->{val x=min(s.x1,s.x2);val X=max(s.x1,s.x2);val y=min(s.y1,s.y2);val Y=max(s.y1,s.y2);o.append(ln(name,x,y,X,y)).append(ln(name,X,y,X,Y)).append(ln(name,X,Y,x,Y)).append(ln(name,x,Y,x,y))}}};return o.append("0\nENDSEC\n0\nEOF\n").toString()}
+ fun exportDxf(): String {
+  val out = StringBuilder()
+  out.append("0\\nSECTION\\n2\\nHEADER\\n9\\n\\$INSUNITS\\n70\\n4\\n0\\nENDSEC\\n")
+  out.append("0\\nSECTION\\n2\\nTABLES\\n0\\nTABLE\\n2\\nLAYER\\n70\\n").append(layers.size).append("\\n")
+  layers.forEach { layer ->
+   out.append("0\\nLAYER\\n2\\n").append(dxfLayerName(layer.name))
+    .append("\\n70\\n").append(if (layer.visible) 0 else 1)
+    .append("\\n62\\n").append(colorIndex(layer.color)).append("\\n6\\nCONTINUOUS\\n")
+  }
+  out.append("0\\nENDTAB\\n0\\nENDSEC\\n0\\nSECTION\\n2\\nENTITIES\\n")
+  shapes.forEach { shape ->
+   if (layers.firstOrNull { it.name == shape.layer }?.visible == false) return@forEach
+   val layerName = dxfLayerName(shape.layer)
+   when (shape.type) {
+    TOOL_LINE -> appendDxfLine(out, layerName, shape.x1, shape.y1, shape.x2, shape.y2)
+    TOOL_CIRCLE -> out.append("0\\nCIRCLE\\n8\\n").append(layerName)
+     .append("\\n10\\n").append(dxfNum(shape.x1)).append("\\n20\\n").append(dxfNum(-shape.y1))
+     .append("\\n30\\n0\\n40\\n").append(dxfNum(dist(shape.x1,shape.y1,shape.x2,shape.y2))).append("\\n")
+    TOOL_RECT -> {
+     val left=min(shape.x1,shape.x2); val right=max(shape.x1,shape.x2)
+     val top=min(shape.y1,shape.y2); val bottom=max(shape.y1,shape.y2)
+     appendDxfLine(out,layerName,left,top,right,top)
+     appendDxfLine(out,layerName,right,top,right,bottom)
+     appendDxfLine(out,layerName,right,bottom,left,bottom)
+     appendDxfLine(out,layerName,left,bottom,left,top)
+    }
+   }
+  }
+  return out.append("0\\nENDSEC\\n0\\nEOF\\n").toString()
+ }
+ private fun dxfNum(value:Float)=String.format(Locale.US,"%.4f",value)
+ private fun dxfLayerName(value:String)=value.replace(Regex("[^A-Za-z0-9_-]"),"_").ifBlank { "Layer" }
+ private fun appendDxfLine(out:StringBuilder,layer:String,x:Float,y:Float,a:Float,b:Float) {
+  out.append("0\\nLINE\\n8\\n").append(layer).append("\\n10\\n").append(dxfNum(x))
+   .append("\\n20\\n").append(dxfNum(-y)).append("\\n30\\n0\\n11\\n").append(dxfNum(a))
+   .append("\\n21\\n").append(dxfNum(-b)).append("\\n31\\n0\\n")
+ }
  private fun colorIndex(c:Int)=when{Color.red(c)>200&&Color.green(c)<100->1;Color.green(c)>150->3;Color.blue(c)>150->5;else->7}
  fun getSelectionInfo():String{if(selected !in shapes.indices)return "الطبقة: $currentLayer • وحدات الرسم mm";val s=shapes[selected];return "${s.type} • ${s.layer} • "+String.format(Locale.US,"%.2f mm",dist(s.x1,s.y1,s.x2,s.y2))}
  private fun notifyInfo(){onInfoChanged?.invoke(getSelectionInfo())}
