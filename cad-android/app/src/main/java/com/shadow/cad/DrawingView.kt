@@ -71,20 +71,20 @@ class DrawingView(context:Context):View(context) {
  fun closeLine():Boolean{
   if(tool!=TOOL_LINE||!lineChainActive||lineChainSegments.isEmpty())return false
   val segment=linePath.close()?:return false
-  val shape=CadShape(TOOL_LINE,segment.start.x,segment.start.y,segment.end.x,segment.end.y,currentLayer)
-  shapes.add(shape);lineChainSegments.add(shape);selected=shapes.lastIndex
-  push();invalidate();notifyInfo();return true
+  addLineShape(segment);push();invalidate();notifyInfo();return true
  }
  private fun beginLineAt(x:Float,y:Float){
   linePath.begin(CadLinePoint(x,y));selected=-1
   lineChainSegments.clear();choosingLineStart=false
   invalidate();notifyInfo()
  }
- private fun appendLineTo(x:Float,y:Float):Boolean{
-  val segment=linePath.append(CadLinePoint(x,y))?:return false
+ private fun addLineShape(segment:CadLineSegment){
   val shape=CadShape(TOOL_LINE,segment.start.x,segment.start.y,segment.end.x,segment.end.y,currentLayer)
   shapes.add(shape);lineChainSegments.add(shape);selected=shapes.lastIndex
-  push();invalidate();notifyInfo();return true
+ }
+ private fun appendLineTo(x:Float,y:Float):Boolean{
+  val segment=linePath.append(CadLinePoint(x,y))?:return false
+  addLineShape(segment);push();invalidate();notifyInfo();return true
  }
  fun addLineCoordinates(x1:Float,y1:Float,x2:Float,y2:Float){
   require(listOf(x1,y1,x2,y2).all{it.isFinite()})
@@ -99,24 +99,10 @@ class DrawingView(context:Context):View(context) {
   appendLineTo(lineStartX+cos(a).toFloat()*length,lineStartY-sin(a).toFloat()*length)
  }
  fun submitLineInput(value:String):String{
-  return when(val input=CadLineInputParser.parse(value)){
-   is CadLineInput.Absolute->{
-    val x=input.point.x;val y=input.point.y
-    if(!lineChainActive){beginLineAt(x,-y);"تم تحديد نقطة البداية المطلقة ("+x+","+y+"). أدخل إحداثيات النهاية."}
-    else{require(appendLineTo(x,-y)){"نقطة النهاية مطابقة للبداية؛ أدخل نقطة مختلفة."};"تم رسم المقطع إلى ("+x+","+y+")."}
-   }
-   is CadLineInput.Relative->{
-    require(lineChainActive){"الإحداثي النسبي يحتاج نقطة بداية. أدخل 0,0 أو أي نقطة مطلقة أولاً."}
-    require(appendLineTo(lineStartX+input.dx,lineStartY-input.dy)){"المقطع صفري الطول؛ أدخل إزاحة مختلفة عن (0,0)."}
-    "تم رسم مقطع نسبي @"+input.dx+","+input.dy+"."
-   }
-   is CadLineInput.Polar->{
-    require(lineChainActive){"حدد نقطة البداية بإدخال مطلق مثل 0,0 أولاً."}
-    val radians=Math.toRadians(input.angleDegrees.toDouble())
-    require(appendLineTo(lineStartX+cos(radians).toFloat()*input.length,lineStartY-sin(radians).toFloat()*input.length)){"المقطع أقصر من الحد الأدنى للرسم."}
-    "تم رسم مقطع بطول "+input.length+" وزاوية "+input.angleDegrees+"°."
-   }
-  }
+  val result=linePath.submit(value)
+  result.segment?.let{addLineShape(it);push()}
+  invalidate();notifyInfo()
+  return result.message
  }
  fun toggleGrid():Boolean{grid=!grid;invalidate();return grid}
  fun toggleDimensions():Boolean{dimensions=!dimensions;invalidate();return dimensions}
