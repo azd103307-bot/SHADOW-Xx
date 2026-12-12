@@ -47,6 +47,8 @@ internal object CadLineInputParser {
     }
 }
 
+internal data class CadLineInputResult(val message: String, val segment: CadLineSegment? = null)
+
 internal class CadLinePath {
     var isActive: Boolean = false
         private set
@@ -58,6 +60,52 @@ internal class CadLinePath {
     private val pathSegments = mutableListOf<CadLineSegment>()
     val segments: List<CadLineSegment>
         get() = pathSegments.toList()
+
+    fun submit(value: String): CadLineInputResult {
+        return when (val input = CadLineInputParser.parse(value)) {
+            is CadLineInput.Absolute -> {
+                val point = CadLinePoint(input.point.x, -input.point.y)
+                if (!isActive) {
+                    begin(point)
+                    CadLineInputResult(
+                        "تم تحديد نقطة البداية المطلقة (${input.point.x},${input.point.y}). أدخل إحداثيات النهاية."
+                    )
+                } else {
+                    val segment = append(point)
+                        ?: throw IllegalArgumentException("نقطة النهاية مطابقة للبداية؛ أدخل نقطة مختلفة.")
+                    CadLineInputResult(
+                        "تم رسم المقطع إلى (${input.point.x},${input.point.y}).",
+                        segment
+                    )
+                }
+            }
+            is CadLineInput.Relative -> {
+                require(isActive) {
+                    "الإحداثي النسبي يحتاج نقطة بداية. أدخل 0,0 أو أي نقطة مطلقة أولاً."
+                }
+                val currentPoint = current ?: throw IllegalStateException("نقطة البداية غير متاحة.")
+                val segment = append(
+                    CadLinePoint(currentPoint.x + input.dx, currentPoint.y - input.dy)
+                ) ?: throw IllegalArgumentException("المقطع صفري الطول؛ أدخل إزاحة مختلفة عن (0,0).")
+                CadLineInputResult("تم رسم مقطع نسبي @${input.dx},${input.dy}.", segment)
+            }
+            is CadLineInput.Polar -> {
+                require(isActive) { "حدد نقطة البداية بإدخال مطلق مثل 0,0 أولاً." }
+                val currentPoint = current ?: throw IllegalStateException("نقطة البداية غير متاحة.")
+                val radians = Math.toRadians(input.angleDegrees.toDouble())
+                val segment = append(
+                    CadLinePoint(
+                        currentPoint.x + cos(radians).toFloat() * input.length,
+                        currentPoint.y - sin(radians).toFloat() * input.length
+                    )
+                ) ?: throw IllegalArgumentException("المقطع أقصر من الحد الأدنى للرسم.")
+                CadLineInputResult(
+                    "تم رسم مقطع بطول ${input.length} وزاوية ${input.angleDegrees}°.",
+                    segment
+                )
+            }
+        }
+    }
 
     fun begin(point: CadLinePoint) {
         require(point.x.isFinite() && point.y.isFinite()) { "إحداثيات نقطة البداية غير صالحة." }
