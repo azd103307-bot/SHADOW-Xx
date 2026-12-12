@@ -168,7 +168,7 @@ class MainActivity : Activity() {
         val field = EditText(this).apply {
             hint = "0,0  أو  100,0  أو  @100,0  أو  @100<45"
             inputType = android.text.InputType.TYPE_CLASS_TEXT
-            singleLine = true
+            maxLines = 1
         }
         AlertDialog.Builder(this).setTitle("إدخال نقاط الخط")
             .setMessage(
