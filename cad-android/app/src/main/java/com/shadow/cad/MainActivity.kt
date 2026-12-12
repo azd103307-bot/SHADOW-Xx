@@ -156,7 +156,7 @@ class MainActivity : Activity() {
 
     private fun lineInputDialog() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)) }
-        val x1 = EditText(this).apply { hint = "X البداية"; inputType = 8194 }
+        val x1 = EditText(this).apply { hint = "X البداية"; inputType = 12290 }
         val y1 = EditText(this).apply { hint = "Y البداية"; inputType = 8194 }
         val x2 = EditText(this).apply { hint = "X النهاية"; inputType = 8194 }
         val y2 = EditText(this).apply { hint = "Y النهاية"; inputType = 8194 }
@@ -168,7 +168,9 @@ class MainActivity : Activity() {
             .setView(box).setPositiveButton("رسم الخط") { _, _ ->
                 try {
                     val coords = listOf(x1, y1, x2, y2).map { it.text.toString().trim() }
-                    if (coords.all { it.isNotEmpty() }) {
+                    if (coords.any { it.isNotEmpty() } && !coords.all { it.isNotEmpty() }) {
+                        throw IllegalArgumentException("أكمل إحداثيات X وY للبداية والنهاية كلها.")
+                    } else if (coords.all { it.isNotEmpty() }) {
                         drawingView.addLineCoordinates(coords[0].toFloat(), coords[1].toFloat(), coords[2].toFloat(), coords[3].toFloat())
                     } else {
                         val l = length.text.toString().toFloatOrNull() ?: throw IllegalArgumentException("أدخل طولاً صحيحاً أكبر من صفر.")
