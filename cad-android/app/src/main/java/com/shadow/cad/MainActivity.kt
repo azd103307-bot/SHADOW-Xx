@@ -93,7 +93,7 @@ class MainActivity : Activity() {
             setPadding(dp(4), dp(6), dp(4), dp(6))
         }
         addTool(tools, DrawingView.TOOL_SELECT, "تحديد")
-        addTool(tools, DrawingView.TOOL_LINE, "خط")
+        tools.addView(toolButton("رسم") { showDrawingTools() })
         addTool(tools, DrawingView.TOOL_RECT, "مستطيل")
         addTool(tools, DrawingView.TOOL_CIRCLE, "دائرة")
         tools.addView(toolButton("شبكة ✓") {
@@ -109,6 +109,9 @@ class MainActivity : Activity() {
         tools.addView(toolButton("1:1") { drawingView.resetView() })
         tools.addView(toolButton("الطبقات") { showLayers() })
         tools.addView(toolButton("أبعاد mm") { exactDimensions() })
+        tools.addView(toolButton("إنهاء") { drawingView.finishLine(); refreshState() })
+        tools.addView(toolButton("تراجع مقطع") { drawingView.undoLineSegment(); refreshState() })
+        tools.addView(toolButton("إحداثيات / طول وزاوية") { lineInputDialog() })
         tools.addView(toolButton("Snap ✓") {
             val enabled = drawingView.toggleSnap()
             (it as TextView).text = if (enabled) "Snap ✓" else "Snap ✕"
@@ -138,6 +141,45 @@ class MainActivity : Activity() {
         setContentView(root)
         setActiveTool(DrawingView.TOOL_SELECT)
         refreshUndoRedo()
+    }
+
+    private fun showDrawingTools() {
+        val choices = arrayOf("خط", "مستطيل", "دائرة")
+        AlertDialog.Builder(this).setTitle("أدوات الرسم").setItems(choices) { _, index ->
+            when (index) {
+                0 -> setActiveTool(DrawingView.TOOL_LINE)
+                1 -> setActiveTool(DrawingView.TOOL_RECT)
+                2 -> setActiveTool(DrawingView.TOOL_CIRCLE)
+            }
+        }.show()
+    }
+
+    private fun lineInputDialog() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)) }
+        val x1 = EditText(this).apply { hint = "X البداية"; inputType = 8194 }
+        val y1 = EditText(this).apply { hint = "Y البداية"; inputType = 8194 }
+        val x2 = EditText(this).apply { hint = "X النهاية"; inputType = 8194 }
+        val y2 = EditText(this).apply { hint = "Y النهاية"; inputType = 8194 }
+        val length = EditText(this).apply { hint = "أو الطول (اترك الإحداثيات فارغة)"; inputType = 8194 }
+        val angle = EditText(this).apply { hint = "الزاوية بالدرجات"; inputType = 8194 }
+        listOf(x1, y1, x2, y2, length, angle).forEach { box.addView(it) }
+        AlertDialog.Builder(this).setTitle("إدخال خط دقيق")
+            .setMessage("أدخل إحداثيات البداية والنهاية، أو أدخل الطول والزاوية. في وضع السلسلة يبدأ الطول والزاوية من آخر نقطة.")
+            .setView(box).setPositiveButton("رسم الخط") { _, _ ->
+                try {
+                    val coords = listOf(x1, y1, x2, y2).map { it.text.toString().trim() }
+                    if (coords.all { it.isNotEmpty() }) {
+                        drawingView.addLineCoordinates(coords[0].toFloat(), coords[1].toFloat(), coords[2].toFloat(), coords[3].toFloat())
+                    } else {
+                        val l = length.text.toString().toFloatOrNull() ?: throw IllegalArgumentException("أدخل طولاً صحيحاً أكبر من صفر.")
+                        val a = angle.text.toString().toFloatOrNull() ?: throw IllegalArgumentException("أدخل زاوية صحيحة بالدرجات.")
+                        drawingView.addLineByLengthAngle(l, a)
+                    }
+                    refreshState()
+                } catch (error: Exception) {
+                    toast(error.message ?: "قيم الخط غير صالحة.")
+                }
+            }.setNegativeButton("إلغاء", null).show()
     }
 
     private fun addTool(parent: LinearLayout, tool: String, title: String) {
