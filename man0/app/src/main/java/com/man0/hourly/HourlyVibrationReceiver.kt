@@ -23,8 +23,16 @@ class HourlyVibrationReceiver : BroadcastReceiver() {
             context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
         if (!vibrator.hasVibrator()) return
-        vibrator.vibrate(
-            VibrationEffect.createOneShot(180L, VibrationEffect.DEFAULT_AMPLITUDE)
-        )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(
+                VibrationEffect.createOneShot(
+                    180L,
+                    VibrationEffect.DEFAULT_AMPLITUDE
+                )
+            )
+        } else {
+            vibrator.vibrate(180L)
+        }
     }
 }
