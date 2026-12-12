@@ -1,6 +1,7 @@
 package com.shadow.cad
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -9,6 +10,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.HorizontalScrollView
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -33,6 +35,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_SAVE = 501
         private const val REQUEST_OPEN = 502
+        private const val REQUEST_DXF = 503
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,6 +107,13 @@ class MainActivity : Activity() {
         tools.addView(toolButton("＋") { drawingView.zoomIn() })
         tools.addView(toolButton("－") { drawingView.zoomOut() })
         tools.addView(toolButton("1:1") { drawingView.resetView() })
+        tools.addView(toolButton("الطبقات") { showLayers() })
+        tools.addView(toolButton("أبعاد mm") { exactDimensions() })
+        tools.addView(toolButton("Snap ✓") {
+            val enabled = drawingView.toggleSnap()
+            (it as TextView).text = if (enabled) "Snap ✓" else "Snap ✕"
+        })
+        tools.addView(toolButton("تصدير DXF") { exportDxf() })
         toolScroll.addView(tools)
         root.addView(toolScroll)
         root.addView(View(this).apply { setBackgroundColor(Color.rgb(220, 227, 230)) },
@@ -188,6 +198,66 @@ class MainActivity : Activity() {
         redoButton.alpha = if (redoButton.isEnabled) 1f else 0.42f
     }
 
+
+    private fun showLayers() {
+        val names = drawingView.layers.map { (if (it.visible) "◉ " else "○ ") + it.name + if (it.name == drawingView.currentLayer) " ✓" else "" }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("الطبقات").setItems(names) { _, index ->
+            val layer = drawingView.layers[index]
+            val actions = arrayOf("اختيار الطبقة", "إظهار / إخفاء", "تغيير اللون", "إعادة تسمية")
+            AlertDialog.Builder(this).setTitle(layer.name).setItems(actions) { _, action ->
+                when (action) {
+                    0 -> if (layer.visible) drawingView.setCurrentLayer(layer.name) else toast("أظهر الطبقة أولاً")
+                    1 -> drawingView.toggleLayerVisibility(layer.name)
+                    2 -> chooseLayerColor(layer.name)
+                    3 -> renameLayer(layer.name)
+                }
+                refreshState()
+            }.setNegativeButton("إغلاق", null).show()
+        }.setPositiveButton("طبقة جديدة") { _, _ -> createLayer() }.setNegativeButton("إغلاق", null).show()
+    }
+
+    private fun createLayer() {
+        val field = EditText(this).apply { hint = "اسم الطبقة" }
+        AlertDialog.Builder(this).setTitle("إنشاء طبقة").setView(field).setPositiveButton("إنشاء") { _, _ ->
+            try { drawingView.addLayer(field.text.toString(), Color.rgb(0,137,123)); refreshState() }
+            catch (e: Exception) { toast(e.message ?: "تعذر إنشاء الطبقة") }
+        }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun renameLayer(oldName: String) {
+        val field = EditText(this).apply { setText(oldName) }
+        AlertDialog.Builder(this).setTitle("إعادة تسمية الطبقة").setView(field).setPositiveButton("حفظ") { _, _ ->
+            try { drawingView.renameLayer(oldName, field.text.toString()); refreshState() }
+            catch (e: Exception) { toast(e.message ?: "تعذر تغيير الاسم") }
+        }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun chooseLayerColor(name: String) {
+        val colors = intArrayOf(Color.BLACK, Color.RED, Color.BLUE, Color.GREEN, Color.CYAN, Color.MAGENTA, Color.YELLOW, Color.rgb(0,137,123))
+        val labels = arrayOf("أسود","أحمر","أزرق","أخضر","سماوي","أرجواني","أصفر","فيروزي")
+        AlertDialog.Builder(this).setTitle("لون الطبقة").setItems(labels) { _, i -> drawingView.setLayerColor(name, colors[i]); refreshState() }.show()
+    }
+
+    private fun exactDimensions() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18),dp(8),dp(18),dp(4)) }
+        val w = EditText(this).apply { hint = "الطول / العرض بالملليمتر"; inputType = 8194 }
+        val h = EditText(this).apply { hint = "الارتفاع للمستطيل (اختياري)"; inputType = 8194 }
+        box.addView(w); box.addView(h)
+        AlertDialog.Builder(this).setTitle("أبعاد دقيقة بالملليمتر")
+            .setMessage("اختر أداة الرسم أولاً. للدائرة أدخل القطر.")
+            .setView(box).setPositiveButton("تطبيق على الشكل التالي") { _, _ ->
+                try { drawingView.setExactDimensions(w.text.toString().toFloat(), h.text.toString().toFloatOrNull() ?: w.text.toString().toFloat()); toast("ارسم الشكل التالي.") }
+                catch (_: Exception) { toast("أدخل أرقاماً أكبر من صفر.") }
+            }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun exportDxf() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE); type = "application/dxf"; putExtra(Intent.EXTRA_TITLE, "drawing.dxf")
+        }
+        startActivityForResult(intent, REQUEST_DXF)
+    }
+
     private fun saveProject() {
         val name = "cad-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -226,6 +296,11 @@ class MainActivity : Activity() {
                     drawingView.importJson(json)
                     refreshState()
                     toast("تم فتح التصميم.")
+                }
+                REQUEST_DXF -> {
+                    contentResolver.openOutputStream(uri)?.use { it.write(drawingView.exportDxf().toByteArray(Charsets.US_ASCII)) }
+                        ?: throw IllegalStateException("تعذر إنشاء ملف DXF.")
+                    toast("تم تصدير DXF.")
                 }
             }
         } catch (error: Exception) {
