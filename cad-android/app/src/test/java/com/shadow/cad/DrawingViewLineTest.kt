@@ -40,6 +40,18 @@ class DrawingViewLineTest {
             CadLineInput.Polar(100f, 45f),
             CadLineInputParser.parse("@100<45")
         )
+
+        val path = CadLinePath()
+        path.submit("0,0")
+        val absolute = path.submit("100,0").segment!!
+        val relative = path.submit("@0,50").segment!!
+        val polar = path.submit("@100<90").segment!!
+        assertEquals(CadLinePoint(0f, 0f), absolute.start)
+        assertEquals(CadLinePoint(100f, 0f), absolute.end)
+        assertEquals(CadLinePoint(100f, -50f), relative.end)
+        assertEquals(100f, polar.end.x, 0.01f)
+        assertEquals(-150f, polar.end.y, 0.01f)
+
         assertThrows(IllegalArgumentException::class.java) {
             CadLineInputParser.parse("@NaN,3")
         }
@@ -54,9 +66,9 @@ class DrawingViewLineTest {
     @Test
     fun undoRestoresPreviousEndpointAndCloseConnectsToOrigin() {
         val path = CadLinePath()
-        path.begin(CadLinePoint(0f, 0f))
-        path.append(CadLinePoint(100f, 0f))
-        path.append(CadLinePoint(100f, -50f))
+        path.submit("0,0")
+        path.submit("100,0")
+        path.submit("@0,50")
 
         val closing = path.close()
         assertNotNull(closing)
