@@ -138,7 +138,9 @@ internal class CadLinePath {
         val first = origin ?: return null
         val last = current ?: return null
         if (distance(last, first) <= 0.01f) return null
-        return append(first)
+        val closing = append(first) ?: return null
+        isActive = false
+        return closing
     }
 
     fun finish() {
