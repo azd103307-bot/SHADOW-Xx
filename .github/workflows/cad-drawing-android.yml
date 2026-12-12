@@ -1,4 +1,4 @@
-name: Build CAD Drawing APK
+name: Validate CAD Drawing
 
 on:
   push:
@@ -26,12 +26,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Run CAD line unit tests
+        run: gradle --no-daemon -p cad-android :app:testDebugUnitTest
+      - name: Compile debug variant
         run: gradle --no-daemon -p cad-android :app:assembleDebug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: cad-drawing-debug-apk
-          path: cad-android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
