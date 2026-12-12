@@ -70,7 +70,7 @@ class DrawingView(context:Context):View(context) {
  }
  private fun beginLineAt(x:Float,y:Float){
   require(x.isFinite()&&y.isFinite()){"إحداثيات نقطة البداية غير صالحة."}
-  lineOriginX=x;lineOriginY=y;lineStartX=x;lineStartY=y
+  lineOriginX=x;lineOriginY=y;lineStartX=x;lineStartY=y;selected=-1
   lineChainSegments.clear();lineChainActive=true;choosingLineStart=false
   invalidate();notifyInfo()
  }
@@ -131,6 +131,8 @@ class DrawingView(context:Context):View(context) {
  }
  fun toggleGrid():Boolean{grid=!grid;invalidate();return grid}
  fun toggleDimensions():Boolean{dimensions=!dimensions;invalidate();return dimensions}
+ fun previewSnapPoint(x:Float,y:Float):Pair<Float,Float> = snap(x,y)
+ fun activeSnapLabel():String = if(snapFound)snapKind else ""
  fun toggleSnap():Boolean{snapEnabled=!snapEnabled;invalidate();return snapEnabled}
  fun zoomIn()=zoomAt(1.25f); fun zoomOut()=zoomAt(.8f)
  private fun zoomAt(f:Float){val old=zoom;val n=(zoom*f).coerceIn(.2f,8f);val x=(width/2f-panX)/old;val y=(height/2f-panY)/old;zoom=n;panX=width/2f-x*n;panY=height/2f-y*n;invalidate()}
