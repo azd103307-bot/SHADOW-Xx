@@ -109,9 +109,18 @@ class MainActivity : Activity() {
         tools.addView(toolButton("1:1") { drawingView.resetView() })
         tools.addView(toolButton("الطبقات") { showLayers() })
         tools.addView(toolButton("أبعاد mm") { exactDimensions() })
-        tools.addView(toolButton("إنهاء") { drawingView.finishLine(); refreshState() })
-        tools.addView(toolButton("تراجع مقطع") { drawingView.undoLineSegment(); refreshState() })
-        tools.addView(toolButton("إحداثيات / طول وزاوية") { lineInputDialog() })
+        tools.addView(toolButton("إنهاء") { drawingView.finishLine(); refreshState(); toast("انتهى رسم سلسلة الخطوط.") })
+        tools.addView(toolButton("تراجع مقطع") {
+            if (drawingView.undoLineSegment()) toast("تم حذف آخر مقطع.")
+            else toast("لا يوجد مقطع حديث للتراجع عنه.")
+            refreshState()
+        })
+        tools.addView(toolButton("إغلاق") {
+            if (drawingView.closeLine()) toast("تم وصل آخر نقطة بنقطة البداية.")
+            else toast("لا يمكن إغلاق السلسلة قبل رسم مقطع، أو أنها مغلقة بالفعل.")
+            refreshState()
+        })
+        tools.addView(toolButton("إدخال خط") { lineInputDialog() })
         tools.addView(toolButton("Snap ✓") {
             val enabled = drawingView.toggleSnap()
             (it as TextView).text = if (enabled) "Snap ✓" else "Snap ✕"
@@ -155,33 +164,32 @@ class MainActivity : Activity() {
     }
 
     private fun lineInputDialog() {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(4)) }
-        val x1 = EditText(this).apply { hint = "X البداية"; inputType = 12290 }
-        val y1 = EditText(this).apply { hint = "Y البداية"; inputType = 8194 }
-        val x2 = EditText(this).apply { hint = "X النهاية"; inputType = 8194 }
-        val y2 = EditText(this).apply { hint = "Y النهاية"; inputType = 8194 }
-        val length = EditText(this).apply { hint = "أو الطول (اترك الإحداثيات فارغة)"; inputType = 8194 }
-        val angle = EditText(this).apply { hint = "الزاوية بالدرجات"; inputType = 8194 }
-        listOf(x1, y1, x2, y2, length, angle).forEach { box.addView(it) }
-        AlertDialog.Builder(this).setTitle("إدخال خط دقيق")
-            .setMessage("أدخل إحداثيات البداية والنهاية، أو أدخل الطول والزاوية. في وضع السلسلة يبدأ الطول والزاوية من آخر نقطة.")
-            .setView(box).setPositiveButton("رسم الخط") { _, _ ->
+        setActiveTool(DrawingView.TOOL_LINE)
+        val field = EditText(this).apply {
+            hint = "0,0  أو  100,0  أو  @100,0  أو  @100<45"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            singleLine = true
+        }
+        AlertDialog.Builder(this).setTitle("إدخال نقاط الخط")
+            .setMessage(
+                "اختر صيغة الإدخال واكتبها في الحقل:\n" +
+                "مطلق: X,Y مثل 0,0 لتحديد البداية، ثم 100,0 للنهاية.\n" +
+                "نسبي: @dx,dy مثل @100,0 من آخر نقطة مثبتة.\n" +
+                "طول وزاوية: @الطول<الزاوية مثل @100<45.\n" +
+                "الزاوية بالدرجات، والمحور Y الموجب للأعلى. كل إدخال يثبت نقطة أو مقطعًا."
+            )
+            .setView(field)
+            .setPositiveButton("تطبيق") { _, _ ->
                 try {
-                    val coords = listOf(x1, y1, x2, y2).map { it.text.toString().trim() }
-                    if (coords.any { it.isNotEmpty() } && !coords.all { it.isNotEmpty() }) {
-                        throw IllegalArgumentException("أكمل إحداثيات X وY للبداية والنهاية كلها.")
-                    } else if (coords.all { it.isNotEmpty() }) {
-                        drawingView.addLineCoordinates(coords[0].toFloat(), coords[1].toFloat(), coords[2].toFloat(), coords[3].toFloat())
-                    } else {
-                        val l = length.text.toString().toFloatOrNull() ?: throw IllegalArgumentException("أدخل طولاً صحيحاً أكبر من صفر.")
-                        val a = angle.text.toString().toFloatOrNull() ?: throw IllegalArgumentException("أدخل زاوية صحيحة بالدرجات.")
-                        drawingView.addLineByLengthAngle(l, a)
-                    }
+                    val result = drawingView.submitLineInput(field.text.toString())
+                    toast(result)
                     refreshState()
                 } catch (error: Exception) {
-                    toast(error.message ?: "قيم الخط غير صالحة.")
+                    toast(error.message ?: "صيغة الإدخال غير صالحة.")
                 }
-            }.setNegativeButton("إلغاء", null).show()
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 
     private fun addTool(parent: LinearLayout, tool: String, title: String) {
