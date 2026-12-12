@@ -83,14 +83,12 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (statusView != null) {
-            if (hasStorageAccess()) {
-                statusMessage = "التخزين جاهز • يمكنك تصفح الملفات وإدارتها."
-            } else {
-                statusMessage = "امنح إذن إدارة كل الملفات لعرض محتويات الهاتف."
-            }
-            render()
+        statusMessage = if (hasStorageAccess()) {
+            "التخزين جاهز • يمكنك تصفح الملفات وإدارتها."
+        } else {
+            "امنح إذن إدارة كل الملفات لعرض محتويات الهاتف."
         }
+        render()
         val waitingUri = pendingInstallUri
         if (waitingUri != null && canInstallUnknownApps()) {
             pendingInstallUri = null
@@ -178,7 +176,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(7), 0, dp(7), 0)
         })
-        header.addView(actionButton("⋮") { showMoreMenu() }, LinearLayout.LayoutParams(dp(42), dp(40)))
+        header.addView(actionButton("↑") { goUp(activePane) }, LinearLayout.LayoutParams(dp(38), dp(40)))
+        header.addView(actionButton("⋮") { showMoreMenu() }, LinearLayout.LayoutParams(dp(38), dp(40)))
         page.addView(header)
         page.addView(View(this).apply { setBackgroundColor(Color.rgb(220, 224, 224)) }, LinearLayout.LayoutParams(-1, dp(1)))
 
