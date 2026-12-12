@@ -113,6 +113,51 @@ class DrawingViewLineTest {
     }
 
     @Test
+    fun savedDocumentRoundTripPreservesLineSegmentsAndLayers() {
+        val layers = listOf(
+            CadLayer("0", 0xff1b3043.toInt(), true),
+            CadLayer("details", 0xff00897b.toInt(), true)
+        )
+        val shapes = listOf(
+            CadShape(DrawingView.TOOL_LINE, 0f, 0f, 100f, 0f, "0"),
+            CadShape(DrawingView.TOOL_LINE, 100f, 0f, 100f, -50f, "details")
+        )
+
+        val encoded = CadDocumentCodec.encode(layers, shapes, "details")
+        val reopened = CadDocumentCodec.decode(encoded)
+
+        assertEquals("details", reopened.currentLayer)
+        assertEquals(layers, reopened.layers)
+        assertEquals(shapes, reopened.shapes)
+        assertEquals("details", reopened.shapes[1].layer)
+    }
+
+    @Test
+    fun legacyDesignWithoutLayerArrayOpensOnDefaultLayerZero() {
+        val legacy = """{"format":"shadow-cad","version":2,"shapes":[{"type":"line","x1":1,"y1":2,"x2":3,"y2":4}]}"""
+
+        val reopened = CadDocumentCodec.decode(legacy)
+
+        assertEquals(1, reopened.layers.size)
+        assertEquals("0", reopened.layers[0].name)
+        assertEquals(1, reopened.shapes.size)
+        assertEquals("0", reopened.shapes[0].layer)
+        assertEquals("0", reopened.currentLayer)
+    }
+
+    @Test
+    fun documentCodecRejectsUnknownFormatAndUnsupportedShapeTypes() {
+        assertThrows(IllegalArgumentException::class.java) {
+            CadDocumentCodec.decode("""{"format":"other","shapes":[]}""")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CadDocumentCodec.decode(
+                """{"format":"shadow-cad","shapes":[{"type":"ellipse","x1":0,"y1":0,"x2":1,"y2":1}]}"""
+            )
+        }
+    }
+
+    @Test
     fun unfinishedOrAlreadyClosedPathsCannotCreateEmptySegments() {
         val path = CadLinePath()
         assertNull(path.close())
