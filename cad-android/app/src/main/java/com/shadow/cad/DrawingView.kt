@@ -30,7 +30,7 @@ class DrawingView(context:Context):View(context) {
  private var drawing=false; private var moving=false; private var panning=false; private var changed=false
  private var sx=0f; private var sy=0f; private var lx=0f; private var ly=0f; private var px=0f; private var py=0f
  private var preview:CadShape?=null; private var multiX=0f; private var multiY=0f
- private var lineChainActive=false; private var lineStartX=0f; private var lineStartY=0f
+ private var lineChainActive=false; private var lineStartX=0f; private var lineStartY=0f; private var lineOriginX=0f; private var lineOriginY=0f; private var lineChainStartIndex=0
  private var snapX=0f; private var snapY=0f; private var snapFound=false; private var snapKind=""
  private var exactW:Float?=null; private var exactH:Float?=null
  private val history= mutableListOf<String>(); private var hi=-1
@@ -50,7 +50,7 @@ class DrawingView(context:Context):View(context) {
  init{setBackgroundColor(Color.WHITE);push()}
  fun setTool(t:String){if(tool==TOOL_LINE&&t!=TOOL_LINE)finishLine();tool=t;invalidate();notifyInfo()}
  fun finishLine(){lineChainActive=false;preview=null;drawing=false;snapFound=false;invalidate();notifyInfo()}
- fun undoLineSegment(){if(tool==TOOL_LINE&&lineChainActive){val i=shapes.indexOfLast{it.type==TOOL_LINE&&it.layer==currentLayer};if(i>=0){shapes.removeAt(i);push();val last=shapes.lastOrNull{it.type==TOOL_LINE&&it.layer==currentLayer};if(last!=null){lineStartX=last.x2;lineStartY=last.y2}else{lineChainActive=false};invalidate();notifyInfo()}}else undo()}
+ fun undoLineSegment(){if(tool==TOOL_LINE&&lineChainActive){val i=shapes.indexOfLast{it.type==TOOL_LINE&&it.layer==currentLayer&&shapes.indexOf(it)>=lineChainStartIndex};if(i>=lineChainStartIndex){shapes.removeAt(i);push();val last=shapes.lastOrNull{it.type==TOOL_LINE&&it.layer==currentLayer&&shapes.indexOf(it)>=lineChainStartIndex};lineStartX=last?.x2?:lineOriginX;lineStartY=last?.y2?:lineOriginY;invalidate();notifyInfo()}}else undo()}
  fun addLineCoordinates(x1:Float,y1:Float,x2:Float,y2:Float){require(listOf(x1,y1,x2,y2).all{it.isFinite()});require(dist(x1,y1,x2,y2)>.01f){"طول الخط يجب أن يكون أكبر من صفر."};shapes.add(CadShape(TOOL_LINE,x1,y1,x2,y2,currentLayer));selected=shapes.lastIndex;push();invalidate();notifyInfo()}
  fun addLineByLengthAngle(length:Float,angleDegrees:Float){require(length.isFinite()&&length>0f){"أدخل طولاً أكبر من صفر."};require(angleDegrees.isFinite()){"الزاوية غير صالحة."};val x=if(lineChainActive)lineStartX else 0f;val y=if(lineChainActive)lineStartY else 0f;val a=Math.toRadians(angleDegrees.toDouble());addLineCoordinates(x,y,x+cos(a).toFloat()*length,y-sin(a).toFloat()*length);lineStartX=x+cos(a).toFloat()*length;lineStartY=y-sin(a).toFloat()*length;lineChainActive=true}
  fun toggleGrid():Boolean{grid=!grid;invalidate();return grid}
@@ -116,7 +116,7 @@ class DrawingView(context:Context):View(context) {
     val q=if(tool==TOOL_SELECT) rawX to rawY else snap(rawX,rawY)
     sx=q.first;sy=q.second;lx=sx;ly=sy
     if(tool==TOOL_SELECT){selected=hit(sx,sy);moving=selected>=0;panning=selected<0;changed=false}
-    else if(tool==TOOL_LINE){val q=snap(rawX,rawY);if(!lineChainActive){lineStartX=q.first;lineStartY=q.second;lineChainActive=true;preview=null;drawing=false}else{preview=CadShape(TOOL_LINE,lineStartX,lineStartY,q.first,q.second,currentLayer);drawing=true}}
+    else if(tool==TOOL_LINE){val q=snap(rawX,rawY);if(!lineChainActive){lineStartX=q.first;lineStartY=q.second;lineOriginX=q.first;lineOriginY=q.second;lineChainStartIndex=shapes.size;lineChainActive=true;preview=null;drawing=false}else{preview=CadShape(TOOL_LINE,lineStartX,lineStartY,q.first,q.second,currentLayer);drawing=true}}
     else{preview=CadShape(tool,sx,sy,sx,sy,currentLayer);drawing=true}
     invalidate();notifyInfo();return true
    }
