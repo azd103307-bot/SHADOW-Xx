@@ -264,8 +264,23 @@ class DrawingView(context:Context):View(context) {
   return true
  }
  private fun dist(x:Float,y:Float,a:Float,b:Float)=hypot((x-a).toDouble(),(y-b).toDouble()).toFloat()
- private fun hit(x:Float,y:Float):Int{for(i in shapes.indices.reversed()){val s=shapes[i];if(layers.firstOrNull{it.name==s.layer}?.visible!=true)continue;val d=14f/zoom;val ok=when(s.type){TOOL_LINE->segment(x,y,s.x1,s.y1,s.x2,s.y2)<d;TOOL_RECT->x in (min(s.x1,s.x2)-d)..(max(s.x1,s.x2)+d)&&y in (min(s.y1,s.y2)-d)..(max(s.y1,s.y2)+d);else->abs(dist(x,y,s.x1,s.y1)-dist(s.x1,s.y1,s.x2,s.y2))<d};if(ok)return i};return -1}
- private fun segment(x:Float,y:Float,a:Float,b:Float,c:Float,d:Float):Float{val dx=c-a;val dy=d-b;val t=if(dx*dx+dy*dy==0f)0f else (((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)).coerceIn(0f,1f);return dist(x,y,a+t*dx,b+t*dy)}
+ private fun hit(x:Float,y:Float):Int{
+  for(i in shapes.indices.reversed()){
+   val shape=shapes[i]
+   if(layers.firstOrNull{it.name==shape.layer}?.visible!=true)continue
+   val tolerance=14f/zoom
+   val matches=when(shape.type){
+    TOOL_LINE->CadLineHitTester.isNearSegment(
+     x,y,CadLineSegment(CadLinePoint(shape.x1,shape.y1),CadLinePoint(shape.x2,shape.y2)),tolerance
+    )
+    TOOL_RECT->x in (min(shape.x1,shape.x2)-tolerance)..(max(shape.x1,shape.x2)+tolerance)&&
+      y in (min(shape.y1,shape.y2)-tolerance)..(max(shape.y1,shape.y2)+tolerance)
+    else->abs(dist(x,y,shape.x1,shape.y1)-dist(shape.x1,shape.y1,shape.x2,shape.y2))<tolerance
+   }
+   if(matches)return i
+  }
+  return -1
+ }
  fun exportJson():String = CadDocumentCodec.encode(layers,shapes,currentLayer)
  fun importJson(json:String){load(json,true)}
  private fun load(json:String,reset:Boolean){
