@@ -15,8 +15,21 @@ internal sealed class CadLineInput {
 }
 
 internal object CadLineInputParser {
+    private fun normalize(value: String): String = buildString {
+        value.forEach { character ->
+            when (character) {
+                in '٠'..'٩' -> append(('0'.code + character.code - '٠'.code).toChar())
+                in '۰'..'۹' -> append(('0'.code + character.code - '۰'.code).toChar())
+                '،' -> append(',')
+                '٫' -> append('.')
+                '−' -> append('-')
+                else -> if (!character.isWhitespace()) append(character)
+            }
+        }
+    }
+
     fun parse(value: String): CadLineInput {
-        val input = value.trim().replace(" ", "")
+        val input = normalize(value.trim())
         require(input.isNotEmpty()) { "أدخل إحداثيات أو طولاً وزاوية." }
 
         val relative = input.startsWith("@")
