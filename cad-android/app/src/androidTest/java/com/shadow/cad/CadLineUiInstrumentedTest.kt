@@ -95,7 +95,7 @@ class CadLineUiInstrumentedTest {
             Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
         )
         intending(hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(
-            androidx.test.espresso.intent.Intents.ActivityResult(Activity.RESULT_CANCELED, null)
+            Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
         )
         clickText("حفظ")
         intended(hasAction(Intent.ACTION_CREATE_DOCUMENT))
