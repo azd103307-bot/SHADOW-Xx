@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  unit-and-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -30,3 +30,27 @@ jobs:
         run: gradle --no-daemon -p cad-android :app:testDebugUnitTest
       - name: Compile debug variant
         run: gradle --no-daemon -p cad-android :app:assembleDebug
+
+  android-emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Run UI tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon -p cad-android :app:connectedDebugAndroidTest
