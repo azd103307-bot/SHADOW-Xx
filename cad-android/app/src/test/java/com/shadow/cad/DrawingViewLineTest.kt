@@ -145,6 +145,17 @@ class DrawingViewLineTest {
     }
 
     @Test
+    fun adjacentLineSegmentsHaveIndependentHitRegions() {
+        val horizontal = CadLineSegment(CadLinePoint(0f, 0f), CadLinePoint(100f, 0f))
+        val vertical = CadLineSegment(CadLinePoint(100f, 0f), CadLinePoint(100f, -50f))
+
+        assertTrue(CadLineHitTester.isNearSegment(50f, 2f, horizontal, 8f))
+        assertTrue(CadLineHitTester.isNearSegment(98f, -25f, vertical, 8f))
+        assertTrue(!CadLineHitTester.isNearSegment(50f, 2f, vertical, 8f))
+        assertTrue(!CadLineHitTester.isNearSegment(98f, -25f, horizontal, 8f))
+    }
+
+    @Test
     fun savedDocumentRoundTripPreservesLineSegmentsAndLayers() {
         val layers = listOf(
             CadLayer("0", 0xff1b3043.toInt(), true),
