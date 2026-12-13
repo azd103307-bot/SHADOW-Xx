@@ -28,6 +28,7 @@ class DrawingView(context:Context):View(context) {
  private var grid=true; private var dimensions=true
  private var zoom=1f; private var panX=0f; private var panY=0f
  private var drawing=false; private var moving=false; private var panning=false; private var changed=false
+ private var moveOriginal:CadShape?=null
  private var sx=0f; private var sy=0f; private var lx=0f; private var ly=0f; private var px=0f; private var py=0f
  private var preview:CadShape?=null; private var multiX=0f; private var multiY=0f
  private var multiTouchActive=false; private var pinchInterrupted=false
@@ -56,7 +57,7 @@ class DrawingView(context:Context):View(context) {
   }
  })
  init{setBackgroundColor(Color.WHITE);push()}
- fun setTool(t:String){if(tool==TOOL_LINE&&t!=TOOL_LINE)finishLine();if(tool!=t){snapFound=false;snapKind=""};tool=t;invalidate();notifyInfo()}
+ fun setTool(t:String){if(tool==TOOL_LINE&&t!=TOOL_LINE)finishLine();if(tool!=t){restoreMovedShape();snapFound=false;snapKind=""};tool=t;invalidate();notifyInfo()}
  fun finishLine(){linePath.finish();choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false;snapFound=false;invalidate();notifyInfo()}
  fun undoLineSegment():Boolean{
   if(tool!=TOOL_LINE||!lineChainActive||lineChainSegments.isEmpty())return false
@@ -72,6 +73,15 @@ class DrawingView(context:Context):View(context) {
   if(tool!=TOOL_LINE||!lineChainActive||lineChainSegments.isEmpty())return false
   val segment=linePath.close()?:return false
   addLineShape(segment);lineChainSegments.clear();push();invalidate();notifyInfo();return true
+ }
+ private fun restoreMovedShape(){
+  val original=moveOriginal
+  if(original!=null&&selected in shapes.indices){
+   val target=shapes[selected]
+   target.x1=original.x1;target.y1=original.y1
+   target.x2=original.x2;target.y2=original.y2
+  }
+  moveOriginal=null;changed=false
  }
  private fun beginLineAt(x:Float,y:Float){
   linePath.begin(CadLinePoint(x,y));selected=-1
@@ -127,7 +137,7 @@ class DrawingView(context:Context):View(context) {
  fun renameLayer(old:String,n:String){require(n.isNotBlank()&&layers.none{it.name.equals(n,true)&&it.name!=old});layers.first{it.name==old}.name=n;shapes.filter{it.layer==old}.forEach{it.layer=n};if(currentLayer==old)currentLayer=n;push();invalidate()}
  fun setLayerColor(n:String,c:Int){layers.first{it.name==n}.color=c;push();invalidate()}
  fun toggleLayerVisibility(n:String):Boolean{val l=layers.first{it.name==n};l.visible=!l.visible;if(!l.visible&&currentLayer==n){if(lineChainActive)finishLine();currentLayer=layers.firstOrNull{it.visible}?.name?: "0"};invalidate();return l.visible}
- fun deleteSelected(){if(selected !in shapes.indices)return;val target=shapes[selected];if(lineChainSegments.any{it===target})finishLine();shapes.removeAt(selected);selected=-1;push();invalidate();notifyInfo()}
+ fun deleteSelected(){if(selected !in shapes.indices)return;val target=shapes[selected];if(lineChainSegments.any{it===target})finishLine();moveOriginal=null;shapes.removeAt(selected);selected=-1;push();invalidate();notifyInfo()}
  fun undo(){if(hi>0){hi--;load(history[hi],false)}}
  fun redo(){if(hi<history.lastIndex){hi++;load(history[hi],false)}}
  fun canUndo()=hi>0;fun canRedo()=hi in 0 until history.lastIndex
@@ -164,6 +174,7 @@ class DrawingView(context:Context):View(context) {
   when(e.actionMasked){
    MotionEvent.ACTION_POINTER_DOWN->{
     val center=pointerCentroid(e);multiX=center.first;multiY=center.second;multiTouchActive=true
+    if(moving&&changed)restoreMovedShape()
     drawing=false;preview=null;choosingLineStart=false;moving=false;panning=false;changed=false;snapFound=false
     pinchInterrupted=true;invalidate();notifyInfo();return true
    }
@@ -191,7 +202,7 @@ class DrawingView(context:Context):View(context) {
     val rawX=(e.x-panX)/zoom;val rawY=(e.y-panY)/zoom
     val q=if(tool==TOOL_SELECT)rawX to rawY else snap(rawX,rawY)
     sx=q.first;sy=q.second;lx=sx;ly=sy
-    if(tool==TOOL_SELECT){selected=hit(sx,sy);moving=selected>=0;panning=selected<0;changed=false}
+    if(tool==TOOL_SELECT){selected=hit(sx,sy);moving=selected>=0;panning=selected<0;changed=false;moveOriginal=if(moving)shapes[selected].copy() else null}
     else if(tool==TOOL_LINE){
      choosingLineStart=!lineChainActive
      preview=if(choosingLineStart)CadShape(TOOL_LINE,q.first,q.second,q.first,q.second,currentLayer)
@@ -240,10 +251,12 @@ class DrawingView(context:Context):View(context) {
       if(valid){shapes.add(shape);selected=shapes.lastIndex;push()}
      }
     }else if(changed)push()
+    moveOriginal=null
     preview=null;drawing=false;choosingLineStart=false;moving=false;panning=false;changed=false;snapFound=false
     invalidate();notifyInfo();return true
    }
    MotionEvent.ACTION_CANCEL->{
+    restoreMovedShape()
     preview=null;drawing=false;choosingLineStart=false;moving=false;panning=false;changed=false;snapFound=false
     invalidate();notifyInfo();return true
    }
@@ -256,7 +269,7 @@ class DrawingView(context:Context):View(context) {
  fun exportJson():String = CadDocumentCodec.encode(layers,shapes,currentLayer)
  fun importJson(json:String){load(json,true)}
  private fun load(json:String,reset:Boolean){
-  linePath.finish();choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false
+  linePath.finish();choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false;moving=false;panning=false;changed=false;moveOriginal=null
   val document=CadDocumentCodec.decode(json)
   layers.clear();layers.addAll(document.layers)
   shapes.clear();shapes.addAll(document.shapes)
