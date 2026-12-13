@@ -30,6 +30,13 @@ jobs:
         run: gradle --no-daemon -p cad-android :app:testDebugUnitTest
       - name: Compile debug variant
         run: gradle --no-daemon -p cad-android :app:assembleDebug
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cad-debug-apk
+          path: cad-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
   android-emulator:
     runs-on: ubuntu-latest
