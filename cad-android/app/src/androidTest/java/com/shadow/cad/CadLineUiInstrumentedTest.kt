@@ -1,6 +1,7 @@
 package com.shadow.cad
 
 import android.app.Activity
+import android.app.Instrumentation
 import android.content.Intent
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -91,7 +92,7 @@ class CadLineUiInstrumentedTest {
 
         // Exercise the real Save/Open buttons and verify they launch SAF pickers.
         intending(hasAction(Intent.ACTION_CREATE_DOCUMENT)).respondWith(
-            androidx.test.espresso.intent.Intents.ActivityResult(Activity.RESULT_CANCELED, null)
+            Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
         )
         intending(hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(
             androidx.test.espresso.intent.Intents.ActivityResult(Activity.RESULT_CANCELED, null)
