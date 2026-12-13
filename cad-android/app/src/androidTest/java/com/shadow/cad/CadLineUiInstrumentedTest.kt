@@ -90,17 +90,33 @@ class CadLineUiInstrumentedTest {
         cancel(drawing)
         assertEquals(beforePinch, drawing.exportJson())
 
-        // Exercise the real Save/Open buttons and verify they launch SAF pickers.
+        // Save through the real UI and verify the provider received the complete CAD document.
+        val savedSnapshot = drawing.exportJson()
+        val documentUri = Uri.parse(TestDocumentProvider.CONTENT_URI)
+        val grantedResult = Intent()
+            .setData(documentUri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         intending(hasAction(Intent.ACTION_CREATE_DOCUMENT)).respondWith(
-            Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
-        )
-        intending(hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(
-            Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+            Instrumentation.ActivityResult(Activity.RESULT_OK, grantedResult)
         )
         clickText("حفظ")
         intended(hasAction(Intent.ACTION_CREATE_DOCUMENT))
+        val savedFile = TestDocumentProvider.readSavedDocument(
+            InstrumentationRegistry.getInstrumentation().context
+        )
+        assertEquals(savedSnapshot, savedFile)
+
+        // Replace the in-memory drawing with an empty document, then reopen the saved file via UI.
+        drawing.importJson(
+            """{"format":"shadow-cad","version":2,"currentLayer":"0","layers":[{"name":"0","color":-12303292,"visible":true}],"shapes":[]}"""
+        )
+        assertNotEquals(savedSnapshot, drawing.exportJson())
+        intending(hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(
+            Instrumentation.ActivityResult(Activity.RESULT_OK, grantedResult)
+        )
         clickText("فتح")
         intended(hasAction(Intent.ACTION_OPEN_DOCUMENT))
+        assertEquals(savedSnapshot, drawing.exportJson())
     }
 
     private fun clickText(value: String) {
