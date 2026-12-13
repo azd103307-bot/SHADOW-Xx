@@ -170,7 +170,7 @@ class MainActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT
             maxLines = 1
         }
-        AlertDialog.Builder(this).setTitle("إدخال نقاط الخط")
+        val dialog = AlertDialog.Builder(this).setTitle("إدخال نقاط الخط")
             .setMessage(
                 "اختر صيغة الإدخال واكتبها في الحقل:\n" +
                 "مطلق: X,Y مثل 0,0 لتحديد البداية، ثم 100,0 للنهاية.\n" +
@@ -179,17 +179,25 @@ class MainActivity : Activity() {
                 "الزاوية بالدرجات، والمحور Y الموجب للأعلى. كل إدخال يثبت نقطة أو مقطعًا."
             )
             .setView(field)
-            .setPositiveButton("تطبيق") { _, _ ->
+            .setPositiveButton("تطبيق", null)
+            .setNegativeButton("إغلاق", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 try {
                     val result = drawingView.submitLineInput(field.text.toString())
+                    field.error = null
                     toast(result)
                     refreshState()
+                    dialog.dismiss()
                 } catch (error: Exception) {
-                    toast(error.message ?: "صيغة الإدخال غير صالحة.")
+                    field.error = error.message ?: "صيغة الإدخال غير صالحة."
+                    field.requestFocus()
                 }
             }
-            .setNegativeButton("إلغاء", null)
-            .show()
+        }
+        dialog.show()
     }
 
     private fun addTool(parent: LinearLayout, tool: String, title: String) {
