@@ -56,7 +56,7 @@ class DrawingView(context:Context):View(context) {
   }
  })
  init{setBackgroundColor(Color.WHITE);push()}
- fun setTool(t:String){if(tool==TOOL_LINE&&t!=TOOL_LINE)finishLine();tool=t;invalidate();notifyInfo()}
+ fun setTool(t:String){if(tool==TOOL_LINE&&t!=TOOL_LINE)finishLine();if(tool!=t){snapFound=false;snapKind=""};tool=t;invalidate();notifyInfo()}
  fun finishLine(){linePath.finish();choosingLineStart=false;lineChainSegments.clear();preview=null;drawing=false;snapFound=false;invalidate();notifyInfo()}
  fun undoLineSegment():Boolean{
   if(tool!=TOOL_LINE||!lineChainActive||lineChainSegments.isEmpty())return false
@@ -108,13 +108,22 @@ class DrawingView(context:Context):View(context) {
  fun toggleDimensions():Boolean{dimensions=!dimensions;invalidate();return dimensions}
  fun previewSnapPoint(x:Float,y:Float):Pair<Float,Float> = snap(x,y)
  fun activeSnapLabel():String = if(snapFound)snapKind else ""
- fun toggleSnap():Boolean{snapEnabled=!snapEnabled;invalidate();return snapEnabled}
+ fun toggleSnap():Boolean{
+  snapEnabled=!snapEnabled
+  if(!snapEnabled){snapFound=false;snapKind=""}
+  invalidate();return snapEnabled
+ }
  fun zoomIn()=zoomAt(1.25f); fun zoomOut()=zoomAt(.8f)
  private fun zoomAt(f:Float){val old=zoom;val n=(zoom*f).coerceIn(.2f,8f);val x=(width/2f-panX)/old;val y=(height/2f-panY)/old;zoom=n;panX=width/2f-x*n;panY=height/2f-y*n;invalidate()}
  fun resetView(){zoom=1f;panX=0f;panY=0f;invalidate()}
  fun setExactDimensions(w:Float,h:Float=w){require(w>0&&h>0);exactW=w;exactH=h;if(tool==TOOL_SELECT)tool=TOOL_LINE}
  fun setCurrentLayer(n:String){require(layers.any{it.name==n&&it.visible});if(currentLayer!=n&&lineChainActive)finishLine();currentLayer=n;notifyInfo()}
- fun addLayer(n:String,c:Int){require(n.isNotBlank()&&layers.none{it.name.equals(n,true)});layers.add(CadLayer(n.trim(),c));currentLayer=n.trim();push();invalidate()}
+ fun addLayer(n:String,c:Int){
+  val name=n.trim()
+  require(name.isNotBlank()&&layers.none{it.name.equals(name,true)}){"اسم الطبقة فارغ أو مستخدم بالفعل."}
+  if(currentLayer!=name&&lineChainActive)finishLine()
+  layers.add(CadLayer(name,c));currentLayer=name;push();invalidate();notifyInfo()
+ }
  fun renameLayer(old:String,n:String){require(n.isNotBlank()&&layers.none{it.name.equals(n,true)&&it.name!=old});layers.first{it.name==old}.name=n;shapes.filter{it.layer==old}.forEach{it.layer=n};if(currentLayer==old)currentLayer=n;push();invalidate()}
  fun setLayerColor(n:String,c:Int){layers.first{it.name==n}.color=c;push();invalidate()}
  fun toggleLayerVisibility(n:String):Boolean{val l=layers.first{it.name==n};l.visible=!l.visible;if(!l.visible&&currentLayer==n){if(lineChainActive)finishLine();currentLayer=layers.firstOrNull{it.visible}?.name?: "0"};invalidate();return l.visible}
