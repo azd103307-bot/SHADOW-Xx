@@ -1,7 +1,7 @@
 package com.shadow.cad
 
+import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -12,6 +12,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
+import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -89,6 +90,12 @@ class CadLineUiInstrumentedTest {
         assertEquals(beforePinch, drawing.exportJson())
 
         // Exercise the real Save/Open buttons and verify they launch SAF pickers.
+        intending(hasAction(Intent.ACTION_CREATE_DOCUMENT)).respondWith(
+            androidx.test.espresso.intent.Intents.ActivityResult(Activity.RESULT_CANCELED, null)
+        )
+        intending(hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(
+            androidx.test.espresso.intent.Intents.ActivityResult(Activity.RESULT_CANCELED, null)
+        )
         clickText("حفظ")
         intended(hasAction(Intent.ACTION_CREATE_DOCUMENT))
         clickText("فتح")
