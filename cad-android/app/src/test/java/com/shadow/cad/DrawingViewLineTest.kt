@@ -113,6 +113,30 @@ class DrawingViewLineTest {
     }
 
     @Test
+    fun endpointSnapUsesEndLabelAndRespectsCaptureTolerance() {
+        val line = CadLineSegment(CadLinePoint(0f, 0f), CadLinePoint(100f, 0f))
+
+        val start = CadSnapResolver.resolve(
+            3f, 2f, listOf(line), emptyList(), 8f
+        )
+        assertNotNull(start)
+        assertEquals(CadLinePoint(0f, 0f), start!!.point)
+        assertEquals("نهاية", start.label)
+
+        val end = CadSnapResolver.resolve(
+            98f, 1f, listOf(line), emptyList(), 8f
+        )
+        assertNotNull(end)
+        assertEquals(CadLinePoint(100f, 0f), end!!.point)
+        assertEquals("نهاية", end.label)
+
+        val outside = CadSnapResolver.resolve(
+            50f, 20f, listOf(line), emptyList(), 16f
+        )
+        assertNull(outside)
+    }
+
+    @Test
     fun savedDocumentRoundTripPreservesLineSegmentsAndLayers() {
         val layers = listOf(
             CadLayer("0", 0xff1b3043.toInt(), true),
