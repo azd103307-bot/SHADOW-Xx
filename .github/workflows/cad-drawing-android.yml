@@ -33,6 +33,8 @@ jobs:
 
   android-emulator:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -53,4 +55,5 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          emulator-boot-timeout: 900
           script: gradle --no-daemon -p cad-android :app:connectedDebugAndroidTest
