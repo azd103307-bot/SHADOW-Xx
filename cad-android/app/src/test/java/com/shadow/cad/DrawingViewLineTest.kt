@@ -40,6 +40,14 @@ class DrawingViewLineTest {
             CadLineInput.Polar(100f, 45f),
             CadLineInputParser.parse("@100<45")
         )
+        assertEquals(
+            CadLineInput.Absolute(CadLinePoint(100f, 50f)),
+            CadLineInputParser.parse("١٠٠،٥٠")
+        )
+        assertEquals(
+            CadLineInput.Relative(100f, 5.5f),
+            CadLineInputParser.parse("@۱۰۰،۵٫۵")
+        )
 
         val path = CadLinePath()
         path.submit("0,0")
