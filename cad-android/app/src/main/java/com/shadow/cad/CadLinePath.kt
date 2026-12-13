@@ -202,3 +202,35 @@ internal object CadSnapResolver {
         return best
     }
 }
+
+internal object CadLineHitTester {
+    fun distanceToSegment(
+        x: Float,
+        y: Float,
+        segment: CadLineSegment
+    ): Float {
+        val start = segment.start
+        val end = segment.end
+        val dx = end.x - start.x
+        val dy = end.y - start.y
+        val denominator = dx * dx + dy * dy
+        val t = if (denominator == 0f) {
+            0f
+        } else {
+            (((x - start.x) * dx + (y - start.y) * dy) / denominator).coerceIn(0f, 1f)
+        }
+        val nearestX = start.x + t * dx
+        val nearestY = start.y + t * dy
+        return hypot((x - nearestX).toDouble(), (y - nearestY).toDouble()).toFloat()
+    }
+
+    fun isNearSegment(
+        x: Float,
+        y: Float,
+        segment: CadLineSegment,
+        tolerance: Float
+    ): Boolean {
+        if (!x.isFinite() || !y.isFinite() || !tolerance.isFinite() || tolerance <= 0f) return false
+        return distanceToSegment(x, y, segment) < tolerance
+    }
+}
