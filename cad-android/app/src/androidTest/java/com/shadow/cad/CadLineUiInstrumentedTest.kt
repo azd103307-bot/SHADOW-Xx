@@ -3,6 +3,7 @@ package com.shadow.cad
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
