@@ -109,6 +109,13 @@ class TurnManager(
         onFinished()
     }
 
+    fun onSent(id: String) {
+        current()?.takeIf { it.id == id && active && !paused && !stopped }?.let {
+            it.sending = true
+            onStatus(it, ParticipantStatus.WRITING)
+        }
+    }
+
     fun onWriting(id: String) {
         current()?.takeIf { it.id == id && active && !paused && !stopped }?.let {
             onStatus(it, ParticipantStatus.WRITING)
