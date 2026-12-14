@@ -5,10 +5,10 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.shadowx.bayerl.files2'
+        applicationId 'com.shadowx.bayerl.files3'
         minSdk 23
         targetSdk 35
-        versionCode 18
+        versionCode 1
         versionName '2.15.0'
     }
 }
