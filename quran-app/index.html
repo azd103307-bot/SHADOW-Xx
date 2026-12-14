@@ -90,7 +90,14 @@ body:before,body:after{display:none!important;content:none!important}
   <button class="tile red" onclick="showSection('reciters')"><span class="symbol">🎙️</span><strong>القرّاء</strong><small>قرّاء من مصادر متعددة</small></button>
   <button class="tile blue" onclick="showSection('library')"><span class="symbol">📥</span><strong>مكتبتي دون إنترنت</strong><small>السور المحفوظة على جهازك</small></button>
  </div>
- <div class="tiles chat-grid" style="margin-top:12px">
+ <div class="tiles" style="margin-top:12px">
+      <button class="tile" onclick="location.href='bayerl://room/open'">
+        <span class="symbol">🧠</span>
+        <strong>غرفة الذكاء</strong>
+        <small>حوار منظم بين خمسة مشاركين</small>
+      </button>
+    </div>
+<div class="tiles chat-grid" style="margin-top:12px">
   <button class="tile chat-tile chat-1" onclick="showSection('chatgpt1')"><span class="symbol">✳️</span><strong>ChatGPT 1</strong><small>مساحة دخول مستقلة 1</small></button>
   <button class="tile chat-tile chat-2" onclick="showSection('chatgpt2')"><span class="symbol">💬</span><strong>ChatGPT 2</strong><small>مساحة دخول مستقلة 2</small></button>
   <button class="tile chat-tile chat-3" onclick="showSection('chatgpt3')"><span class="symbol">🧠</span><strong>ChatGPT 3</strong><small>مساحة دخول مستقلة 3</small></button>

@@ -121,6 +121,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
                 String targetUrl = request.getUrl().toString();
+                if (handleAiRoomEntry(targetUrl)) return true;
                 if (handleChatProfileEntry(targetUrl)) return true;
                 if (handlePallyEntry(targetUrl)) return true;
                 if (handleNativeBrowserEntry(targetUrl)) return true;
@@ -130,6 +131,7 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (handleAiRoomEntry(url)) return true;
                 if (handleChatProfileEntry(url)) return true;
                 if (handlePallyEntry(url)) return true;
                 if (handleNativeBrowserEntry(url)) return true;
@@ -400,6 +402,16 @@ public class MainActivity extends Activity {
 
     // Keep ChatGPT in the same WebView history. Returning to the home screen and
     // opening ChatGPT again moves forward to the existing page instead of reloading it.
+
+    private boolean handleAiRoomEntry(String rawUrl) {
+        Uri target;
+        try { target = Uri.parse(rawUrl); } catch (Exception e) { return false; }
+        if (target == null || !"bayerl".equalsIgnoreCase(target.getScheme())
+                || !"room".equalsIgnoreCase(target.getHost())) return false;
+        startActivity(new Intent(MainActivity.this, AiRoomActivity.class));
+        return true;
+    }
+
     private boolean handleChatProfileEntry(String rawUrl) {
         Uri target;
         try { target = Uri.parse(rawUrl); } catch (Exception e) { return false; }
