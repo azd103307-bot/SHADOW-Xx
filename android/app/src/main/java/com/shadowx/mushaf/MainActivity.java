@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import java.io.OutputStream;
+import java.io.IOException;
 import android.content.IntentFilter;
 import android.os.Build;
 import android.os.Environment;
@@ -37,6 +41,8 @@ public class MainActivity extends Activity {
     private String pendingBayerlDeepLink;
     private Uri pendingInstallerUri;
     private boolean downloadReceiverRegistered = false;
+    private OutputStream phoneDownloadStream;
+    private Uri phoneDownloadUri;
 
     private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
         @Override
@@ -87,6 +93,8 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccessFromFileURLs(true);
         // The app loads its bundled interface locally and calls the HTTPS Quran audio API.
         settings.setAllowUniversalAccessFromFileURLs(true);
+
+        webView.addJavascriptInterface(new PhoneDownloadsBridge(), "PhoneDownloads");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -194,6 +202,88 @@ public class MainActivity extends Activity {
         });
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+
+    // Writes app downloads into the public Downloads folder using Android's MediaStore.
+    // The bridge is only callable while the bundled home page is loaded.
+    private final class PhoneDownloadsBridge {
+        private boolean trustedPage() {
+            String current = webView == null ? "" : webView.getUrl();
+            return current != null && current.startsWith("file:///android_asset/index.html");
+        }
+
+        @JavascriptInterface
+        public synchronized boolean beginDownload(String requestedName, String mimeType) {
+            if (!trustedPage()) return false;
+            try {
+                if (phoneDownloadStream != null) phoneDownloadStream.close();
+                String name = requestedName == null ? "bnm-download" : requestedName.replaceAll("[\\\\/:*?\"<>|]", "_");
+                if (name.trim().isEmpty()) name = "bnm-download";
+                String type = mimeType == null || mimeType.trim().isEmpty() ? "application/octet-stream" : mimeType;
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                values.put(MediaStore.Downloads.MIME_TYPE, type);
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/bnm");
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+                phoneDownloadUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (phoneDownloadUri == null) return false;
+                phoneDownloadStream = getContentResolver().openOutputStream(phoneDownloadUri, "w");
+                if (phoneDownloadStream == null) {
+                    getContentResolver().delete(phoneDownloadUri, null, null);
+                    phoneDownloadUri = null;
+                    return false;
+                }
+                return true;
+            } catch (Exception e) {
+                closePhoneDownload(false);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean writeChunk(String base64) {
+            if (!trustedPage() || phoneDownloadStream == null || base64 == null) return false;
+            try {
+                phoneDownloadStream.write(Base64.decode(base64, Base64.DEFAULT));
+                return true;
+            } catch (Exception e) {
+                closePhoneDownload(false);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean finishDownload() {
+            if (!trustedPage() || phoneDownloadStream == null || phoneDownloadUri == null) return false;
+            try {
+                phoneDownloadStream.flush();
+                phoneDownloadStream.close();
+                phoneDownloadStream = null;
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.IS_PENDING, 0);
+                getContentResolver().update(phoneDownloadUri, values, null, null);
+                phoneDownloadUri = null;
+                return true;
+            } catch (Exception e) {
+                closePhoneDownload(false);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized void cancelDownload() {
+            closePhoneDownload(false);
+        }
+    }
+
+    private synchronized void closePhoneDownload(boolean keepFile) {
+        try { if (phoneDownloadStream != null) phoneDownloadStream.close(); } catch (Exception ignored) {}
+        phoneDownloadStream = null;
+        if (!keepFile && phoneDownloadUri != null) {
+            try { getContentResolver().delete(phoneDownloadUri, null, null); } catch (Exception ignored) {}
+        }
+        phoneDownloadUri = null;
     }
 
     // Keep ChatGPT in the same WebView history. Returning to the home screen and
