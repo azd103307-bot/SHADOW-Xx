@@ -24,6 +24,11 @@
                 <data android:scheme="bayerl" android:host="pally" android:pathPrefix="/callback" />
             </intent-filter>
         </activity>
+        <activity android:name=".ChatGPT1Activity" android:process=":chatgpt_profile_1" android:exported="false" />
+        <activity android:name=".ChatGPT2Activity" android:process=":chatgpt_profile_2" android:exported="false" />
+        <activity android:name=".ChatGPT3Activity" android:process=":chatgpt_profile_3" android:exported="false" />
+        <activity android:name=".ChatGPT4Activity" android:process=":chatgpt_profile_4" android:exported="false" />
+        <activity android:name=".ChatGPT5Activity" android:process=":chatgpt_profile_5" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"

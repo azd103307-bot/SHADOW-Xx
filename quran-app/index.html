@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05070d"><meta name="description" content="bnm♡ - مكتبة القرآن الكريم والاستماع إلى تلاوات القراء">
+<meta name="theme-color" content="#edf2ee"><meta name="description" content="bnm♡ - مكتبة القرآن الكريم والاستماع إلى تلاوات القراء">
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" type="image/svg+xml" href="./icon.svg?v=2">
 <title>bnm♡ | تطبيق الوسائط</title>
 <style>
@@ -44,6 +44,39 @@ body:before{content:"";position:fixed;z-index:0;top:82px;right:24px;width:54px;h
 body:after{content:"";position:fixed;z-index:0;top:68px;right:5px;width:54px;height:54px;border-radius:50%;background:#000;pointer-events:none}
 .app{position:relative;z-index:1}
 
+
+/* مظهر هادئ بألوان طبيعية فاتحة */
+:root{color-scheme:light;--bg:#edf2ee;--paper:#fbfdfb;--ink:#26382d;--muted:#718075;--line:#dce6dd;--gold:#5e8069}
+html,body,.app{background:#edf2ee!important;color:#26382d!important}
+body{background:linear-gradient(180deg,#f2f6f2 0%,#e9f0ea 58%,#f1f5f1 100%)!important}
+.top{background:linear-gradient(145deg,#eef5ef 0%,#e2ece4 100%)!important;border-bottom:1px solid #d6e1d7!important;border-radius:0 0 24px 24px!important;color:#2d4134!important}
+.brand,.welcome strong,.section-head h2{color:#42634c!important}
+.sub,.welcome,.muted,.notice{color:#718075!important}
+.download-top{background:#f8fbf8!important;border-color:#cfdbd1!important;color:#45624d!important}
+.download-top b{background:#dce9de!important;color:#365642!important}
+.tile{background:#fbfdfb!important;border:1px solid #dce6dd!important;color:#304238!important;box-shadow:0 5px 16px #3555400d!important}
+.tile.red{background:linear-gradient(140deg,#e5efe7,#dce9df)!important;border-color:#d2e0d5!important;color:#365543!important}
+.tile.blue{background:linear-gradient(140deg,#e6eef1,#dce8eb)!important;border-color:#d2e0e4!important;color:#3c5960!important}
+.tile .symbol{color:#54775e!important}
+.chat-grid{margin-bottom:8px}
+.chat-tile{min-height:116px!important;text-align:center!important;align-items:center;justify-content:center;padding:15px 10px!important}
+.chat-tile .symbol{font-size:29px;margin-bottom:8px}
+.chat-tile strong{font-size:16px}
+.chat-tile small{font-size:11px;color:#748279}
+.chat-1 .symbol{color:#64846a!important}.chat-2 .symbol{color:#668b94!important}.chat-3 .symbol{color:#8b8067!important}.chat-4 .symbol{color:#8a7896!important}.chat-5 .symbol{color:#71869f!important}
+.chat-open{width:100%;margin-top:12px;text-align:center!important;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:118px}
+.item,.surah,.empty,.download-card,.search{background:#fbfdfb!important;border-color:#dce6dd!important;color:#304238!important}
+.item-info strong,.surah-name,.now-info strong{color:#304238!important}
+.avatar,.num{background:#e7efe8!important;color:#52715a!important}
+.action,.back,.controls button{background:#edf4ee!important;border-color:#d1ded3!important;color:#45624d!important}
+.action.play,.controls button.mainplay{background:#dce9de!important;border-color:#c9d9cc!important;color:#34513d!important}
+.progress{background:#e1e9e2!important}.progress span{background:linear-gradient(90deg,#95b49a,#5f8769)!important}
+.player,.nav{background:#fbfdfb!important;border-color:#dce6dd!important;box-shadow:0 -3px 16px #3555400a!important}
+.nav button{color:#708075!important}.nav button.active{background:#e5efe6!important;color:#45664d!important}
+.surah button{color:#587b60!important}
+.audio{filter:none!important}
+body:before,body:after{display:none!important;content:none!important}
+
 </style>
 </head>
 <body>
@@ -57,27 +90,48 @@ body:after{content:"";position:fixed;z-index:0;top:68px;right:5px;width:54px;hei
   <button class="tile red" onclick="showSection('reciters')"><span class="symbol">🎙️</span><strong>القرّاء</strong><small>قرّاء من مصادر متعددة</small></button>
   <button class="tile blue" onclick="showSection('library')"><span class="symbol">📥</span><strong>مكتبتي دون إنترنت</strong><small>السور المحفوظة على جهازك</small></button>
  </div>
- <div class="tiles" style="margin-top:12px">
-  <a class="tile" href="./sounds.html" style="background:linear-gradient(140deg,#8a6a32,#493516);text-decoration:none"><span class="symbol">🎧</span><strong>الأصوات</strong><small>بحث وتشغيل الملفات الصوتية</small></a>
-  <a class="tile" href="./files.html" style="background:#101010;text-decoration:none"><span class="symbol">☾</span><strong>ملفاتي</strong><small>اختر ملفاتك لعرضها داخل bnm♡</small></a>
-  <button class="tile" onclick="showSection('chatgpt1')" style="background:#101010;border:1px solid #444"><span class="symbol">✳️</span><strong>ChatGPT 1</strong><small>الصفحة 1 · محادثة جديدة</small></button>
-  <button class="tile" onclick="showSection('chatgpt2')" style="background:#101010;border:1px solid #444"><span class="symbol">✳️</span><strong>ChatGPT 2</strong><small>الصفحة 2 · محادثة جديدة</small></button>
-  <button class="tile" onclick="showSection('chatgpt3')" style="background:#101010;border:1px solid #444"><span class="symbol">✳️</span><strong>ChatGPT 3</strong><small>الصفحة 3 · محادثة جديدة</small></button>
-  <button class="tile" onclick="showSection('chatgpt4')" style="background:#101010;border:1px solid #444"><span class="symbol">✳️</span><strong>ChatGPT 4</strong><small>الصفحة 4 · محادثة جديدة</small></button>
-  <button class="tile" onclick="showSection('chatgpt5')" style="background:#101010;border:1px solid #444"><span class="symbol">✳️</span><strong>ChatGPT 5</strong><small>الصفحة 5 · محادثة جديدة</small></button>
-  <a class="tile" href="https://pally.com/" style="background:#101010;text-decoration:none;border:1px solid #444"><span class="symbol">🤝</span><strong>Pally</strong><small>افتح موقع Pally داخل bnm♡</small></a>
-  <a class="tile" href="./browser.html" style="background:#111;text-decoration:none;border:1px solid #444"><span class="symbol">🌐</span><strong>المتصفح</strong><small>تصفح المواقع والبحث في الويب</small></a>
+ <div class="tiles chat-grid" style="margin-top:12px">
+  <button class="tile chat-tile chat-1" onclick="showSection('chatgpt1')"><span class="symbol">✳️</span><strong>ChatGPT 1</strong><small>مساحة دخول مستقلة 1</small></button>
+  <button class="tile chat-tile chat-2" onclick="showSection('chatgpt2')"><span class="symbol">💬</span><strong>ChatGPT 2</strong><small>مساحة دخول مستقلة 2</small></button>
+  <button class="tile chat-tile chat-3" onclick="showSection('chatgpt3')"><span class="symbol">🧠</span><strong>ChatGPT 3</strong><small>مساحة دخول مستقلة 3</small></button>
+  <button class="tile chat-tile chat-4" onclick="showSection('chatgpt4')"><span class="symbol">✨</span><strong>ChatGPT 4</strong><small>مساحة دخول مستقلة 4</small></button>
+  <button class="tile chat-tile chat-5" onclick="showSection('chatgpt5')"><span class="symbol">◈</span><strong>ChatGPT 5</strong><small>مساحة دخول مستقلة 5</small></button>
  </div>
  <section id="home" class="section active"><div class="section-head"><h2>ابدأ رحلتك</h2></div><div class="empty">اختر القرّاء للاستماع إلى تلاوات القرآن الكريم، أو افتح مكتبتك للاستماع دون إنترنت.</div><p class="notice">عند اختيار تلاوة غير محفوظة، يجلب bnm♡ ملف الصوت مرة واحدة ويحفظه في مكتبتك، ثم يشغّله من النسخة المحفوظة. التشغيل الأول يبدأ بعد اكتمال الحفظ. تسجيلات Way2Quran تُشغّل عبر الإنترنت فقط إذا لم يوفر المصدر ملفاً قابلاً للحفظ.</p></section>
  <section id="reciters" class="section"><div class="section-head"><div><h2>القرّاء</h2><div class="muted">اختر قارئاً لعرض السور المتاحة · <span id="reciterCount">جارٍ التحميل...</span></div></div><button class="back" onclick="showSection('home')">رجوع</button></div><input class="search" id="reciterSearch" placeholder="ابحث عن قارئ..." oninput="filterReciters()"><div id="reciterCatalogNotice" class="notice">جارٍ الاتصال بمكتبات القرّاء المجانية...</div><div id="reciterList" class="list"><div class="empty">جارٍ تحميل القرّاء...</div></div></section>
  <section id="surahs" class="section"><div class="section-head"><div><h2 id="selectedReciter">السور</h2><div class="muted">تشغيل مباشر أو تنزيل للحفظ</div><a id="reciterCredit" href="https://www.mp3quran.net/" target="_blank" rel="noopener" class="muted" style="display:inline-block;margin-top:5px">مصدر التلاوة</a></div><button class="back" onclick="showSection('reciters')">القرّاء</button></div><div id="wayRecitationWrap" style="display:none;margin:0 0 12px"><label for="wayRecitationSelect" style="display:block;margin-bottom:6px;color:#bbb;font-size:13px">الرواية / نوع التلاوة</label><select id="wayRecitationSelect" onchange="changeWayRecitation()" style="width:100%;padding:11px;border:1px solid #444;border-radius:12px;background:#151515;color:#fff"></select></div><div id="surahList" class="surah-grid"><div class="empty">جارٍ تحميل السور...</div></div></section>
  <section id="library" class="section"><div class="section-head"><div><h2>مكتبتي دون إنترنت</h2><div class="muted">ملفات الصوت المحفوظة على هذا الجهاز</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><div id="libraryList" class="list"></div><div id="storageSummary" class="notice">جارٍ حساب مساحة المكتبة...</div><p id="storageNote" class="notice">يحفظ bnm♡ التلاوات في مساحة التطبيق على جهازك. لا تمسح بيانات التطبيق أو بيانات الموقع كي لا تفقد الملفات.</p></section>
- <section id="chatgpt1" class="section"><div class="section-head"><div><h2>ChatGPT 1</h2><div class="muted">الصفحة المستقلة رقم 1</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><div class="empty">هذه صفحة مخصصة لفتح ChatGPT. اضغط الزر أدناه لفتح الموقع الرسمي بحسابك.</div><a class="tile" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:12px;background:#101010;text-decoration:none;border:1px solid #444;text-align:center"><span class="symbol">✳️</span><strong>فتح ChatGPT 1</strong><small>يفتح الموقع الرسمي في نافذة جديدة</small></a><p class="notice">تسجيل الدخول والمحادثات وإعداداتها يديرها موقع ChatGPT الرسمي، وليس التطبيق. قد يفتح الموقع في المتصفح الخارجي حسب قيود الهاتف.</p></section>
- <section id="chatgpt2" class="section"><div class="section-head"><div><h2>ChatGPT 2</h2><div class="muted">الصفحة المستقلة رقم 2</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><div class="empty">هذه صفحة مخصصة لفتح ChatGPT. اضغط الزر أدناه لفتح الموقع الرسمي بحسابك.</div><a class="tile" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:12px;background:#101010;text-decoration:none;border:1px solid #444;text-align:center"><span class="symbol">✳️</span><strong>فتح ChatGPT 2</strong><small>يفتح الموقع الرسمي في نافذة جديدة</small></a><p class="notice">تسجيل الدخول والمحادثات وإعداداتها يديرها موقع ChatGPT الرسمي، وليس التطبيق. قد يفتح الموقع في المتصفح الخارجي حسب قيود الهاتف.</p></section>
- <section id="chatgpt3" class="section"><div class="section-head"><div><h2>ChatGPT 3</h2><div class="muted">الصفحة المستقلة رقم 3</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><div class="empty">هذه صفحة مخصصة لفتح ChatGPT. اضغط الزر أدناه لفتح الموقع الرسمي بحسابك.</div><a class="tile" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:12px;background:#101010;text-decoration:none;border:1px solid #444;text-align:center"><span class="symbol">✳️</span><strong>فتح ChatGPT 3</strong><small>يفتح الموقع الرسمي في نافذة جديدة</small></a><p class="notice">تسجيل الدخول والمحادثات وإعداداتها يديرها موقع ChatGPT الرسمي، وليس التطبيق. قد يفتح الموقع في المتصفح الخارجي حسب قيود الهاتف.</p></section>
- <section id="chatgpt4" class="section"><div class="section-head"><div><h2>ChatGPT 4</h2><div class="muted">الصفحة المستقلة رقم 4</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><div class="empty">هذه صفحة مخصصة لفتح ChatGPT. اضغط الزر أدناه لفتح الموقع الرسمي بحسابك.</div><a class="tile" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:12px;background:#101010;text-decoration:none;border:1px solid #444;text-align:center"><span class="symbol">✳️</span><strong>فتح ChatGPT 4</strong><small>يفتح الموقع الرسمي في نافذة جديدة</small></a><p class="notice">تسجيل الدخول والمحادثات وإعداداتها يديرها موقع ChatGPT الرسمي، وليس التطبيق. قد يفتح الموقع في المتصفح الخارجي حسب قيود الهاتف.</p></section>
- <section id="chatgpt5" class="section"><div class="section-head"><div><h2>ChatGPT 5</h2><div class="muted">الصفحة المستقلة رقم 5</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><div class="empty">هذه صفحة مخصصة لفتح ChatGPT. اضغط الزر أدناه لفتح الموقع الرسمي بحسابك.</div><a class="tile" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:12px;background:#101010;text-decoration:none;border:1px solid #444;text-align:center"><span class="symbol">✳️</span><strong>فتح ChatGPT 5</strong><small>يفتح الموقع الرسمي في نافذة جديدة</small></a><p class="notice">تسجيل الدخول والمحادثات وإعداداتها يديرها موقع ChatGPT الرسمي، وليس التطبيق. قد يفتح الموقع في المتصفح الخارجي حسب قيود الهاتف.</p></section>
- <section id="downloads" class="section"><div class="section-head"><div><h2>مراقبة التنزيلات</h2><div class="muted">تقدم التنزيلات وحالتها</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><div id="downloadList" class="list"><div class="empty">لا توجد تنزيلات حالياً.</div></div></section>
+  <section id="chatgpt1" class="section">
+  <div class="section-head"><div><h2>ChatGPT 1</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 1</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
+  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
+  <button class="tile chat-open chat-1" onclick="openChatProfile(1)"><span class="symbol">✳️</span><strong>فتح مساحة ChatGPT 1</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
+  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
+ </section>
+ <section id="chatgpt2" class="section">
+  <div class="section-head"><div><h2>ChatGPT 2</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 2</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
+  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
+  <button class="tile chat-open chat-2" onclick="openChatProfile(2)"><span class="symbol">💬</span><strong>فتح مساحة ChatGPT 2</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
+  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
+ </section>
+ <section id="chatgpt3" class="section">
+  <div class="section-head"><div><h2>ChatGPT 3</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 3</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
+  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
+  <button class="tile chat-open chat-3" onclick="openChatProfile(3)"><span class="symbol">🧠</span><strong>فتح مساحة ChatGPT 3</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
+  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
+ </section>
+ <section id="chatgpt4" class="section">
+  <div class="section-head"><div><h2>ChatGPT 4</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 4</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
+  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
+  <button class="tile chat-open chat-4" onclick="openChatProfile(4)"><span class="symbol">✨</span><strong>فتح مساحة ChatGPT 4</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
+  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
+ </section>
+ <section id="chatgpt5" class="section">
+  <div class="section-head"><div><h2>ChatGPT 5</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 5</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
+  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
+  <button class="tile chat-open chat-5" onclick="openChatProfile(5)"><span class="symbol">◈</span><strong>فتح مساحة ChatGPT 5</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
+  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
+ </section>
+<section id="downloads" class="section"><div class="section-head"><div><h2>مراقبة التنزيلات</h2><div class="muted">تقدم التنزيلات وحالتها</div></div><button class="back" onclick="showSection('home')">رجوع</button></div><div id="downloadList" class="list"><div class="empty">لا توجد تنزيلات حالياً.</div></div></section>
 </main>
 </div>
 <nav class="nav"><button class="active" data-page="home" onclick="showSection('home')">الرئيسية</button><button data-page="reciters" onclick="showSection('reciters')">القرّاء</button><button data-page="library" onclick="showSection('library')">مكتبتي</button></nav>
@@ -88,6 +142,14 @@ const surahNames=['الفاتحة','البقرة','آل عمران','النسا�
 let reciters=[],selected=null,recitation=null,downloads={},db=null,recitersLoaded=false;const autoSaveJobs=new Map();
 const audio=document.getElementById('audio');
 function showSection(id){document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));if(id==='library')renderLibrary();if(id==='downloads')renderDownloads();if(id==='reciters'&&!recitersLoaded){recitersLoaded=true;loadReciters();}}
+function openChatProfile(number){
+ if(location.protocol==='file:'){
+  location.href='bayerl://chatgpt/'+number;
+  return;
+ }
+ const popup=window.open('https://chatgpt.com/','_blank','noopener');
+ if(!popup) location.href='https://chatgpt.com/';
+}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function api(path){const r=await fetch(API+path);if(!r.ok)throw new Error('تعذر الاتصال بالخدمة');return r.json();}
 const WAY2_API='https://way2quran.com/api/public/v1';

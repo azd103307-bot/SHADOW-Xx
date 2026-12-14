@@ -72,12 +72,12 @@ public class MainActivity extends Activity {
             pendingBayerlDeepLink = launchData.toString();
         }
 
-        getWindow().setStatusBarColor(Color.rgb(9, 9, 9));
-        getWindow().setNavigationBarColor(Color.rgb(9, 9, 9));
-        getWindow().getDecorView().setSystemUiVisibility(0);
+        getWindow().setStatusBarColor(Color.rgb(236, 243, 237));
+        getWindow().setNavigationBarColor(Color.rgb(245, 248, 245));
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.rgb(9, 9, 9));
+        webView.setBackgroundColor(Color.rgb(239, 244, 239));
 
         // Keep the official ChatGPT website session in this app's WebView storage.
         CookieManager cookieManager = CookieManager.getInstance();
@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
                 String targetUrl = request.getUrl().toString();
+                if (handleChatProfileEntry(targetUrl)) return true;
                 if (handlePallyEntry(targetUrl)) return true;
                 if (handleNativeBrowserEntry(targetUrl)) return true;
                 if (handleChatGPTEntry(targetUrl)) return true;
@@ -128,6 +129,7 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (handleChatProfileEntry(url)) return true;
                 if (handlePallyEntry(url)) return true;
                 if (handleNativeBrowserEntry(url)) return true;
                 if (handleChatGPTEntry(url)) return true;
@@ -397,6 +399,27 @@ public class MainActivity extends Activity {
 
     // Keep ChatGPT in the same WebView history. Returning to the home screen and
     // opening ChatGPT again moves forward to the existing page instead of reloading it.
+    private boolean handleChatProfileEntry(String rawUrl) {
+        Uri target;
+        try { target = Uri.parse(rawUrl); } catch (Exception e) { return false; }
+        if (target == null || !"bayerl".equalsIgnoreCase(target.getScheme())
+                || !"chatgpt".equalsIgnoreCase(target.getHost())) return false;
+        String profile = target.getLastPathSegment();
+        Intent launch;
+        switch (profile == null ? "" : profile) {
+            case "1": launch = new Intent(MainActivity.this, ChatGPT1Activity.class); break;
+            case "2": launch = new Intent(MainActivity.this, ChatGPT2Activity.class); break;
+            case "3": launch = new Intent(MainActivity.this, ChatGPT3Activity.class); break;
+            case "4": launch = new Intent(MainActivity.this, ChatGPT4Activity.class); break;
+            case "5": launch = new Intent(MainActivity.this, ChatGPT5Activity.class); break;
+            default:
+                showCommandMessage("مساحة ChatGPT غير معروفة.");
+                return true;
+        }
+        startActivity(launch);
+        return true;
+    }
+
     private boolean handleChatGPTEntry(String rawUrl) {
         Uri target;
         try { target = Uri.parse(rawUrl); } catch (Exception e) { return false; }
