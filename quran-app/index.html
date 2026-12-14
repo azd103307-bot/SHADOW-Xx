@@ -82,7 +82,7 @@ function showSection(id){document.querySelectorAll('.section').forEach(x=>x.clas
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function api(path){const r=await fetch(API+path);if(!r.ok)throw new Error('تعذر الاتصال بالخدمة');return r.json();}
 const WAY2_API='https://way2quran.com/api/public/v1';
-const RECITER_CACHE_KEY='bayerl-reciter-catalog-v4';
+const RECITER_CACHE_KEY='bayerl-reciter-catalog-v5';
 const MP3QURAN_V4='https://api.mp3quran.net/v4';
 const QURANICAUDIO_API='https://quranicaudio.com/api';
 const QURANICAUDIO_AUDIO='https://download.quranicaudio.com/quran/';
@@ -104,8 +104,8 @@ reciters=reciters.slice(0,1000);
 if(!reciters.length){reciters=[{code:'mp3:1',source:'mp3quran',name:'مشاري العفاسي',name_latin:'Mishary Alafasy',moshaf:[{name:'حفص عن عاصم',server:'https://server8.mp3quran.net/afs/'}]}];}
 try{localStorage.setItem(RECITER_CACHE_KEY,JSON.stringify({savedAt:Date.now(),items:reciters}));}catch(e){}
 renderReciters();const sourceNames=[results[0].status==='fulfilled'?'MP3Quran V4':null,results[1].status==='fulfilled'?'Way2Quran':null,results[2].status==='fulfilled'?'MP3Quran V3':null,results[4].status==='fulfilled'?'QuranicAudio':null,results[5].status==='fulfilled'?'منهاج المسلم':null,results[3].status==='fulfilled'?'AlQuran Cloud':null].filter(Boolean).join(' و ');
-notice.textContent='تم العثور على '+reciters.length+' قارئاً فريداً من '+(sourceNames||'القائمة المحفوظة')+'. الهدف '+RECITER_TARGET+' قارئ. لا تُحتسب الروايات المتعددة للقارئ الواحد كقراء إضافيين. وإسلام صبحي مثبت في أعلى القائمة.';
-if(!sourceNames)notice.textContent='تعذر الاتصال بالمكتبات الآن. بطاقة إسلام صبحي موجودة، لكن يلزم الإنترنت لجلب تسجيلاته.';
+notice.textContent='تم العثور على '+reciters.length+' قارئاً فريداً من '+(sourceNames||'القائمة المحفوظة')+'. الهدف '+RECITER_TARGET+' قارئ. لا تُحتسب الروايات المتعددة للقارئ الواحد كقراء إضافيين. ولا تُعرض أسماء احتياطية غير مؤكدة.';
+if(!sourceNames)notice.textContent='تعذر الاتصال بمصادر القراء الآن. تحقق من الإنترنت ثم أعد المحاولة.';
 }
 function renderReciters(){const q=(document.getElementById('reciterSearch').value||'').trim();const rows=reciters.filter(x=>(x.name||'').includes(q)||(x.name_latin||'').toLowerCase().includes(q.toLowerCase()));const count=document.getElementById('reciterCount');if(count)count.textContent='إجمالي '+reciters.length+' · المطابق '+rows.length;const list=document.getElementById('reciterList');list.innerHTML=rows.map(r=>'<div class="item"><div class="avatar">🎙️</div><div class="item-info"><strong>'+esc(r.name)+'</strong><small>'+esc(r.source==='way2quran'?'Way2Quran':r.source==='alqurancloud'?'AlQuran Cloud':r.source==='mp3quranv4'?'MP3Quran V4':r.source==='quranicaudio'?'QuranicAudio':r.source==='menhag'?'منهاج المسلم':'MP3Quran')+(r.countryCode?' · '+esc(r.countryCode):'')+'</small></div><button class="action play" data-reciter-index="'+reciters.indexOf(r)+'">السور</button></div>').join('')||'<div class="empty">لا توجد نتائج.</div>';list.querySelectorAll('[data-reciter-index]').forEach(button=>button.addEventListener('click',()=>chooseReciter(Number(button.dataset.reciterIndex))));}
 function filterReciters(){renderReciters();}
