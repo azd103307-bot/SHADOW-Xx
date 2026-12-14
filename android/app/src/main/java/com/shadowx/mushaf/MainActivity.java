@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.ContentValues;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import java.util.ArrayList;
 import java.io.OutputStream;
 import java.io.IOException;
 import android.content.IntentFilter;
@@ -202,8 +204,115 @@ public class MainActivity extends Activity {
         });
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+        handleIncomingIntent(getIntent());
     }
 
+
+
+    // Accept files and links only after the user explicitly selects bnm♡.
+    private void handleIncomingIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (Intent.ACTION_SEND.equals(action)) {
+            Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (stream != null) {
+                copySharedUriToDownloads(stream);
+                return;
+            }
+            CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            handleSharedText(text == null ? null : text.toString());
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            ArrayList<Uri> streams = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (streams != null) {
+                for (Uri uri : streams) copySharedUriToDownloads(uri);
+                showCommandMessage("استقبل bnm♡ الملفات المشتركة. ستجدها في Download/bnm.");
+            }
+        } else if (Intent.ACTION_VIEW.equals(action)) {
+            Uri uri = intent.getData();
+            if (uri != null && ("content".equalsIgnoreCase(uri.getScheme())
+                    || "file".equalsIgnoreCase(uri.getScheme()))) {
+                copySharedUriToDownloads(uri);
+            }
+        }
+    }
+
+    private void handleSharedText(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            showCommandMessage("لم يصل ملف أو رابط إلى bnm♡.");
+            return;
+        }
+        String[] parts = text.trim().split("\\s+");
+        String link = null;
+        for (String part : parts) {
+            if (part.startsWith("https://") || part.startsWith("http://")) {
+                link = part.replaceAll("[),.]+$", "");
+                break;
+            }
+        }
+        if (link == null) {
+            showCommandMessage("وصل النص إلى bnm♡، لكنه لا يحتوي على رابط ويب.");
+            return;
+        }
+        try {
+            Uri uri = Uri.parse(link);
+            String name = URLUtil.guessFileName(link, null, null);
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.setTitle(name);
+            request.setDescription("رابط تمت مشاركته إلى bnm♡");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+            ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
+            showCommandMessage("بدأ تنزيل الرابط. ستجد الملف في مجلد التنزيلات.");
+        } catch (Exception e) {
+            showCommandMessage("تعذر تنزيل الرابط المشترك؛ قد يتطلب تسجيل دخول أو رابطًا مباشرًا.");
+        }
+    }
+
+    private void copySharedUriToDownloads(Uri source) {
+        if (source == null) return;
+        new Thread(() -> {
+            Uri destination = null;
+            try {
+                String name = getSharedDisplayName(source);
+                String mime = getContentResolver().getType(source);
+                if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                values.put(MediaStore.Downloads.MIME_TYPE, mime);
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/bnm");
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+                destination = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (destination == null) throw new IOException("Could not create destination");
+                try (java.io.InputStream input = getContentResolver().openInputStream(source);
+                     OutputStream output = getContentResolver().openOutputStream(destination, "w")) {
+                    if (input == null || output == null) throw new IOException("Could not open shared file");
+                    byte[] buffer = new byte[65536];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                    output.flush();
+                }
+                ContentValues ready = new ContentValues();
+                ready.put(MediaStore.Downloads.IS_PENDING, 0);
+                getContentResolver().update(destination, ready, null, null);
+                runOnUiThread(() -> showCommandMessage("تم حفظ الملف في Download/bnm/" + name));
+            } catch (Exception e) {
+                if (destination != null) {
+                    try { getContentResolver().delete(destination, null, null); } catch (Exception ignored) {}
+                }
+                runOnUiThread(() -> showCommandMessage("تعذر حفظ الملف المشترك من التطبيق المرسل."));
+            }
+        }).start();
+    }
+
+    private String getSharedDisplayName(Uri uri) {
+        String name = null;
+        try (android.database.Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+        } catch (Exception ignored) {}
+        if (name == null || name.trim().isEmpty()) name = "shared-" + System.currentTimeMillis();
+        return name.replace("/", "_").replace("\\\\", "_");
+    }
 
     // Writes app downloads into the public Downloads folder using Android's MediaStore.
     // The bridge is only callable while the bundled home page is loaded.
@@ -616,11 +725,12 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         Uri data = intent == null ? null : intent.getData();
-        if (data == null || !"bayerl".equalsIgnoreCase(data.getScheme())) return;
-        pendingBayerlDeepLink = data.toString();
-        if (webView != null) {
-            webView.loadUrl("file:///android_asset/index.html");
+        if (data != null && "bayerl".equalsIgnoreCase(data.getScheme())) {
+            pendingBayerlDeepLink = data.toString();
+            if (webView != null) webView.loadUrl("file:///android_asset/index.html");
+            return;
         }
+        handleIncomingIntent(intent);
     }
 
     @Override
