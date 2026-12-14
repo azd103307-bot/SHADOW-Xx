@@ -306,11 +306,6 @@ class AiRoomActivity : Activity() {
             },
             onStatus = { participant, status ->
                 participant.status = status
-                if (status == ParticipantStatus.STOPPED ||
-                    status == ParticipantStatus.ERROR ||
-                    status == ParticipantStatus.WAITING) {
-                    participant.sending = false
-                }
                 refreshStatuses()
             },
             onLog = { appendLog(it) },
