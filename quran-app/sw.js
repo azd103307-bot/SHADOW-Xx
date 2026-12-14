@@ -1,5 +1,5 @@
-// Bayerl app shell
-const CACHE='bayerl-shell-v33';
+// bnm app shell
+const CACHE='bnm-shell-v33';
 const FILES=['./','./index.html','./sounds.html','./files.html','./browser.html','./manifest.webmanifest','./control-api.js'];
 
 self.addEventListener('install',event=>{
@@ -14,7 +14,7 @@ self.addEventListener('activate',event=>{
   event.waitUntil(
     caches.keys()
       .then(keys=>Promise.all(
-        keys.filter(key=>key.startsWith('bayerl-shell-')&&key!==CACHE)
+        keys.filter(key=>key.startsWith('bnm-shell-')&&key!==CACHE)
           .map(key=>caches.delete(key))
       ))
       .then(()=>self.clients.claim())
