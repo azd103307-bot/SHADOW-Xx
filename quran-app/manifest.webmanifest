@@ -1,16 +1,16 @@
 {
-  "name": "مصحفي ♡",
-  "short_name": "مصحفي ♡",
+  "name": "bnm♡",
+  "short_name": "bnm♡",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#07152f",
-  "theme_color": "#07152f",
-  "description": "مصحفي ♡: مكتبة القرآن الكريم والاستماع إلى تلاوات القراء وحفظها دون إنترنت.",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
+  "description": "bnm♡: مكتبة القرآن الكريم والاستماع إلى تلاوات القراء وحفظها دون إنترنت.",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./icon.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
