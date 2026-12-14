@@ -1,5 +1,5 @@
 // bnm app shell
-const CACHE='bnm-shell-v33';
+const CACHE='bnm-shell-v34';
 const FILES=['./','./index.html','./sounds.html','./files.html','./browser.html','./manifest.webmanifest','./control-api.js'];
 
 self.addEventListener('install',event=>{
