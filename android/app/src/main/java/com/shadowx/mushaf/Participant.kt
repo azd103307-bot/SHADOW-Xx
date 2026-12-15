@@ -6,3 +6,4 @@ object RoomParticipants{
  val roles=listOf("المقترح: قدم حلاً أولياً مع أسبابه.","المعترض: افحص نقاط الضعف والمخاطر والبدائل.","الحكم: قارن الآراء بحياد.","الملخص: لخص الاتفاق والاختلاف.","النتيجة: اكتب خلاصة عملية.")
  fun create()=SiteAdapter.sites.flatMap{s->(1..s.sessions).map{n->Participant("${s.id}-$n",if(s.sessions==1)s.name else "${s.name} $n",s.colors[(n-1)%s.colors.size],roles[(n-1)%5],"bnm_room_${s.id}_$n",s)}}
 }
+data class RoomMessage(val turn:Int,val participantId:String,val participantName:String,val color:Int,val text:String,val timestamp:Long,val status:String)
