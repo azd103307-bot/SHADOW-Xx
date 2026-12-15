@@ -27,7 +27,7 @@ class RoomAdapter(
             }
 
             val header = TextView(context).apply {
-                text = "${message.participantName} • ${timeFormat.format(Date(message.timestamp))} • الدور ${message.turn}"
+                text = "${message.participantName} • الدورة ${message.cycle} • الدور ${message.turn} • ${timeFormat.format(Date(message.timestamp))}"
                 setTextColor(message.color)
                 setTypeface(null, Typeface.BOLD)
                 textSize = 14f
