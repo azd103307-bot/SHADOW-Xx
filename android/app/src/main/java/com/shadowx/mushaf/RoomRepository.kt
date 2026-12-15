@@ -82,7 +82,8 @@ class RoomRepository(context: Context) {
                 .put("color", message.color)
                 .put("text", message.text)
                 .put("timestamp", message.timestamp)
-                .put("status", message.status))
+                .put("status", message.status)
+                .put("cycle", message.cycle))
         }
         return array.toString(2)
     }
