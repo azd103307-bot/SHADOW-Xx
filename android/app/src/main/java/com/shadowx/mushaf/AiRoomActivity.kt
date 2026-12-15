@@ -20,18 +20,44 @@ class AiRoomActivity:Activity(){
  private val ps=RoomParticipants.create().toMutableList()
  private lateinit var repo:RoomRepository;private lateinit var store:SessionStore;private lateinit var adapter:RoomAdapter;private lateinit var manager:TurnManager
  private lateinit var root:FrameLayout;private lateinit var web:FrameLayout;private lateinit var left:LinearLayout;private lateinit var right:LinearLayout;private lateinit var panel:LinearLayout;private lateinit var box:LinearLayout;private lateinit var logs:TextView
- private val req=mutableMapOf<String,String>();private val pending=mutableMapOf<String,String>();private val btn=mutableMapOf<String,TextView>();private val h=Handler(Looper.getMainLooper())
+ private val req=mutableMapOf<String,String>();private val pending=mutableMapOf<String,String>();private val btn=mutableMapOf<String,TextView>();private val h=Handler(Looper.getMainLooper());private var messagesExpanded=false;private lateinit var messageHeader:TextView;private lateinit var messageScroll:ScrollView;private lateinit var browserParams:FrameLayout.LayoutParams
  private var selected="chatgpt-1";private var max=30;private var seconds=60;private var stopWord="انتهينا";private var exportType="txt";private var full=false;private var showLog=false
  private val hide=Runnable{}
  override fun onCreate(b:Bundle?){super.onCreate(b);requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);window.decorView.systemUiVisibility=5894 or 1024 or 512
  if(!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)||!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){AlertDialog.Builder(this).setMessage("حدّث Android System WebView").setPositiveButton("موافق"){_,_->finish()}.show();return}
  repo=RoomRepository(this);store=SessionStore(this);build();ps.forEach{store.restore(it);add(it)};adapter.render(repo.all());manager=buildManager();schedule()}
  private fun d(v:Int)=(v*resources.displayMetrics.density+.5f).toInt()
- private fun icon(s:String,a:()->Unit)=TextView(this).apply{text=s;textSize=22f;gravity=Gravity.CENTER;setTextColor(-1);setBackgroundColor(0x990F172A.toInt());setOnClickListener{a();reveal()};layoutParams=LinearLayout.LayoutParams(d(46),d(46)).apply{bottomMargin=d(7)}}
- private fun build(){root=FrameLayout(this).apply{setBackgroundColor(Color.BLACK)};web=FrameLayout(this);root.addView(web,FrameLayout.LayoutParams(-1,-1));left=LinearLayout(this).apply{orientation=1;setPadding(d(3),d(4),d(3),d(4));setBackgroundColor(0x66000000)};val sc=ScrollView(this).apply{isVerticalScrollBarEnabled=false;addView(this@AiRoomActivity.left)};root.addView(sc,FrameLayout.LayoutParams(d(54),-1).apply{gravity=Gravity.START});right=LinearLayout(this).apply{orientation=1;setPadding(d(4),d(5),d(4),d(5));setBackgroundColor(0x66000000)}
- listOf("▶" to {topic()},"Ⅱ" to {manager.pause()},"↻" to {manager.resume()},"■" to {manager.stop()},"⇩" to {export("txt")},"⚙" to {settings()},"⛶" to {fullscreen()},"☰" to {togglePanel()},"!" to {toggleLogs()}).forEach{right.addView(icon(it.first,it.second))};root.addView(right,FrameLayout.LayoutParams(d(54),-2,Gravity.END or Gravity.CENTER_VERTICAL))
- panel=LinearLayout(this).apply{orientation=1;setBackgroundColor(0xDD111827.toInt())};val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL};head.addView(TextView(this).apply{text="غرفة الذكاء";setTextColor(-1);textSize=11f},LinearLayout.LayoutParams(0,-2,1f));listOf("TXT" to {export("txt")},"JSON" to {export("json")},"×" to {togglePanel()}).forEach{(s,a)->head.addView(TextView(this).apply{text=s;setTextColor(-1);setPadding(d(6),d(3),d(6),d(3));setOnClickListener{a()}})};panel.addView(head);val scroll=ScrollView(this);box=LinearLayout(this).apply{orientation=1};scroll.addView(box);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));logs=TextView(this).apply{textSize=10f;setTextColor(0xFFFFB4AB.toInt());maxLines=3;visibility=View.GONE};panel.addView(logs);root.addView(panel,FrameLayout.LayoutParams(-1,d(98),Gravity.BOTTOM));setContentView(root);adapter=RoomAdapter(this,box);root.setOnTouchListener{_,e->if(e.action==MotionEvent.ACTION_DOWN&&(e.x<d(18)||e.x>root.width-d(18)))reveal();false}}
- private fun add(p:Participant){val b=TextView(this).apply{text=p.name.takeLast(1);textSize=14f;gravity=Gravity.CENTER;setTextColor(-1);setBackgroundColor(p.color);isLongClickable=true;setOnClickListener{show(p.id);reveal()};setOnLongClickListener{p.enabled=!p.enabled;alpha=if(p.enabled)1f else .35f;log("${p.name}: ${if(p.enabled)"مفعّل" else "معطّل"}");true};layoutParams=LinearLayout.LayoutParams(d(44),d(44)).apply{bottomMargin=d(6)}};btn[p.id]=b;left.addView(b)}
+ private fun icon(s:String,a:()->Unit)=TextView(this).apply{text=s;textSize=15f;gravity=Gravity.CENTER;setTextColor(-1);setBackgroundColor(0x990F172A.toInt());setOnClickListener{a();reveal()};layoutParams=LinearLayout.LayoutParams(d(30),d(30)).apply{bottomMargin=d(4)}}
+ private fun build(){
+  root=FrameLayout(this).apply{setBackgroundColor(Color.BLACK)}
+  web=FrameLayout(this)
+  browserParams=FrameLayout.LayoutParams(-1,-1).apply{leftMargin=d(38);rightMargin=d(38);bottomMargin=d(42)}
+  root.addView(web,browserParams)
+  left=LinearLayout(this).apply{orientation=1;setPadding(d(2),d(4),d(2),d(4));setBackgroundColor(0x66000000)}
+  val sc=ScrollView(this).apply{isVerticalScrollBarEnabled=false;addView(this@AiRoomActivity.left)}
+  root.addView(sc,FrameLayout.LayoutParams(d(38),-1).apply{gravity=Gravity.START})
+  right=LinearLayout(this).apply{orientation=1;setPadding(d(3),d(5),d(3),d(5));setBackgroundColor(0x66000000)}
+  listOf("▶" to {topic()},"Ⅱ" to {manager.pause()},"↻" to {manager.resume()},"■" to {manager.stop()},"⇩" to {export("txt")},"⚙" to {settings()},"⛶" to {fullscreen()},"☰" to {togglePanel()},"!" to {toggleLogs()}).forEach{right.addView(icon(it.first,it.second))}
+  root.addView(right,FrameLayout.LayoutParams(d(38),-2,Gravity.END or Gravity.CENTER_VERTICAL))
+  panel=LinearLayout(this).apply{orientation=1;setBackgroundColor(0xDD111827.toInt())}
+  val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL;setPadding(d(6),d(2),d(6),d(2))}
+  messageHeader=TextView(this).apply{text="رسائل الغرفة  ▾";textSize=10f;gravity=Gravity.CENTER_VERTICAL;setTextColor(-1);setOnClickListener{togglePanel()}}
+  head.addView(messageHeader,LinearLayout.LayoutParams(0,-1,1f))
+  listOf("TXT" to {export("txt")},"JSON" to {export("json")},"×" to {togglePanel()}).forEach{(s,a)->head.addView(TextView(this).apply{text=s;textSize=9f;setTextColor(-1);setPadding(d(6),d(3),d(6),d(3));setOnClickListener{a()}})}
+  panel.addView(head,LinearLayout.LayoutParams(-1,d(40)))
+  messageScroll=ScrollView(this).apply{isVerticalScrollBarEnabled=false}
+  box=LinearLayout(this).apply{orientation=1}
+  messageScroll.addView(box)
+  messageScroll.visibility=View.GONE
+  panel.addView(messageScroll,LinearLayout.LayoutParams(-1,0,1f))
+  logs=TextView(this).apply{textSize=9f;setTextColor(0xFFFFB4AB.toInt());maxLines=2;visibility=View.GONE}
+  panel.addView(logs,LinearLayout.LayoutParams(-1,-2))
+  root.addView(panel,FrameLayout.LayoutParams(-1,d(42),Gravity.BOTTOM).apply{leftMargin=d(38);rightMargin=d(38)})
+  setContentView(root)
+  adapter=RoomAdapter(this,box)
+  root.setOnTouchListener{_,e->if(e.action==MotionEvent.ACTION_DOWN&&(e.x<d(18)||e.x>root.width-d(18)))reveal();false}
+ }
+ private fun add(p:Participant){val b=TextView(this).apply{text=p.name.takeLast(1);textSize=10f;gravity=Gravity.CENTER;setTextColor(-1);setBackgroundColor(p.color);contentDescription=p.name;isLongClickable=true;setOnClickListener{show(p.id);reveal()};setOnLongClickListener{p.enabled=!p.enabled;alpha=if(p.enabled)1f else .35f;log("${p.name}: ${if(p.enabled)"مفعّل" else "معطّل"}");true};layoutParams=LinearLayout.LayoutParams(d(29),d(29)).apply{bottomMargin=d(4)}};btn[p.id]=b;left.addView(b)}
  private fun buildManager():TurnManager{val active=ps.filter{it.enabled};return TurnManager(active,max,seconds*1000L,stopWord,{repo.all().joinToString("\n\n"){"${it.participantName}: ${it.text}"}},{p,t->send(p,t)},{p->cancel(p)},{p,t->p.lastMessage=t;repo.add(RoomMessage(repo.all().size+1,p.id,p.name,p.color,t,System.currentTimeMillis(),"complete"));adapter.render(repo.all())},{p,s->p.status=s;refresh()},{log(it)},{log("انتهت الغرفة")})}
  private fun ensure(p:Participant):WebView{p.webView?.let{p.lastUsedAt=System.currentTimeMillis();return it};val loaded=ps.filter{it.webView!=null};if(loaded.size>=3)loaded.filter{it.id!=p.id}.minByOrNull{it.lastUsedAt}?.let{evict(it)}
  val w=WebView(this);WebViewCompat.setProfile(w,p.profileName);w.settings.apply{javaScriptEnabled=true;domStorageEnabled=true;databaseEnabled=true;javaScriptCanOpenWindowsAutomatically=false;mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW;allowFileAccess=false;allowContentAccess=false;loadsImagesAutomatically=true}
@@ -53,11 +79,12 @@ class AiRoomActivity:Activity(){
  private fun settings(){val v=LinearLayout(this).apply{orientation=1;setPadding(d(16),d(8),d(16),d(4))};val m=EditText(this).apply{setText("$max");hint="حد الرسائل";inputType=2};val t=EditText(this).apply{setText("$seconds");hint="المهلة بالثواني";inputType=2};val s=EditText(this).apply{setText(stopWord);hint="كلمة الإيقاف"};v.addView(m);v.addView(t);v.addView(s);AlertDialog.Builder(this).setTitle("إعدادات").setView(v).setPositiveButton("حفظ"){_,_->max=(m.text.toString().toIntOrNull()?:30).coerceIn(1,200);seconds=(t.text.toString().toIntOrNull()?:60).coerceIn(5,600);stopWord=s.text.toString().ifBlank{"انتهينا"}}.setNegativeButton("إلغاء",null).show()}
  private fun export(k:String){exportType=k;startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(android.content.Intent.CATEGORY_OPENABLE);type=if(k=="json")"application/json" else "text/plain";putExtra(android.content.Intent.EXTRA_TITLE,if(k=="json")"ai-room.json" else "ai-room.txt")},71)}
  @Deprecated("Deprecated") override fun onActivityResult(r:Int,c:Int,data:android.content.Intent?){super.onActivityResult(r,c,data);if(r==71&&c==RESULT_OK){val u=data?.data?:return;val v=if(exportType=="json")repo.exportJson() else repo.exportTxt();runCatching{contentResolver.openOutputStream(u)?.use{it.write(v.toByteArray())}}}}
- private fun togglePanel(){panel.visibility=if(panel.visibility==View.VISIBLE)View.GONE else View.VISIBLE;reveal()}
- private fun toggleLogs(){showLog=!showLog;logs.visibility=if(showLog)View.VISIBLE else View.GONE;reveal()}
- private fun fullscreen(){full=!full;rails(!full);panel.visibility=if(full)View.GONE else View.VISIBLE;if(!full)schedule()}
- private fun rails(v:Boolean){left.visibility=View.VISIBLE;right.visibility=View.VISIBLE}
- private fun reveal(){if(!full){rails(true);schedule()}}
+ private fun setMessageExpanded(expanded:Boolean){messagesExpanded=expanded;messageHeader.text=if(expanded)"رسائل الغرفة  ▴" else "رسائل الغرفة  ▾";messageScroll.visibility=if(expanded)View.VISIBLE else View.GONE;logs.visibility=if(expanded&&showLog)View.VISIBLE else View.GONE;val p=panel.layoutParams as FrameLayout.LayoutParams;p.height=d(if(expanded)184 else 42);panel.layoutParams=p;browserParams.bottomMargin=d(if(full)0 else if(expanded)184 else 42);web.layoutParams=browserParams}
+  private fun togglePanel(){if(full)return;panel.visibility=View.VISIBLE;setMessageExpanded(!messagesExpanded);reveal()}
+ private fun toggleLogs(){showLog=!showLog;if(showLog&&!messagesExpanded)setMessageExpanded(true)else logs.visibility=if(showLog&&messagesExpanded)View.VISIBLE else View.GONE;reveal()}
+ private fun fullscreen(){full=!full;rails(!full);panel.visibility=if(full)View.GONE else View.VISIBLE;browserParams.bottomMargin=d(if(full)0 else if(messagesExpanded)184 else 42);web.layoutParams=browserParams;if(!full)schedule()}
+ private fun rails(v:Boolean){left.visibility=if(v)View.VISIBLE else View.GONE;right.visibility=if(v)View.VISIBLE else View.GONE}
+ private fun reveal(){if(!full){rails(true);panel.visibility=View.VISIBLE;schedule()}}
  private fun schedule(){h.removeCallbacks(hide)}
  override fun onPause(){ps.forEach{p->p.webView?.let{w->runCatching{val b=Bundle();w.saveState(b);store.save(p,b,w.url);w.onPause()}}};super.onPause()}
  override fun onDestroy(){if(::manager.isInitialized)manager.destroy();ps.forEach{p->p.webView?.let{w->runCatching{val b=Bundle();w.saveState(b);store.save(p,b,w.url);w.stopLoading();w.destroy()}}};super.onDestroy()}
