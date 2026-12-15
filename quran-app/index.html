@@ -104,6 +104,31 @@ body:before,body:after{display:none!important;content:none!important}
   <button class="tile chat-tile chat-4" onclick="showSection('chatgpt4')"><span class="symbol">✨</span><strong>ChatGPT 4</strong><small>مساحة دخول مستقلة 4</small></button>
   <button class="tile chat-tile chat-5" onclick="showSection('chatgpt5')"><span class="symbol">◈</span><strong>ChatGPT 5</strong><small>مساحة دخول مستقلة 5</small></button>
  </div>
+ <div class="tiles chat-grid ai-provider-grid" style="margin-top:12px">
+  <button class="tile chat-tile chat-1" onclick="openAiSite('claude',1)"><span class="symbol">✳️</span><strong>Claude 1</strong><small>مساحة 1</small></button>
+  <button class="tile chat-tile chat-2" onclick="openAiSite('claude',2)"><span class="symbol">✳️</span><strong>Claude 2</strong><small>مساحة 2</small></button>
+  <button class="tile chat-tile chat-3" onclick="openAiSite('claude',3)"><span class="symbol">✳️</span><strong>Claude 3</strong><small>مساحة 3</small></button>
+  <button class="tile chat-tile chat-4" onclick="openAiSite('claude',4)"><span class="symbol">✳️</span><strong>Claude 4</strong><small>مساحة 4</small></button>
+  <button class="tile chat-tile chat-5" onclick="openAiSite('claude',5)"><span class="symbol">✳️</span><strong>Claude 5</strong><small>مساحة 5</small></button>
+  <button class="tile chat-tile chat-1" onclick="openAiSite('deepseek',1)"><span class="symbol">◈</span><strong>DeepSeek 1</strong><small>مساحة 1</small></button>
+  <button class="tile chat-tile chat-2" onclick="openAiSite('deepseek',2)"><span class="symbol">◈</span><strong>DeepSeek 2</strong><small>مساحة 2</small></button>
+  <button class="tile chat-tile chat-3" onclick="openAiSite('deepseek',3)"><span class="symbol">◈</span><strong>DeepSeek 3</strong><small>مساحة 3</small></button>
+  <button class="tile chat-tile chat-4" onclick="openAiSite('deepseek',4)"><span class="symbol">◈</span><strong>DeepSeek 4</strong><small>مساحة 4</small></button>
+  <button class="tile chat-tile chat-5" onclick="openAiSite('deepseek',5)"><span class="symbol">◈</span><strong>DeepSeek 5</strong><small>مساحة 5</small></button>
+  <button class="tile chat-tile chat-1" onclick="openAiSite('gemini',1)"><span class="symbol">✦</span><strong>Gemini 1</strong><small>مساحة 1</small></button>
+  <button class="tile chat-tile chat-2" onclick="openAiSite('gemini',2)"><span class="symbol">✦</span><strong>Gemini 2</strong><small>مساحة 2</small></button>
+  <button class="tile chat-tile chat-3" onclick="openAiSite('gemini',3)"><span class="symbol">✦</span><strong>Gemini 3</strong><small>مساحة 3</small></button>
+  <button class="tile chat-tile chat-4" onclick="openAiSite('gemini',4)"><span class="symbol">✦</span><strong>Gemini 4</strong><small>مساحة 4</small></button>
+  <button class="tile chat-tile chat-5" onclick="openAiSite('gemini',5)"><span class="symbol">✦</span><strong>Gemini 5</strong><small>مساحة 5</small></button>
+  <button class="tile chat-tile chat-1" onclick="openAiSite('meta',1)"><span class="symbol">∞</span><strong>Meta AI 1</strong><small>مساحة 1</small></button>
+  <button class="tile chat-tile chat-2" onclick="openAiSite('meta',2)"><span class="symbol">∞</span><strong>Meta AI 2</strong><small>مساحة 2</small></button>
+  <button class="tile chat-tile chat-3" onclick="openAiSite('meta',3)"><span class="symbol">∞</span><strong>Meta AI 3</strong><small>مساحة 3</small></button>
+  <button class="tile chat-tile chat-4" onclick="openAiSite('meta',4)"><span class="symbol">∞</span><strong>Meta AI 4</strong><small>مساحة 4</small></button>
+  <button class="tile chat-tile chat-5" onclick="openAiSite('meta',5)"><span class="symbol">∞</span><strong>Meta AI 5</strong><small>مساحة 5</small></button>
+  <button class="tile chat-tile chat-1" onclick="openAiSite('manus',1)"><span class="symbol">✧</span><strong>Manus</strong><small>مساحة مستقلة</small></button>
+  <button class="tile chat-tile chat-1" onclick="openAiSite('grok',1)"><span class="symbol">✴️</span><strong>Grok</strong><small>مساحة مستقلة</small></button>
+  <button class="tile chat-tile chat-1" onclick="openAiSite('perplexity',1)"><span class="symbol">⌕</span><strong>Perplexity</strong><small>مساحة مستقلة</small></button>
+ </div>
  <section id="home" class="section active"><div class="section-head"><h2>ابدأ رحلتك</h2></div><div class="empty">اختر القرّاء للاستماع إلى تلاوات القرآن الكريم، أو افتح مكتبتك للاستماع دون إنترنت.</div><p class="notice">عند اختيار تلاوة غير محفوظة، يجلب bnm♡ ملف الصوت مرة واحدة ويحفظه في مكتبتك، ثم يشغّله من النسخة المحفوظة. التشغيل الأول يبدأ بعد اكتمال الحفظ. تسجيلات Way2Quran تُشغّل عبر الإنترنت فقط إذا لم يوفر المصدر ملفاً قابلاً للحفظ.</p></section>
  <section id="reciters" class="section"><div class="section-head"><div><h2>القرّاء</h2><div class="muted">اختر قارئاً لعرض السور المتاحة · <span id="reciterCount">جارٍ التحميل...</span></div></div><button class="back" onclick="showSection('home')">رجوع</button></div><input class="search" id="reciterSearch" placeholder="ابحث عن قارئ..." oninput="filterReciters()"><div id="reciterCatalogNotice" class="notice">جارٍ الاتصال بمكتبات القرّاء المجانية...</div><div id="reciterList" class="list"><div class="empty">جارٍ تحميل القرّاء...</div></div></section>
  <section id="surahs" class="section"><div class="section-head"><div><h2 id="selectedReciter">السور</h2><div class="muted">تشغيل مباشر أو تنزيل للحفظ</div><a id="reciterCredit" href="https://www.mp3quran.net/" target="_blank" rel="noopener" class="muted" style="display:inline-block;margin-top:5px">مصدر التلاوة</a></div><button class="back" onclick="showSection('reciters')">القرّاء</button></div><div id="wayRecitationWrap" style="display:none;margin:0 0 12px"><label for="wayRecitationSelect" style="display:block;margin-bottom:6px;color:#bbb;font-size:13px">الرواية / نوع التلاوة</label><select id="wayRecitationSelect" onchange="changeWayRecitation()" style="width:100%;padding:11px;border:1px solid #444;border-radius:12px;background:#151515;color:#fff"></select></div><div id="surahList" class="surah-grid"><div class="empty">جارٍ تحميل السور...</div></div></section>
@@ -156,6 +181,12 @@ function openChatProfile(number){
  }
  const popup=window.open('https://chatgpt.com/','_blank','noopener');
  if(!popup) location.href='https://chatgpt.com/';
+}
+const AI_SITES={claude:'https://claude.ai/',deepseek:'https://chat.deepseek.com/',gemini:'https://gemini.google.com/app',meta:'https://www.meta.ai/',manus:'https://manus.im/',grok:'https://grok.com/',perplexity:'https://www.perplexity.ai/'};
+function openAiSite(provider,number=1){
+ const url=AI_SITES[provider];if(!url)return;
+ const tab=window.open(url,'bnm_'+provider+'_'+number);
+ if(!tab)location.href=url;
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function api(path){const r=await fetch(API+path);if(!r.ok)throw new Error('تعذر الاتصال بالخدمة');return r.json();}
