@@ -1,522 +1,64 @@
 package com.shadowx.mushaf
-
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.*
 import android.widget.*
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import java.util.UUID
-
-class AiRoomActivity : Activity() {
-    private val participants = mutableListOf<Participant>()
-    private lateinit var repository: RoomRepository
-    private lateinit var adapter: RoomAdapter
-    private lateinit var manager: TurnManager
-
-    private lateinit var conversationPanel: LinearLayout
-    private lateinit var accountPanel: LinearLayout
-    private lateinit var webContainer: FrameLayout
-    private lateinit var messagesBox: LinearLayout
-    private lateinit var statusText: TextView
-    private lateinit var logText: TextView
-    private lateinit var maxInput: EditText
-    private lateinit var timeoutInput: EditText
-    private lateinit var stopWordInput: EditText
-    private var exportType = "txt"
-    private var selectedProfile = 0
-    private var activeRequestId = ""
-    private var lifecyclePaused = false
-
-    private val bus = RoomBus { participantId, type, text, requestId ->
-        runOnUiThread {
-            handleBridge(participantId, type, text, requestId)
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) ||
-            !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            AlertDialog.Builder(this)
-                .setTitle("ميزة غير مدعومة")
-                .setMessage("إصدار Android System WebView المثبت لا يدعم Multi-Profile وWebMessageListener. حدّث WebView ثم أعد المحاولة.")
-                .setPositiveButton("موافق") { _, _ -> finish() }
-                .show()
-            return
-        }
-
-        repository = RoomRepository(this)
-        buildScreen()
-        createParticipants()
-        adapter.render(repository.all())
-        createManager(20, 90, "انتهينا", false)
-        showAccounts()
-    }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density + 0.5f).toInt()
-
-    private fun button(label: String, action: () -> Unit) =
-        Button(this).apply {
-            text = label
-            isAllCaps = false
-            setOnClickListener { action() }
-        }
-
-    private fun buildScreen() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            setBackgroundColor(Color.rgb(239, 244, 239))
-        }
-
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(button("رجوع") { finish() })
-        header.addView(TextView(this).apply {
-            text = "غرفة الذكاء"
-            textSize = 21f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(49, 82, 57))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(header)
-
-        val config = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        maxInput = EditText(this).apply {
-            hint = "حد الرسائل"
-            setText("20")
-            inputType = 2
-        }
-        timeoutInput = EditText(this).apply {
-            hint = "المهلة (ث)"
-            setText("90")
-            inputType = 2
-        }
-        stopWordInput = EditText(this).apply {
-            hint = "كلمة الإيقاف"
-            setText("انتهينا")
-        }
-        config.addView(maxInput, LinearLayout.LayoutParams(0, dp(50), 1f))
-        config.addView(timeoutInput, LinearLayout.LayoutParams(0, dp(50), 1f))
-        config.addView(stopWordInput, LinearLayout.LayoutParams(0, dp(50), 1.2f))
-        root.addView(config)
-
-        val stopAtTimeout = CheckBox(this).apply {
-            tag = "stopAtTimeout"
-            text = "إيقاف الغرفة عند انتهاء المهلة"
-            isChecked = false
-            setTextColor(Color.DKGRAY)
-        }
-        root.addView(stopAtTimeout)
-
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        controls.addView(button("ابدأ") { askTopic(stopAtTimeout.isChecked) }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        controls.addView(button("إيقاف مؤقت") { manager.pause() }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        controls.addView(button("استئناف") { manager.resume() }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        controls.addView(button("إيقاف نهائي") { manager.stop() }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        root.addView(controls)
-
-        val exportControls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        exportControls.addView(button("TXT") { export("txt") }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        exportControls.addView(button("JSON") { export("json") }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        exportControls.addView(button("مسح الغرفة") { confirmClear() }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        root.addView(exportControls)
-
-        val viewControls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        viewControls.addView(button("المحادثة") { showConversation() }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        viewControls.addView(button("الحسابات") { showAccounts() }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        root.addView(viewControls)
-
-        statusText = TextView(this).apply {
-            text = "المشاركون: ينتظرون"
-            setTextColor(Color.DKGRAY)
-            setPadding(0, dp(6), 0, dp(6))
-        }
-        root.addView(statusText)
-
-        conversationPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        val chatScroll = ScrollView(this)
-        messagesBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        chatScroll.addView(messagesBox)
-        conversationPanel.addView(chatScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        logText = TextView(this).apply {
-            setTextColor(Color.rgb(157, 55, 55))
-            textSize = 12f
-            setPadding(0, dp(6), 0, dp(6))
-        }
-        conversationPanel.addView(logText)
-        root.addView(conversationPanel, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        accountPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-        }
-        val profileTabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        RoomParticipants.names.forEachIndexed { index, name ->
-            profileTabs.addView(
-                button("حساب ${index + 1}") { showProfile(index) },
-                LinearLayout.LayoutParams(0, dp(42), 1f)
-            )
-        }
-        accountPanel.addView(profileTabs)
-
-        accountPanel.addView(TextView(this).apply {
-            text = "سجّل الدخول في كل حساب من تبويبه. لكل تبويب ملفات تعريف ارتباط مستقلة."
-            textSize = 12f
-            setTextColor(Color.DKGRAY)
-            setPadding(0, dp(5), 0, dp(5))
-        })
-
-        webContainer = FrameLayout(this)
-        accountPanel.addView(webContainer, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(accountPanel, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        setContentView(root)
-        adapter = RoomAdapter(this, messagesBox)
-    }
-
-    private fun createParticipants() {
-        repeat(5) { index ->
-            val webView = WebView(this)
-
-            // setProfile must run before settings, navigation, JavaScript, or evaluateJavascript.
-            WebViewCompat.setProfile(
-                webView,
-                "bnm_ai_room_profile_${index + 1}"
-            )
-
-            webView.settings.javaScriptEnabled = true
-            webView.settings.domStorageEnabled = true
-            webView.settings.databaseEnabled = true
-            webView.settings.javaScriptCanOpenWindowsAutomatically = false
-            webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            webView.settings.allowFileAccess = false
-            webView.settings.allowContentAccess = false
-            webView.settings.loadsImagesAutomatically = true
-            webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
-            webView.setBackgroundColor(Color.WHITE)
-
-            bus.attach(webView, "p${index + 1}")
-
-            webView.webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView, url: String) {
-                    super.onPageFinished(view, url)
-                    val uri = runCatching { Uri.parse(url) }.getOrNull()
-                    if (uri?.scheme == "https" && uri.host == "chatgpt.com") {
-                        view.evaluateJavascript(ConnectorScript.observer(), null)
-                    }
-                }
-
-                override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: WebResourceRequest
-                ): Boolean {
-                    if (!request.isForMainFrame) return false
-                    val uri = request.url
-                    if (uri.scheme != "https") return true
-                    val host = uri.host ?: return true
-                    return !(
-                        host == "chatgpt.com" ||
-                        host.endsWith(".chatgpt.com") ||
-                        host == "openai.com" ||
-                        host.endsWith(".openai.com") ||
-                        host == "accounts.google.com" ||
-                        host == "google.com" ||
-                        host == "www.google.com"
-                    )
-                }
-            }
-
-            webView.webChromeClient = object : WebChromeClient() {
-                override fun onPermissionRequest(request: PermissionRequest) {
-                    request.deny()
-                }
-            }
-
-            webContainer.addView(
-                webView,
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            )
-
-            participants += Participant(
-                id = "p${index + 1}",
-                name = RoomParticipants.names[index],
-                color = RoomParticipants.colors[index],
-                role = RoomParticipants.roles[index],
-                openingMessage = RoomParticipants.roles[index],
-                profileName = "bnm_ai_room_profile_${index + 1}",
-                webView = webView
-            )
-
-            webView.visibility = View.GONE
-            webView.loadUrl("https://chatgpt.com/")
-        }
-    }
-
-    private fun createManager(
-        maxMessages: Int,
-        timeoutSeconds: Int,
-        stopWord: String,
-        stopOnTimeout: Boolean
-    ) {
-        manager = TurnManager(
-            participants = participants,
-            maxMessages = maxMessages.coerceIn(1, 200),
-            timeoutMs = timeoutSeconds.coerceIn(5, 600) * 1000L,
-            stopWord = stopWord,
-            stopOnTimeout = stopOnTimeout,
-            transcriptProvider = {
-                repository.all().joinToString("\n\n") {
-                    "${it.participantName}: ${it.text}"
-                }
-            },
-            onPrompt = { participant, prompt -> sendPrompt(participant, prompt) },
-            onCancel = { participant -> cancelPrompt(participant) },
-            onMessage = { participant, text ->
-                repository.add(
-                    RoomMessage(
-                        turn = repository.all().size + 1,
-                        participantId = participant.id,
-                        participantName = participant.name,
-                        color = participant.color,
-                        text = text,
-                        timestamp = System.currentTimeMillis(),
-                        status = "complete"
-                    )
-                )
-                adapter.render(repository.all())
-            },
-            onStatus = { participant, status ->
-                participant.status = status
-                refreshStatuses()
-            },
-            onLog = { appendLog(it) },
-            onFinished = { appendLog("انتهت الغرفة") }
-        )
-    }
-
-    private fun askTopic(stopOnTimeout: Boolean) {
-        val topicInput = EditText(this).apply {
-            hint = "موضوع النقاش أو المهمة"
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("ابدأ غرفة الذكاء")
-            .setMessage("تأكد من تسجيل الدخول في الحسابات الخمسة من تبويب الحسابات.")
-            .setView(topicInput)
-            .setPositiveButton("ابدأ") { _, _ ->
-                val topic = topicInput.text.toString().trim()
-                if (topic.isBlank()) {
-                    appendLog("لم تبدأ الغرفة: اكتب موضوعاً أولاً")
-                    return@setPositiveButton
-                }
-
-                if (manager.isRunning()) manager.stop()
-                repository.clear()
-                adapter.render(emptyList())
-                logText.text = ""
-
-                createManager(
-                    maxMessages = maxInput.text.toString().toIntOrNull() ?: 20,
-                    timeoutSeconds = timeoutInput.text.toString().toIntOrNull() ?: 90,
-                    stopWord = stopWordInput.text.toString().ifBlank { "انتهينا" },
-                    stopOnTimeout = stopOnTimeout
-                )
-
-                showConversation()
-                manager.start(topic)
-            }
-            .setNegativeButton("إلغاء", null)
-            .show()
-    }
-
-    private fun sendPrompt(participant: Participant, prompt: String) {
-        val uri = runCatching { Uri.parse(participant.webView.url ?: "") }.getOrNull()
-        if (uri?.scheme != "https" || uri.host != "chatgpt.com") {
-            manager.onError(participant.id, "نافذة المشارك ليست على chatgpt.com")
-            return
-        }
-
-        activeRequestId = UUID.randomUUID().toString()
-        val token = activeRequestId
-
-        participant.webView.evaluateJavascript(
-            ConnectorScript.sendPrompt(prompt, token),
-            null
-        )
-    }
-
-    private fun cancelPrompt(participant: Participant) {
-        participant.webView.evaluateJavascript(
-            ConnectorScript.stopGeneration(),
-            null
-        )
-        activeRequestId = ""
-    }
-
-    private fun handleBridge(
-        participantId: String,
-        type: String,
-        text: String,
-        requestId: String
-    ) {
-        val participant = participants.firstOrNull { it.id == participantId } ?: return
-
-        if (type == "ready") {
-            appendLog("${participant.name}: جاهز")
-            return
-        }
-
-        if (requestId.isBlank() || requestId != activeRequestId) {
-            if (type == "error" && requestId.isBlank()) {
-                appendLog("${participant.name}: $text")
-            }
-            return
-        }
-
-        when (type) {
-            "writing" -> manager.onWriting(participantId)
-            "sent" -> manager.onSent(participantId)
-            "complete" -> {
-                activeRequestId = ""
-                manager.onComplete(participantId, text)
-            }
-            "error" -> {
-                activeRequestId = ""
-                manager.onError(participantId, text)
-            }
-        }
-    }
-
-    private fun refreshStatuses() {
-        statusText.text = participants.joinToString("   ") { participant ->
-            val label = when (participant.status) {
-                ParticipantStatus.WRITING -> "يكتب الآن"
-                ParticipantStatus.WAITING -> "ينتظر"
-                ParticipantStatus.STOPPED -> "متوقف"
-                ParticipantStatus.ERROR -> "خطأ"
-            }
-            "${participant.name}: $label"
-        }
-    }
-
-    private fun appendLog(message: String) {
-        runOnUiThread { logText.append("• $message\n") }
-    }
-
-    private fun showConversation() {
-        accountPanel.visibility = View.GONE
-        conversationPanel.visibility = View.VISIBLE
-        participants.forEach { it.webView.visibility = View.GONE }
-    }
-
-    private fun showAccounts() {
-        conversationPanel.visibility = View.GONE
-        accountPanel.visibility = View.VISIBLE
-        showProfile(selectedProfile)
-    }
-
-    private fun showProfile(index: Int) {
-        selectedProfile = index
-        participants.forEachIndexed { i, participant ->
-            participant.webView.visibility = if (i == index) View.VISIBLE else View.GONE
-        }
-    }
-
-    private fun confirmClear() {
-        AlertDialog.Builder(this)
-            .setMessage("مسح سجل غرفة الذكاء؟")
-            .setPositiveButton("مسح") { _, _ ->
-                if (manager.isRunning()) manager.stop()
-                repository.clear()
-                adapter.render(emptyList())
-                logText.text = ""
-            }
-            .setNegativeButton("إلغاء", null)
-            .show()
-    }
-
-    private fun export(kind: String) {
-        exportType = kind
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = if (kind == "json") "application/json" else "text/plain"
-            putExtra(
-                Intent.EXTRA_TITLE,
-                if (kind == "json") "ai-room.json" else "ai-room.txt"
-            )
-        }
-        startActivityForResult(intent, 71)
-    }
-
-    @Deprecated("Deprecated Android callback")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-
-        if (requestCode == 71 && resultCode == RESULT_OK) {
-            val uri = data?.data ?: return
-            val content = if (exportType == "json") {
-                repository.exportJson()
-            } else {
-                repository.exportTxt()
-            }
-
-            runCatching {
-                contentResolver.openOutputStream(uri)?.use {
-                    it.write(content.toByteArray(Charsets.UTF_8))
-                }
-            }.onSuccess {
-                appendLog("تم تصدير المحادثة")
-            }.onFailure {
-                appendLog("فشل التصدير: ${it.message}")
-            }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        participants.forEach { it.webView.onResume() }
-        if (lifecyclePaused) {
-            lifecyclePaused = false
-            manager.resume()
-        }
-    }
-
-    override fun onPause() {
-        if (::manager.isInitialized && manager.isRunning()) {
-            lifecyclePaused = true
-            manager.pause()
-        }
-        participants.forEach { it.webView.onPause() }
-        super.onPause()
-    }
-
-    override fun onDestroy() {
-        if (::manager.isInitialized) manager.destroy()
-        participants.forEach { participant ->
-            runCatching {
-                participant.webView.stopLoading()
-                participant.webView.destroy()
-            }
-        }
-        super.onDestroy()
-    }
+class AiRoomActivity:Activity(){
+ private val ps=RoomParticipants.create().toMutableList()
+ private lateinit var repo:RoomRepository;private lateinit var store:SessionStore;private lateinit var adapter:RoomAdapter;private lateinit var manager:TurnManager
+ private lateinit var root:FrameLayout;private lateinit var web:FrameLayout;private lateinit var left:LinearLayout;private lateinit var right:LinearLayout;private lateinit var panel:LinearLayout;private lateinit var box:LinearLayout;private lateinit var logs:TextView
+ private val req=mutableMapOf<String,String>();private val pending=mutableMapOf<String,String>();private val btn=mutableMapOf<String,TextView>();private val h=Handler(Looper.getMainLooper())
+ private var selected="chatgpt-1";private var max=30;private var seconds=60;private var stopWord="انتهينا";private var exportType="txt";private var full=false;private var showLog=false
+ private val hide=Runnable{rails(false)}
+ override fun onCreate(b:Bundle?){super.onCreate(b);requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);window.decorView.systemUiVisibility=5894 or 1024 or 512
+ if(!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)||!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){AlertDialog.Builder(this).setMessage("حدّث Android System WebView").setPositiveButton("موافق"){_,_->finish()}.show();return}
+ repo=RoomRepository(this);store=SessionStore(this);build();ps.forEach{store.restore(it);add(it)};adapter.render(repo.all());manager=buildManager();show(selected);schedule()}
+ private fun d(v:Int)=(v*resources.displayMetrics.density+.5f).toInt()
+ private fun icon(s:String,a:()->Unit)=TextView(this).apply{text=s;textSize=17f;gravity=Gravity.CENTER;setTextColor(-1);setBackgroundColor(0x990F172A.toInt());setOnClickListener{a();reveal()};layoutParams=LinearLayout.LayoutParams(d(30),d(30)).apply{bottomMargin=d(5)}}
+ private fun build(){root=FrameLayout(this).apply{setBackgroundColor(Color.BLACK)};web=FrameLayout(this);root.addView(web,FrameLayout.LayoutParams(-1,-1));left=LinearLayout(this).apply{orientation=1;setPadding(d(3),d(4),d(3),d(4));setBackgroundColor(0x66000000)};val sc=ScrollView(this).apply{isVerticalScrollBarEnabled=false;addView(left)};root.addView(sc,FrameLayout.LayoutParams(d(38),-1,Gravity.START));right=LinearLayout(this).apply{orientation=1;setPadding(d(4),d(5),d(4),d(5));setBackgroundColor(0x66000000)}
+ listOf("▶" to {topic()},"Ⅱ" to {manager.pause()},"↻" to {manager.resume()},"■" to {manager.stop()},"⇩" to {export("txt")},"⚙" to {settings()},"⛶" to {fullscreen()},"☰" to {togglePanel()},"!" to {toggleLogs()}).forEach{right.addView(icon(it.first,it.second))};root.addView(right,FrameLayout.LayoutParams(d(38),-2,Gravity.END or Gravity.CENTER_VERTICAL))
+ panel=LinearLayout(this).apply{orientation=1;setBackgroundColor(0xDD111827.toInt())};val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL};head.addView(TextView(this).apply{text="غرفة الذكاء";setTextColor(-1);textSize=11f},LinearLayout.LayoutParams(0,-2,1f));listOf("TXT" to {export("txt")},"JSON" to {export("json")},"×" to {togglePanel()}).forEach{(s,a)->head.addView(TextView(this).apply{text=s;setTextColor(-1);setPadding(d(6),d(3),d(6),d(3));setOnClickListener{a()}})};panel.addView(head);val scroll=ScrollView(this);box=LinearLayout(this).apply{orientation=1};scroll.addView(box);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));logs=TextView(this).apply{textSize=10f;setTextColor(0xFFFFB4AB.toInt());maxLines=3;visibility=View.GONE};panel.addView(logs);root.addView(panel,FrameLayout.LayoutParams(-1,d(98),Gravity.BOTTOM));setContentView(root);adapter=RoomAdapter(this,box);root.setOnTouchListener{_,e->if(e.action==MotionEvent.ACTION_DOWN&&(e.x<d(18)||e.x>root.width-d(18)))reveal();false}}
+ private fun add(p:Participant){val b=TextView(this).apply{text=p.name.takeLast(1);textSize=10f;gravity=Gravity.CENTER;setTextColor(-1);setBackgroundColor(p.color);isLongClickable=true;setOnClickListener{show(p.id);reveal()};setOnLongClickListener{p.enabled=!p.enabled;alpha=if(p.enabled)1f else .35f;log("${p.name}: ${if(p.enabled)"مفعّل" else "معطّل"}");true};layoutParams=LinearLayout.LayoutParams(d(28),d(28)).apply{bottomMargin=d(4)}};btn[p.id]=b;left.addView(b)}
+ private fun buildManager():TurnManager{val active=ps.filter{it.enabled};return TurnManager(active,max,seconds*1000L,stopWord,{repo.all().joinToString("\n\n"){"${it.participantName}: ${it.text}"}},{p,t->send(p,t)},{p->cancel(p)},{p,t->p.lastMessage=t;repo.add(RoomMessage(repo.all().size+1,p.id,p.name,p.color,t,System.currentTimeMillis(),"complete"));adapter.render(repo.all())},{p,s->p.status=s;refresh()},{log(it)},{log("انتهت الغرفة")})}
+ private fun ensure(p:Participant):WebView{p.webView?.let{p.lastUsedAt=System.currentTimeMillis();return it};val loaded=ps.filter{it.webView!=null};if(loaded.size>=3)loaded.filter{it.id!=p.id}.minByOrNull{it.lastUsedAt}?.let{evict(it)}
+ val w=WebView(this);WebViewCompat.setProfile(w,p.profileName);w.settings.apply{javaScriptEnabled=true;domStorageEnabled=true;databaseEnabled=true;javaScriptCanOpenWindowsAutomatically=false;mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW;allowFileAccess=false;allowContentAccess=false;loadsImagesAutomatically=true}
+ w.setBackgroundColor(Color.BLACK);WebViewCompat.addWebMessageListener(w,"BnmRoom",setOf(p.site.origin)){_,m,o,main,_->if(main&&o.scheme=="https"&&o.host==p.site.host&&(o.port==-1||o.port==443))runCatching{val j=org.json.JSONObject(m.data);bridge(p.id,j.optString("type"),j.optString("text"),j.optString("requestId"))}}
+ w.webChromeClient=object:WebChromeClient(){override fun onPermissionRequest(r:PermissionRequest){r.deny()}}
+ w.webViewClient=object:WebViewClient(){override fun onPageFinished(v:WebView,url:String){super.onPageFinished(v,url);if(runCatching{Uri.parse(url).host}.getOrNull()==p.site.host){v.evaluateJavascript(observer(p),null);p.loggedIn=!url.contains("login",true)&&!url.contains("signin",true);pending.remove(p.id)?.let{sendNow(p,v,it)}}};override fun shouldOverrideUrlLoading(v:WebView,r:WebResourceRequest)=r.isForMainFrame&&r.url.scheme!="https"}
+ p.webView=w;p.lastUsedAt=System.currentTimeMillis();web.addView(w,FrameLayout.LayoutParams(-1,-1));val saved=store.restore(p);val restored=saved!=null&&runCatching{w.restoreState(saved)!=null}.getOrDefault(false);if(!restored)w.loadUrl(store.url(p)?:p.site.url);w.visibility=if(p.id==selected)View.VISIBLE else View.GONE;return w}
+ private fun observer(p:Participant):String{val c=SiteAdapter.config(p.site);return """(()=>{if(window.__bnmRoomObserverInstalled)return;window.__bnmRoomObserverInstalled=true;const c=$c;let id="",base="",last="",timer;const post=(type,text)=>{try{BnmRoom.postMessage(JSON.stringify({type,text:text||"",requestId:id}))}catch(e){}};const all=s=>{for(const q of s){try{let a=[...document.querySelectorAll(q)];if(a.length)return a}catch(e){}}return[]};const answer=()=>{let a=all(c.response);return a[a.length-1]||all(['[data-message-author-role=assistant]','[role=article]']).pop()};const stop=()=>all(c.stop).some(n=>n.offsetParent!==null&&!n.disabled);window.__bnmRoomArm=x=>{id=x||"";let n=answer();base=n?(n.innerText||n.textContent||"").trim():"";last=""};const inspect=()=>{if(!id)return;let n=answer(),t=n?(n.innerText||n.textContent||"").trim():"";if(!t||t===base||t===last)return;last=t;post("writing","");clearTimeout(timer);timer=setTimeout(()=>{let a=answer(),v=a?(a.innerText||a.textContent||"").trim():"";if(v&&v===last&&!stop()){post("complete",v);id=""}},1300)};new MutationObserver(inspect).observe(document.documentElement,{subtree:true,childList:true,characterData:true});setInterval(inspect,600)})();"""}
+ private fun sendScript(p:Participant,t:String,id:String):String{val v=org.json.JSONObject.quote(t);val q=org.json.JSONObject.quote(id);val c=SiteAdapter.config(p.site);return """(()=>{const v=$v,id=$q,c=$c;const post=(type,text)=>{try{BnmRoom.postMessage(JSON.stringify({type,text:text||"",requestId:id}))}catch(e){}};const find=s=>{for(const q of s){try{let n=document.querySelector(q);if(n)return n}catch(e){}}return null};let n=find(c.input)||document.querySelector('[contenteditable=true],textarea,[role=textbox]');if(!n||!window.__bnmRoomArm){post("error","مربع الكتابة أو المراقب غير جاهز");return}window.__bnmRoomArm(id);n.focus();if(n.tagName==="TEXTAREA"||n.tagName==="INPUT"){let p=n.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,s=Object.getOwnPropertyDescriptor(p,"value")?.set;if(s)s.call(n,v);else n.value=v}else n.textContent=v;n.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:v}));n.dispatchEvent(new Event("change",{bubbles:true}));setTimeout(()=>{let b=find(c.send)||[...document.querySelectorAll("button")].find(x=>/send|submit|إرسال/i.test((x.getAttribute("aria-label")||"")+" "+(x.innerText||"")));if(!b||b.disabled){post("error","زر الإرسال غير متاح");return}b.click();post("sent","")},300)})();"""}
+ private fun send(p:Participant,t:String){val w=ensure(p);if(runCatching{Uri.parse(w.url?:"").host}.getOrNull()==p.site.host&&w.progress>=100)sendNow(p,w,t)else pending[p.id]=t}
+ private fun sendNow(p:Participant,w:WebView,t:String){if(!p.sending)return;val id=UUID.randomUUID().toString();req[p.id]=id;w.evaluateJavascript(sendScript(p,t,id),null)}
+ private fun cancel(p:Participant){val c=SiteAdapter.config(p.site);p.webView?.evaluateJavascript("""(()=>{const c=$c;for(const s of c.stop){let b=document.querySelector(s);if(b&&!b.disabled){b.click();break}}if(window.__bnmRoomArm)window.__bnmRoomArm("")})()""",null);req.remove(p.id);pending.remove(p.id)}
+ private fun evict(p:Participant){val w=p.webView?:return;runCatching{val b=Bundle();w.saveState(b);store.save(p,b,w.url)};runCatching{web.removeView(w);w.stopLoading();w.destroy()};p.webView=null;p.lastUsedAt=0;log("حُفظت جلسة ${p.name}")}
+ private fun show(id:String){val p=ps.firstOrNull{it.id==id}?:return;selected=id;val w=ensure(p);ps.forEach{it.webView?.visibility=if(it.id==id)View.VISIBLE else View.GONE};w.visibility=View.VISIBLE;w.bringToFront();panel.bringToFront();left.bringToFront();right.bringToFront()}
+ private fun bridge(id:String,type:String,text:String,token:String){val p=ps.firstOrNull{it.id==id}?:return;if(type=="ready")return;if(token.isBlank()||req[id]!=token){if(type=="error")log(text);return};when(type){"writing"->manager.onWriting(id);"sent"->manager.onSent(id);"complete"->{req.remove(id);manager.onComplete(id,text)};"error"->{req.remove(id);manager.onError(id,text)}}}
+ private fun refresh(){ps.forEach{p->btn[p.id]?.apply{alpha=if(p.enabled)1f else .3f;text=when(p.status){ParticipantStatus.WRITING->"●";ParticipantStatus.WAITING->p.name.takeLast(1);ParticipantStatus.STOPPED->"·";ParticipantStatus.ERROR->"!"}}}}
+ private fun log(s:String){runOnUiThread{logs.append("• $s\n");if(showLog)logs.visibility=View.VISIBLE}}
+ private fun topic(){val x=EditText(this).apply{hint="موضوع النقاش"};AlertDialog.Builder(this).setTitle("ابدأ").setView(x).setPositiveButton("ابدأ"){_,_->val t=x.text.toString().trim();if(t.isBlank())return@setPositiveButton;if(manager.isRunning())manager.stop();if(ps.none{it.enabled})return@setPositiveButton;repo.clear();adapter.render(emptyList());manager.destroy();manager=buildManager();show(ps.first{it.enabled}.id);manager.start(t)}.setNegativeButton("إلغاء",null).show()}
+ private fun settings(){val v=LinearLayout(this).apply{orientation=1;setPadding(d(16),d(8),d(16),d(4))};val m=EditText(this).apply{setText("$max");hint="حد الرسائل";inputType=2};val t=EditText(this).apply{setText("$seconds");hint="المهلة بالثواني";inputType=2};val s=EditText(this).apply{setText(stopWord);hint="كلمة الإيقاف"};v.addView(m);v.addView(t);v.addView(s);AlertDialog.Builder(this).setTitle("إعدادات").setView(v).setPositiveButton("حفظ"){_,_->max=(m.text.toString().toIntOrNull()?:30).coerceIn(1,200);seconds=(t.text.toString().toIntOrNull()?:60).coerceIn(5,600);stopWord=s.text.toString().ifBlank{"انتهينا"}}.setNegativeButton("إلغاء",null).show()}
+ private fun export(k:String){exportType=k;startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(android.content.Intent.CATEGORY_OPENABLE);type=if(k=="json")"application/json" else "text/plain";putExtra(android.content.Intent.EXTRA_TITLE,if(k=="json")"ai-room.json" else "ai-room.txt")},71)}
+ @Deprecated("Deprecated") override fun onActivityResult(r:Int,c:Int,data:android.content.Intent?){super.onActivityResult(r,c,data);if(r==71&&c==RESULT_OK){val u=data?.data?:return;val v=if(exportType=="json")repo.exportJson() else repo.exportTxt();runCatching{contentResolver.openOutputStream(u)?.use{it.write(v.toByteArray())}}}}
+ private fun togglePanel(){panel.visibility=if(panel.visibility==View.VISIBLE)View.GONE else View.VISIBLE;reveal()}
+ private fun toggleLogs(){showLog=!showLog;logs.visibility=if(showLog)View.VISIBLE else View.GONE;reveal()}
+ private fun fullscreen(){full=!full;rails(!full);panel.visibility=if(full)View.GONE else View.VISIBLE;if(!full)schedule()}
+ private fun rails(v:Boolean){val x=if(v&&!full)View.VISIBLE else View.GONE;left.visibility=x;right.visibility=x}
+ private fun reveal(){if(!full){rails(true);schedule()}}
+ private fun schedule(){h.removeCallbacks(hide);h.postDelayed(hide,3000)}
+ override fun onPause(){ps.forEach{p->p.webView?.let{w->runCatching{val b=Bundle();w.saveState(b);store.save(p,b,w.url);w.onPause()}}};super.onPause()}
+ override fun onDestroy(){if(::manager.isInitialized)manager.destroy();ps.forEach{p->p.webView?.let{w->runCatching{val b=Bundle();w.saveState(b);store.save(p,b,w.url);w.stopLoading();w.destroy()}}};super.onDestroy()}
 }
