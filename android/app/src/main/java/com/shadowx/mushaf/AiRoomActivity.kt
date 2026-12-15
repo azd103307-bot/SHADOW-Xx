@@ -50,7 +50,7 @@ class AiRoomActivity:Activity(){
   accountPanel=LinearLayout(this).apply{orientation=1;visibility=View.GONE}
   val providers=LinearLayout(this);val providerScroll=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(providers)}
   SiteAdapter.sites.forEach{site->providers.addView(button(site.name){selectedProvider=site.id;renderAccountRows();showAccounts()},LinearLayout.LayoutParams(-2,d(40)).apply{rightMargin=d(4)})};accountPanel.addView(providerScroll)
-  left=LinearLayout(this);accountPanel.addView(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(left)})
+  left=LinearLayout(this);accountPanel.addView(HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;addView(this@AiRoomActivity.left)})
   webContainer=FrameLayout(this).apply{setBackgroundColor(Color.WHITE)};accountPanel.addView(webContainer,LinearLayout.LayoutParams(-1,d(440)))
   page.addView(accountPanel,LinearLayout.LayoutParams(-1,0,1f));setContentView(root);adapter=RoomAdapter(this,box);renderAccountRows()
  }
