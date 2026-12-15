@@ -25,7 +25,8 @@ class RoomRepository(context: Context) {
                         item.optInt("color"),
                         item.optString("text"),
                         item.optLong("timestamp"),
-                        item.optString("status")
+                        item.optString("status"),
+                        item.optInt("cycle", 1)
                     )
                 }
             }
@@ -58,7 +59,8 @@ class RoomRepository(context: Context) {
                 .put("color", message.color)
                 .put("text", message.text)
                 .put("timestamp", message.timestamp)
-                .put("status", message.status))
+                .put("status", message.status)
+                .put("cycle", message.cycle))
         }
         historyFile.writeText(array.toString(2), Charsets.UTF_8)
     }
@@ -66,7 +68,7 @@ class RoomRepository(context: Context) {
     fun exportTxt(): String {
         val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
         return all().joinToString("\n\n") { message ->
-            "[${formatter.format(Date(message.timestamp))}] الدور ${message.turn} — ${message.participantName}\n${message.text}"
+            "[${formatter.format(Date(message.timestamp))}] الدورة ${message.cycle} — الدور ${message.turn} — ${message.participantName}\n${message.text}"
         }
     }
 
