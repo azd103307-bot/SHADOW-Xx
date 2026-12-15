@@ -3,7 +3,7 @@ import android.graphics.Color
 import org.json.JSONArray
 import org.json.JSONObject
 object SiteAdapter{
- data class Site(val id:String,val name:String,val url:String,val host:String,val sessions:Int,val input:List<String>,val send:List<String>,val response:List<String>,val stop:List<String>,val colors:List<Int>){val origin get()="https://$host"}
+ data class Site(val id:String,val name:String,val url:String,val host:String,val sessions:Int,val input:List<String>,val send:List<String>,val response:List<String>,val stop:List<String>,val colors:List<Int>,val inputMethod:String=if(id=="claude"||id=="gemini")"contenteditable" else "native"){val origin get()="https://$host"}
  private fun colors(a:Int,b:Int,c:Int)=listOf(a,b,c,a)
  val sites=listOf(
  Site("chatgpt","ChatGPT","https://chatgpt.com/","chatgpt.com",5,listOf("#prompt-textarea","textarea","[contenteditable=true]"),listOf("[data-testid=send-button]","button[aria-label*=Send]","button[aria-label*=إرسال]"),listOf("[data-message-author-role=assistant]","[data-testid*=conversation-turn]"),listOf("[data-testid=stop-button]","button[aria-label*=Stop]"),colors(Color.rgb(16,185,129),Color.rgb(5,150,105),Color.rgb(52,211,153))),
@@ -14,5 +14,5 @@ object SiteAdapter{
  Site("manus","Manus","https://manus.im/","manus.im",1,listOf("textarea","[contenteditable=true]"),listOf("button[aria-label*=Send]","button[aria-label*=send]"),listOf("[class*=assistant-message]","[class*=message-content]","main article"),listOf("button[aria-label*=Stop]"),colors(Color.rgb(245,158,11),Color.rgb(217,119,6),Color.rgb(251,191,36))),
  Site("grok","Grok","https://grok.com/","grok.com",1,listOf("textarea","[contenteditable=true]"),listOf("button[aria-label*=Send]","button[aria-label*=send]"),listOf("[data-testid*=message]","[class*=message-bubble]","[class*=response]"),listOf("button[aria-label*=Stop]"),colors(Color.LTGRAY,Color.GRAY,Color.WHITE)),
  Site("perplexity","Perplexity","https://www.perplexity.ai/","www.perplexity.ai",1,listOf("textarea","[contenteditable=true]"),listOf("button[aria-label*=Submit]","button[aria-label*=Send]","button[aria-label*=إرسال]"),listOf("[data-testid*=answer]",".prose","[class*=answer-content]"),listOf("button[aria-label*=Stop]"),colors(Color.rgb(20,184,166),Color.rgb(13,148,136),Color.rgb(45,212,191))))
- fun config(s:Site)=JSONObject().put("input",JSONArray(s.input)).put("send",JSONArray(s.send)).put("response",JSONArray(s.response)).put("stop",JSONArray(s.stop)).toString()
+ fun config(s:Site)=JSONObject().put("input",JSONArray(s.input)).put("send",JSONArray(s.send)).put("response",JSONArray(s.response)).put("stop",JSONArray(s.stop)).put("method",s.inputMethod).toString()
 }
