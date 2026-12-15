@@ -15,7 +15,12 @@ class TurnManager(
     private val log: (String) -> Unit,
     private val finished: () -> Unit
 ) {
-    private val sequence = participants.filter { it.enabled }
+    private val providerOrder = listOf("chatgpt", "deepseek", "gemini", "meta", "manus", "grok", "perplexity")
+    private val sequence = participants.filter { it.enabled }.sortedWith(
+        compareBy<Participant> {
+            providerOrder.indexOf(it.site.id).let { rank -> if (rank < 0) Int.MAX_VALUE else rank }
+        }.thenBy { it.id.substringAfterLast('-').toIntOrNull() ?: 1 }
+    )
     private val h = Handler(Looper.getMainLooper())
     private var index = 0
     private var retry = 0
