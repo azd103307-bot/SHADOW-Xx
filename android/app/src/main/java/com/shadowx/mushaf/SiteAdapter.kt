@@ -30,7 +30,7 @@ object SiteAdapter {
             "ChatGPT",
             "https://chatgpt.com/",
             "chatgpt.com",
-            10,
+            1,
             listOf("#prompt-textarea", "textarea", "[contenteditable=true]"),
             listOf("[data-testid=send-button]", "button[aria-label*=Send]", "button[aria-label*=إرسال]"),
             listOf("[data-message-author-role=assistant]", "[data-testid*=conversation-turn]"),
