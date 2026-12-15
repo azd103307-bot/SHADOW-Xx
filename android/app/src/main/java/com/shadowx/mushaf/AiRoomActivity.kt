@@ -23,7 +23,7 @@ class AiRoomActivity:Activity(){
  private val req=mutableMapOf<String,String>();private val pending=mutableMapOf<String,String>();private val btn=mutableMapOf<String,TextView>();private val h=Handler(Looper.getMainLooper())
  private var selected="chatgpt-1";private var max=30;private var seconds=60;private var stopWord="انتهينا";private var exportType="txt";private var full=false;private var showLog=false
  private val hide=Runnable{rails(false)}
- override fun onCreate(b:Bundle?){super.onCreate(b);requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);window.decorView.systemUiVisibility=5894 or 1024 or 512
+ override fun onCreate(b:Bundle?){super.onCreate(b);requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);window.decorView.systemUiVisibility=5894 or 1024 or 512
  if(!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)||!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){AlertDialog.Builder(this).setMessage("حدّث Android System WebView").setPositiveButton("موافق"){_,_->finish()}.show();return}
  repo=RoomRepository(this);store=SessionStore(this);build();ps.forEach{store.restore(it);add(it)};adapter.render(repo.all());manager=buildManager();schedule()}
  private fun d(v:Int)=(v*resources.displayMetrics.density+.5f).toInt()
