@@ -214,6 +214,7 @@ class MainActivity : Activity() {
             val all=j.optJSONObject("data")?.optJSONArray("recitations")?:JSONArray();val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
             runOnUiThread{p.addView(label(r.optString("name"),19f,green,true));for(i in 0 until all.length()){val rec=all.getJSONObject(i);if(rec.optJSONObject("coverage")?.optBoolean("complete")==true)p.addView(btn(rec.optString("name",rec.optString("style","رواية كاملة"))){showAudioSurahs(rec)})};show(p)}
         }catch(e:Exception){runOnUiThread{toast("تعذر تحميل الروايات")}}
+        }
     }
     private fun showAudioSurahs(rec:JSONObject){
         val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};p.addView(label("اختر سورة للتنزيل دون إنترنت",18f,green,true))
@@ -230,6 +231,7 @@ class MainActivity : Activity() {
             val req=DownloadManager.Request(Uri.parse(url)).setTitle(filename).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalFilesDir(this,Environment.DIRECTORY_MUSIC,filename)
             (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req);runOnUiThread{toast("بدأ تنزيل السورة. ستظهر في محفوظاتي عند اكتمالها.")}
         }catch(e:Exception){runOnUiThread{toast("تعذر تنزيل التلاوة: ${e.message}")}}
+        }
     }
     private fun library(){
         val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};p.addView(label("التلاوات المحفوظة دون إنترنت",18f,green,true))
