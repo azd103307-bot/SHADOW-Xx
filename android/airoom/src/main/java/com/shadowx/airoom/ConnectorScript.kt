@@ -44,7 +44,7 @@ object ConnectorScript {
             return fallback.filter(node => node && node.isConnected).pop() || null;
           };
           const textOf = node => node ?
-            (node.innerText || node.textContent || "").replace(/\\u00a0/g, " ").trim() : "";
+            (node.innerText || node.textContent || "").split(String.fromCharCode(160)).join(" ").trim() : "";
           const isGenerating = () => {
             const explicit = queryAll(c.stop);
             if (explicit.some(node => {
@@ -120,7 +120,14 @@ object ConnectorScript {
             window.__bnmRoomArm(requestId);
             input.focus();
             if (input.isContentEditable) {
-              input.textContent = value;
+              document.execCommand("selectAll", false, null);
+              const inserted = document.execCommand("insertText", false, value);
+              if (!inserted || (input.innerText || "").trim() !== value.trim()) {
+                input.textContent = value;
+                input.dispatchEvent(new InputEvent("input", {
+                  bubbles: true, inputType: "insertText", data: value
+                }));
+              }
             } else if (input.tagName === "TEXTAREA" || input.tagName === "INPUT") {
               const prototype = input.tagName === "TEXTAREA" ?
                 HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
