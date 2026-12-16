@@ -200,7 +200,7 @@ class AiRoomActivity : Activity() {
         accountPanel.addView(
             HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
-                addView(left)
+                addView(this@AiRoomActivity.left)
             }
         )
         roomControlsPanel.addView(accountPanel)
