@@ -12,6 +12,7 @@ object GeminiRuntime {
     @Volatile var webView: WebView? = null
     @Volatile var manager: TurnManager? = null
     @Volatile var activity: AiRoomActivity? = null
+    @Volatile var repository: RoomRepository? = null
     @Volatile var networkAvailable: Boolean = false
     val requestIds = mutableMapOf<String, String>()
     val queuedPrompts = mutableMapOf<String, String>()
