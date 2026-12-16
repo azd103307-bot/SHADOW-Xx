@@ -2,6 +2,7 @@ package com.shadowx.airoom
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.pm.ActivityInfo
@@ -18,10 +19,9 @@ import android.webkit.*
 import android.widget.*
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import java.util.UUID
 
 class AiRoomActivity : Activity() {
-    private val participant = RoomParticipants.create().single()
+    private val participant get() = GeminiRuntime.participant
     private lateinit var repo: RoomRepository
     private lateinit var store: SessionStore
     private lateinit var adapter: RoomAdapter
@@ -43,8 +43,8 @@ class AiRoomActivity : Activity() {
     private lateinit var box: LinearLayout
     private lateinit var logs: TextView
 
-    private val requestIds = mutableMapOf<String, String>()
-    private val queuedPrompts = mutableMapOf<String, String>()
+    private val requestIds get() = GeminiRuntime.requestIds
+    private val queuedPrompts get() = GeminiRuntime.queuedPrompts
     private val participantButtons = mutableMapOf<String, TextView>()
     private val handler = Handler(Looper.getMainLooper())
     private var seconds = 90
@@ -70,13 +70,34 @@ class AiRoomActivity : Activity() {
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             WebView.setWebContentsDebuggingEnabled(true)
         }
-        repo = RoomRepository(this)
+        GeminiRuntime.activity = this
+        repo = GeminiRuntime.repository ?: RoomRepository(this).also { GeminiRuntime.repository = it }
         store = SessionStore(this)
+        val savedRun = repo.loadRunState()
+        if (!savedRun.isNullOrBlank()) {
+            runCatching {
+                val saved = org.json.JSONObject(savedRun)
+                seconds = (saved.optLong("waitMillis", 90_000L) / 1000L).toInt().coerceAtLeast(10)
+                stopWord = saved.optString("stopWord", "انتهينا")
+            }
+        }
         build()
         addParticipant()
         adapter.render(repo.all())
-        manager = buildManager()
+        manager = GeminiRuntime.manager ?: buildManager().also {
+            it.restore(savedRun)
+            GeminiRuntime.manager = it
+        }
+        requestNotificationPermissionOnce()
         updateFinalPreview()
+        if (manager.isRunning()) {
+            startForegroundRunService()
+            showGemini()
+            val view = ensureWebView()
+            if (view.progress >= 100 && Uri.parse(view.url ?: "").host == GeminiAdapter.host) {
+                GeminiRuntime.onGeminiPageReady(view, view.url ?: GeminiAdapter.url)
+            }
+        }
     }
 
     private fun d(value: Int): Int =
@@ -349,8 +370,8 @@ class AiRoomActivity : Activity() {
         listOf(participant),
         seconds * 1000L,
         stopWord,
-        { _, prompt -> send(prompt) },
-        { cancel() },
+        { _, prompt -> GeminiRuntime.dispatchPrompt(prompt) },
+        { GeminiRuntime.cancelCurrent() },
         { p, text, cycle ->
             p.lastMessage = text
             repo.add(
@@ -365,24 +386,39 @@ class AiRoomActivity : Activity() {
                     cycle
                 )
             )
-            adapter.render(repo.all())
-            updateFinalPreview()
+            runOnUiThread {
+                adapter.render(repo.all())
+                updateFinalPreview()
+            }
         },
         { p, state ->
             p.status = state
-            refresh()
+            runOnUiThread { refresh() }
         },
         { message -> log(message) },
-        { log("انتهت الغرفة") }
+        { state -> repo.saveRunState(state) },
+        {
+            repo.saveRunState(null)
+            runOnUiThread { stopForegroundRunService() }
+        }
     )
 
+    internal fun ensureWebViewForRuntime(): WebView = ensureWebView()
+
     private fun ensureWebView(): WebView {
-        participant.webView?.let {
+        GeminiRuntime.webView?.let { existing ->
+            participant.webView = existing
+            (existing.parent as? android.view.ViewGroup)?.removeView(existing)
+            if (existing.parent == null) webContainer.addView(existing, FrameLayout.LayoutParams(-1, -1))
             participant.lastUsedAt = System.currentTimeMillis()
-            return it
+            existing.visibility = View.VISIBLE
+            if (existing.progress >= 100 && Uri.parse(existing.url ?: "").host == GeminiAdapter.host) {
+                GeminiRuntime.onGeminiPageReady(existing, existing.url ?: GeminiAdapter.url)
+            }
+            return existing
         }
 
-        val webView = WebView(this)
+        val webView = WebView(applicationContext)
         WebViewCompat.setProfile(webView, participant.profileName)
         val profile = WebViewCompat.getProfile(webView)
         profile.cookieManager.setAcceptCookie(true)
@@ -411,7 +447,7 @@ class AiRoomActivity : Activity() {
                 (origin.port == -1 || origin.port == 443)) {
                 runCatching {
                     val json = org.json.JSONObject(message.data)
-                    bridge(
+                    GeminiRuntime.handleBridge(
                         json.optString("type"),
                         json.optString("text"),
                         json.optString("requestId")
@@ -450,7 +486,7 @@ class AiRoomActivity : Activity() {
             ) {
                 super.onReceivedError(view, request, error)
                 if (request.isForMainFrame) {
-                    log("تعذر تحميل صفحة جيمناي: ${error.description}")
+                    GeminiRuntime.pageFailed(error.description?.toString() ?: "Network error")
                 }
             }
 
@@ -467,15 +503,7 @@ class AiRoomActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                if (runCatching { Uri.parse(url).host }.getOrNull() == GeminiAdapter.host) {
-                    view.evaluateJavascript(ConnectorScript.observer(GeminiAdapter.config()), null)
-                    participant.loggedIn = true
-                    val prompt = queuedPrompts[participant.id]
-                    if (prompt != null && participant.sending) {
-                        requestIds.remove(participant.id)
-                        sendNow(view, prompt)
-                    }
-                }
+                GeminiRuntime.onGeminiPageReady(view, url)
             }
 
             override fun shouldOverrideUrlLoading(
@@ -485,54 +513,18 @@ class AiRoomActivity : Activity() {
         }
 
         participant.webView = webView
+        GeminiRuntime.webView = webView
         participant.lastUsedAt = System.currentTimeMillis()
         webContainer.addView(webView, FrameLayout.LayoutParams(-1, -1))
 
         val savedState = store.restore(participant)
-        if (savedState != null) {
-            runCatching { webView.restoreState(savedState) }
-        }
-        if (webView.url.isNullOrBlank()) {
+        val restored = savedState != null &&
+            runCatching { webView.restoreState(savedState) != null }.getOrDefault(false)
+        if (!restored && webView.url.isNullOrBlank()) {
             webView.loadUrl(store.url(participant))
         }
         webView.visibility = View.VISIBLE
         return webView
-    }
-
-    private fun send(prompt: String) {
-        showGemini()
-        queuedPrompts[participant.id] = prompt
-        val webView = ensureWebView()
-        val host = runCatching { Uri.parse(webView.url ?: "").host }.getOrNull()
-        if (host == GeminiAdapter.host && webView.progress >= 100) {
-            sendNow(webView, prompt)
-        }
-    }
-
-    private fun sendNow(webView: WebView, prompt: String) {
-        if (!participant.sending) return
-        val requestId = requestIds.getOrPut(participant.id) { UUID.randomUUID().toString() }
-        webView.evaluateJavascript(
-            ConnectorScript.send(GeminiAdapter.config(), prompt, requestId),
-            null
-        )
-    }
-
-    private fun cancel() {
-        val config = GeminiAdapter.config()
-        participant.webView?.evaluateJavascript(
-            """(() => {
-                const c = $config;
-                for (const selector of c.stop) {
-                  const button = document.querySelector(selector);
-                  if (button && !button.disabled) { button.click(); break; }
-                }
-                if (window.__geminiRoomArm) window.__geminiRoomArm("");
-            })()""",
-            null
-        )
-        requestIds.remove(participant.id)
-        queuedPrompts.remove(participant.id)
     }
 
     private fun show(id: String) {
@@ -545,43 +537,6 @@ class AiRoomActivity : Activity() {
         webView.visibility = View.VISIBLE
         webView.bringToFront()
         refresh()
-    }
-
-    private fun bridge(type: String, text: String, token: String) {
-        if (type == "ready") return
-        if (token.isBlank() || requestIds[participant.id] != token) {
-            if (type == "error") log(text)
-            return
-        }
-        when (type) {
-            "not-ready" -> {
-                val prompt = queuedPrompts[participant.id] ?: return
-                handler.postDelayed({
-                    val webView = participant.webView
-                    if (requestIds[participant.id] == token &&
-                        manager.isRunning() && participant.sending &&
-                        webView != null &&
-                        runCatching { Uri.parse(webView.url ?: "").host }.getOrNull() == GeminiAdapter.host &&
-                        webView.progress >= 100) {
-                        sendNow(webView, prompt)
-                    }
-                }, 850)
-            }
-            "writing" -> manager.onWriting(participant.id)
-            "sent" -> {
-                queuedPrompts.remove(participant.id)
-                manager.onSent(participant.id)
-            }
-            "complete" -> {
-                requestIds.remove(participant.id)
-                manager.onComplete(participant.id, text)
-            }
-            "error" -> {
-                requestIds.remove(participant.id)
-                queuedPrompts.remove(participant.id)
-                manager.onError(participant.id, text)
-            }
-        }
     }
 
     private fun refresh() {
@@ -619,9 +574,43 @@ class AiRoomActivity : Activity() {
         logs.text = ""
         seconds = (timeoutInput.text.toString().toIntOrNull() ?: 90).coerceAtLeast(10)
         stopWord = stopWordInput.text.toString().trim().ifBlank { "انتهينا" }
+        manager.destroy()
         manager = buildManager()
+        GeminiRuntime.manager = manager
+        startForegroundRunService()
         showGemini()
         manager.start(topic)
+    }
+
+    private fun requestNotificationPermissionOnce() {
+        if (Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences("room_permissions", MODE_PRIVATE)
+        if (!prefs.getBoolean("notification_permission_requested", false)) {
+            prefs.edit().putBoolean("notification_permission_requested", true).apply()
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4109)
+        }
+    }
+
+    private fun startForegroundRunService() {
+        val intent = Intent(this, GeminiForegroundService::class.java)
+            .setAction(GeminiForegroundService.ACTION_START)
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+    }
+
+    private fun stopForegroundRunService() {
+        stopService(Intent(this, GeminiForegroundService::class.java))
+    }
+
+    internal fun onNetworkAvailabilityChanged(available: Boolean) {
+        runOnUiThread {
+            if (!available) statusText.text = "بانتظار الشبكة" else refresh()
+        }
+    }
+
+    internal fun appendRuntimeLog(message: String) {
+        log(message)
     }
 
     private fun export(kind: String) {
@@ -661,6 +650,25 @@ class AiRoomActivity : Activity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        showGemini()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        GeminiRuntime.activity = this
+        adapter.render(repo.all())
+        if (manager.isRunning()) {
+            startForegroundRunService()
+            val view = ensureWebView()
+            if (view.progress >= 100 && Uri.parse(view.url ?: "").host == GeminiAdapter.host) {
+                GeminiRuntime.onGeminiPageReady(view, view.url ?: GeminiAdapter.url)
+            }
+        }
+    }
+
     override fun onPause() {
         participant.webView?.let { webView ->
             runCatching {
@@ -668,24 +676,24 @@ class AiRoomActivity : Activity() {
                 webView.saveState(state)
                 store.save(participant, state, webView.url)
                 WebViewCompat.getProfile(webView).cookieManager.flush()
-                webView.onPause()
             }
         }
         super.onPause()
     }
 
     override fun onDestroy() {
-        if (::manager.isInitialized) manager.destroy()
         participant.webView?.let { webView ->
             runCatching {
                 val state = Bundle()
                 webView.saveState(state)
                 store.save(participant, state, webView.url)
                 WebViewCompat.getProfile(webView).cookieManager.flush()
-                webView.stopLoading()
-                webView.destroy()
+                (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+                GeminiRuntime.webView = webView
             }
         }
+        if (GeminiRuntime.activity === this) GeminiRuntime.activity = null
+        // The foreground service owns the live run. Preserve the WebView and turn manager.
         super.onDestroy()
     }
 }
