@@ -1,13 +1,60 @@
 package com.shadowx.airoom
+
 import android.content.Context
 import android.os.Bundle
 import android.os.Parcel
 import android.util.Base64
 import org.json.JSONObject
 import java.io.File
-class SessionStore(c:Context){
- private val dir=File(c.filesDir,"ai-room-sessions").apply{mkdirs()}
- fun save(p:Participant,b:Bundle,url:String?){runCatching{val q=Parcel.obtain();q.writeBundle(b);val bytes=q.marshall();q.recycle();p.loggedIn=url?.contains(p.site.host,true)==true&&!url.contains("login",true)&&!url.contains("signin",true);File(dir,"${p.id}.json").writeText(JSONObject().put("state",Base64.encodeToString(bytes,Base64.NO_WRAP)).put("lastMessage",p.lastMessage).put("loggedIn",p.loggedIn).put("url",url?:p.site.url).toString())}}
- fun restore(p:Participant):Bundle?=runCatching{val f=File(dir,"${p.id}.json");if(!f.exists())return null;val j=JSONObject(f.readText());p.lastMessage=j.optString("lastMessage");p.loggedIn=j.optBoolean("loggedIn");val a=Base64.decode(j.optString("state"),Base64.DEFAULT);val q=Parcel.obtain();q.unmarshall(a,0,a.size);q.setDataPosition(0);val b=q.readBundle(javaClass.classLoader);q.recycle();b}.getOrNull()
- fun url(p:Participant)=runCatching{val f=File(dir,"${p.id}.json");if(f.exists())JSONObject(f.readText()).optString("url")else null}.getOrNull()
+
+/** One saved browser session for the single Gemini 1 account. */
+class SessionStore(context: Context) {
+    private val sessionFile = File(context.filesDir, "gemini-account-1-session.json")
+
+    fun save(participant: Participant, state: Bundle, url: String?) {
+        runCatching {
+            val parcel = Parcel.obtain()
+            parcel.writeBundle(state)
+            val bytes = parcel.marshall()
+            parcel.recycle()
+
+            participant.loggedIn = url?.contains(GeminiAdapter.host, ignoreCase = true) == true &&
+                !url.contains("accounts.google.com", ignoreCase = true)
+
+            sessionFile.writeText(
+                JSONObject()
+                    .put("profile", participant.profileName)
+                    .put("state", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                    .put("lastMessage", participant.lastMessage)
+                    .put("loggedIn", participant.loggedIn)
+                    .put("url", url?.takeIf { it.isNotBlank() } ?: GeminiAdapter.url)
+                    .toString(),
+                Charsets.UTF_8
+            )
+        }
+    }
+
+    fun restore(participant: Participant): Bundle? = runCatching {
+        if (!sessionFile.exists()) return null
+        val saved = JSONObject(sessionFile.readText())
+        if (saved.optString("profile") != participant.profileName) return null
+
+        participant.lastMessage = saved.optString("lastMessage")
+        participant.loggedIn = saved.optBoolean("loggedIn")
+        val bytes = Base64.decode(saved.optString("state"), Base64.DEFAULT)
+        val parcel = Parcel.obtain()
+        parcel.unmarshall(bytes, 0, bytes.size)
+        parcel.setDataPosition(0)
+        val state = parcel.readBundle(javaClass.classLoader)
+        parcel.recycle()
+        state
+    }.getOrNull()
+
+    fun url(participant: Participant): String = runCatching {
+        if (sessionFile.exists()) {
+            JSONObject(sessionFile.readText()).optString("url").ifBlank { GeminiAdapter.url }
+        } else {
+            GeminiAdapter.url
+        }
+    }.getOrDefault(GeminiAdapter.url)
 }
