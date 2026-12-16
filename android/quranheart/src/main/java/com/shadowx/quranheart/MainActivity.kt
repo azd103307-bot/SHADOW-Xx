@@ -25,6 +25,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private val green=0xff184b3d.toInt()
     private val gold=0xffb58b45.toInt()
+    private val ink=0xff22382f.toInt()
     private val io=Executors.newSingleThreadExecutor()
     private val prefs by lazy { getSharedPreferences("mushaf-heart",MODE_PRIVATE) }
     private lateinit var content:LinearLayout
