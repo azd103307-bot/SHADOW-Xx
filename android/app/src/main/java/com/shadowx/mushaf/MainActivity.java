@@ -408,7 +408,12 @@ public class MainActivity extends Activity {
         try { target = Uri.parse(rawUrl); } catch (Exception e) { return false; }
         if (target == null || !"bayerl".equalsIgnoreCase(target.getScheme())
                 || !"room".equalsIgnoreCase(target.getHost())) return false;
-        startActivity(new Intent(MainActivity.this, AiRoomActivity.class));
+        Intent roomIntent = getPackageManager().getLaunchIntentForPackage("com.shadowx.airoom");
+        if (roomIntent == null) {
+            showCommandMessage("ثبّت تطبيق غرفة الذكاء المستقل أولاً.");
+            return true;
+        }
+        startActivity(roomIntent);
         return true;
     }
 
