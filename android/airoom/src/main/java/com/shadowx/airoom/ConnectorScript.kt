@@ -124,8 +124,7 @@ object ConnectorScript {
               return;
             }
             const sendButton = find(c.send);
-            if (!sendButton || sendButton.disabled ||
-                typeof window.__geminiRoomArm !== "function") {
+            if (!sendButton || typeof window.__geminiRoomArm !== "function") {
               post("not-ready", "");
               return;
             }
