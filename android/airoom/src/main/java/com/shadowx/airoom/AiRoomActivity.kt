@@ -660,6 +660,11 @@ class AiRoomActivity : Activity() {
         super.onResume()
         GeminiRuntime.activity = this
         adapter.render(repo.all())
+        if (!GeminiRuntime.networkAvailable && manager.isRunning()) {
+            onNetworkAvailabilityChanged(false)
+        } else {
+            refresh()
+        }
         if (manager.isRunning()) {
             startForegroundRunService()
             val view = ensureWebView()
