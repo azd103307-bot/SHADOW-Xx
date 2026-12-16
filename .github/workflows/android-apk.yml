@@ -59,7 +59,7 @@ jobs:
 
       - name: Build Android APK
         working-directory: android
-        run: gradle --no-daemon assembleDebug :airoom:assembleDebug
+        run: gradle --no-daemon assembleDebug :airoom:assembleDebug :quranheart:assembleDebug
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
@@ -74,5 +74,13 @@ jobs:
         with:
           name: ai-room-standalone-apk
           path: android/airoom/build/outputs/apk/debug/airoom-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Mushaf Ma Alqalb standalone APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mushaf-ma-alqalb-apk
+          path: android/quranheart/build/outputs/apk/debug/quranheart-debug.apk
           if-no-files-found: error
           retention-days: 30
