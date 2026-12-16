@@ -202,6 +202,7 @@ class MainActivity : Activity() {
             val items=(0 until list.length()).map{list.getJSONObject(it)}.sortedWith(compareBy<JSONObject>{r->if(r.optString("country_code",r.optString("countryCode"))=="SA")0 else 1}.thenBy{r->val x=names.indexOfFirst{n->r.optString("name").contains(n)};if(x<0)999 else x})
             val sorted=JSONArray();items.forEach{sorted.put(it)};prefs.edit().putString("reciters",sorted.toString()).apply();runOnUiThread{renderReciters(sorted,target)}
         }catch(e:Exception){runOnUiThread{target.removeAllViews();target.addView(label("تعذر تحميل القائمة. تحقق من الإنترنت."))}}
+        }
     }
     private fun renderReciters(list:JSONArray,target:LinearLayout){
         target.removeAllViews();for(i in 0 until list.length()){val r=list.getJSONObject(i);val row=panel().apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};row.addView(label("🎙️",20f,gold));row.addView(label(r.optString("name","قارئ قرآن"),14f,ink,true),LinearLayout.LayoutParams(0,-2,1f));row.addView(btn("التلاوات"){loadRecitations(r)});target.addView(row)}
