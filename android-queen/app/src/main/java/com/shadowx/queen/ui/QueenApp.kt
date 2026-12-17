@@ -358,7 +358,7 @@ private fun NavigationCard(
 @Composable
 private fun GlassCard(
     modifier: Modifier = Modifier,
-    content: @Composable Column.() -> Unit
+    content: @Composable () -> Unit
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -368,9 +368,10 @@ private fun GlassCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(15.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            content = content
-        )
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            content()
+        }
     }
 }
 
