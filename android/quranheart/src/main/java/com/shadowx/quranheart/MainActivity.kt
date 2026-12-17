@@ -225,7 +225,7 @@ class MainActivity : Activity() {
         val search = EditText(this).apply {
             hint = "ابحث عن قارئ..."
             textSize = 14f
-            singleLine = true
+            isSingleLine = true
             setTextColor(ink)
             setHintTextColor(muted)
             setPadding(dp(14), dp(8), dp(14), dp(8))
