@@ -1,252 +1,737 @@
 package com.shadowx.quranheart
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import android.text.Editable
+import android.text.TextWatcher
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
-    private val green=0xff184b3d.toInt()
-    private val gold=0xffb58b45.toInt()
-    private val ink=0xff22382f.toInt()
-    private val io=Executors.newSingleThreadExecutor()
-    private val prefs by lazy { getSharedPreferences("mushaf-heart",MODE_PRIVATE) }
-    private lateinit var content:LinearLayout
-    private lateinit var status:TextView
-    private var quran:JSONArray?=null
-    private val surahs=mutableListOf<String>()
-    private var surah=1
-    private var ayah=1
-    private var shown=false
-    private var daily=5
-    private var reviewQueue=mutableListOf<Pair<Int,Int>>()
-    private var reviewIndex=0
-    private var reviewing=false
-    private var reciters=JSONArray()
-    private var chosenReciter:JSONObject?=null
-    private var player:MediaPlayer?=null
+    private val mint = 0xffd9eee6.toInt()
+    private val mintDeep = 0xff77bda9.toInt()
+    private val green = 0xff20483d.toInt()
+    private val ink = 0xff253b34.toInt()
+    private val ivory = 0xfff8f5e9.toInt()
+    private val muted = 0xff858d85.toInt()
+    private val red = 0xffbd7869.toInt()
+    private val io = Executors.newSingleThreadExecutor()
+    private val handler = Handler(Looper.getMainLooper())
+    private val prefs by lazy { getSharedPreferences("mushaf-heart-audio", MODE_PRIVATE) }
 
-    override fun onCreate(savedInstanceState:Bundle?){
+    private lateinit var pageHost: FrameLayout
+    private lateinit var bottomNav: LinearLayout
+    private var screen = 0
+    private var reciters = JSONArray()
+    private var reciterRows: LinearLayout? = null
+    private var searchQuery = ""
+
+    private var player: MediaPlayer? = null
+    private var currentReciter = ""
+    private var currentSurah = 0
+    private var currentTitle = "اختر قارئاً وسورة"
+    private var currentIsLocal = false
+    private var currentFile: File? = null
+    private var currentReciterJson: JSONObject? = null
+    private var currentRecitation: JSONObject? = null
+    private var queueReciter: JSONObject? = null
+    private var queueRecitation: JSONObject? = null
+    private var queueSurahs: List<Int> = emptyList()
+    private var queueIndex = -1
+    private var preparing = false
+    private var seekBar: SeekBar? = null
+    private var elapsedLabel: TextView? = null
+    private var durationLabel: TextView? = null
+
+    private val surahNames = listOf(
+        "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
+        "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
+        "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
+        "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
+        "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
+        "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
+        "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
+        "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
+        "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
+        "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
+        "القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
+        "المسد","الإخلاص","الفلق","الناس"
+    )
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            val mp = player
+            if (screen == 1 && mp != null && !preparing) {
+                runCatching {
+                    seekBar?.let { if (!it.isPressed) it.progress = mp.currentPosition }
+                    elapsedLabel?.text = timeText(mp.currentPosition)
+                    durationLabel?.text = timeText(mp.duration)
+                }
+            }
+            handler.postDelayed(this, 500)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor=green
-        window.navigationBarColor=green
-        surah=prefs.getInt("surah",1).coerceIn(1,114)
-        ayah=prefs.getInt("ayah",1).coerceAtLeast(1)
-        daily=prefs.getInt("daily",5).coerceIn(1,30)
-        val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,8,12,8);setBackgroundColor(0xfff1f3ec.toInt())}
-        root.addView(label("مصحف مع القلب",22f,green,true))
-        status=label("الحفظ والتلاوة · بياناتك محلية",11f,0xff718075.toInt())
-        root.addView(status)
-        val nav=LinearLayout(this)
-        listOf("الرئيسية" to ::home,"القراءة" to ::reader,"الحفظ" to ::hifz,"القراء" to ::reciterPage,"محفوظاتي" to ::library).forEach{(t,f)->nav.addView(btn(t,f),LinearLayout.LayoutParams(0,48,1f))}
-        root.addView(nav)
-        val scroll=ScrollView(this)
-        content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        scroll.addView(content)
-        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        window.statusBarColor = mint
+        window.navigationBarColor = ivory
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(ivory)
+        }
+        pageHost = FrameLayout(this)
+        root.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
+        bottomNav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(5), dp(8), dp(8))
+            setBackgroundColor(ivory)
+        }
+        root.addView(bottomNav, LinearLayout.LayoutParams(-1, dp(72)))
         setContentView(root)
-        loadCached()
-        home()
-        if(quran==null) downloadQuran()
+
+        val cached = prefs.getString("reciters", null)
+        if (!cached.isNullOrBlank()) reciters = runCatching { JSONArray(cached) }.getOrDefault(JSONArray())
+        renderScreen()
+        if (reciters.length() == 0) loadReciters() else renderReciterRows()
+        handler.post(ticker)
     }
 
-    private fun label(s:String,size:Float=14f,color:Int=0xff24382d.toInt(),bold:Boolean=false)=TextView(this).apply{
-        text=s;textSize=size;setTextColor(color);if(bold)setTypeface(typeface,android.graphics.Typeface.BOLD);setPadding(4,7,4,7)
-    }
-    private fun btn(s:String,action:()->Unit)=Button(this).apply{
-        text=s;isAllCaps=false;setTextColor(Color.WHITE);setBackgroundTintList(android.content.res.ColorStateList.valueOf(green));setOnClickListener{action()}
-    }
-    private fun panel()=LinearLayout(this).apply{
-        orientation=LinearLayout.VERTICAL;setPadding(14,12,14,12)
-        background=android.graphics.drawable.GradientDrawable().apply{setColor(0xfffbfaf4.toInt());cornerRadius=18f;setStroke(1,0xffe2e4d9.toInt())}
-    }
-    private fun gap(){content.addView(View(this),LinearLayout.LayoutParams(1,10))}
-    private fun show(v:View){content.removeAllViews();content.addView(v,LinearLayout.LayoutParams(-1,-2));status.text="مصحف مع القلب · الحفظ على هذا الجهاز"}
-    private fun home(){
-        val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        val intro=panel();intro.addView(label("﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾",23f,green,true).apply{gravity=Gravity.CENTER});intro.addView(label("مساحة للقراءة والحفظ والتسميع ومراجعة المحفوظات.",14f).apply{gravity=Gravity.CENTER})
-        p.addView(intro);p.addView(View(this),LinearLayout.LayoutParams(1,10))
-        val count=progress().length()
-        val stats=panel();stats.addView(label("متابعة الحفظ",18f,green,true));stats.addView(label("آيات لها سجل حفظ: $count · هدف اليوم: $daily آيات"));stats.addView(btn("متابعة الحفظ",::hifz));p.addView(stats);p.addView(View(this),LinearLayout.LayoutParams(1,10))
-        val rec=panel();rec.addView(label("القراء والتلاوات",18f,green,true));rec.addView(label("قراء السعودية أولاً، ثم القراء من مختلف دول العالم."));rec.addView(btn("استعراض القراء",::reciterPage));p.addView(rec);p.addView(View(this),LinearLayout.LayoutParams(1,10))
-        val offline=panel();offline.addView(label("المحفوظات دون إنترنت",18f,green,true));offline.addView(label("نص المصحف بعد تحميله، والتلاوات التي تحفظها على جهازك."));offline.addView(btn("فتح مكتبتي",::library));p.addView(offline);p.addView(View(this),LinearLayout.LayoutParams(1,10))
-        val backup=panel();backup.addView(label("أدوات الحفظ",18f,green,true));backup.addView(label("خطة يومية، تسميع بإخفاء الآية، تقييم الإتقان، وجدولة المراجعات."));backup.addView(btn("نسخ احتياطي للحفظ",::exportBackup));p.addView(backup)
-        show(p)
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun shape(color: Int, radius: Float, stroke: Int = 0): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius.toInt()).toFloat()
+            if (stroke != 0) setStroke(dp(1), stroke)
+        }
+
+    private fun text(value: String, size: Float = 14f, color: Int = ink, bold: Boolean = false): TextView =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
+
+    private fun action(value: String, primary: Boolean = false, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            text = value
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(if (primary) Color.WHITE else green)
+            background = shape(if (primary) mintDeep else mint, 18f)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            isClickable = true
+            setOnClickListener { onClick() }
+        }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(10), dp(8), dp(10), dp(8))
+        background = shape(0xfffffef9.toInt(), 18f, 0xffe8e7dc.toInt())
+        elevation = dp(1).toFloat()
     }
 
-    private fun loadCached(){
-        val f=File(filesDir,"quran-uthmani.json");if(!f.exists())return
-        runCatching{installQuran(JSONObject(f.readText()).getJSONArray("surahs"))}
-    }
-    private fun installQuran(data:JSONArray){
-        quran=data;surahs.clear()
-        for(i in 0 until data.length())surahs.add(data.getJSONObject(i).optString("name","سورة ${i+1}"))
-        ayah=ayah.coerceIn(1,ayahCount(surah))
-    }
-    private fun downloadQuran(){
-        status.text="جارٍ تجهيز المصحف لأول مرة…"
-        io.execute{try{
-            val data=api("https://api.alquran.cloud/v1/quran/quran-uthmani").getJSONObject("data").getJSONArray("surahs")
-            val total=(0 until data.length()).sumOf{data.getJSONObject(it).getJSONArray("ayahs").length()}
-            if(data.length()!=114||total!=6236)throw Exception("نص غير مكتمل")
-            File(filesDir,"quran-uthmani.json").writeText(JSONObject().put("surahs",data).toString())
-            runOnUiThread{installQuran(data);status.text="المصحف محفوظ على جهازك دون إنترنت";home()}
-        }catch(_:Exception){runOnUiThread{status.text="اتصل بالإنترنت لتحميل نص المصحف لأول مرة."}}}
-    }
-    private fun ayahCount(s:Int)=quran?.optJSONObject(s-1)?.optJSONArray("ayahs")?.length()?:0
-    private fun verse(s:Int,a:Int)=runCatching{quran?.getJSONObject(s-1)?.getJSONArray("ayahs")?.getJSONObject(a-1)?.optString("text")}.getOrNull()
-
-    private fun reader(){
-        val p=panel();p.addView(label("القراءة في المصحف",18f,green,true))
-        if(quran==null){p.addView(label("يتطلب تحميل نص القرآن مرة واحدة، وبعدها يتاح دون إنترنت."));p.addView(btn("تحميل المصحف",::downloadQuran));show(p);return}
-        val pick=Spinner(this);pick.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,surahs);pick.setSelection(surah-1)
-        val verse=label("",26f,0xff22362c.toInt(),true).apply{gravity=Gravity.CENTER}
-        val number=EditText(this).apply{hint="رقم الآية";inputType=2;setText(ayah.toString())}
-        pick.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
-            override fun onNothingSelected(parent:AdapterView<*>?){}
-            override fun onItemSelected(parent:AdapterView<*>?,view:View?,pos:Int,id:Long){surah=pos+1;ayah=ayah.coerceIn(1,ayahCount(surah));number.setText(ayah.toString());verse.text=verse(surah,ayah).orEmpty()}
-        }
-        p.addView(label("السورة"));p.addView(pick);p.addView(label("رقم الآية"));p.addView(number)
-        p.addView(btn("فتح الآية"){ayah=(number.text.toString().toIntOrNull()?:1).coerceIn(1,ayahCount(surah));verse.text=verse(surah,ayah).orEmpty();savePosition()})
-        p.addView(verse)
-        val nav=LinearLayout(this)
-        nav.addView(btn("السابق"){ayah=maxOf(1,ayah-1);number.setText(ayah.toString());verse.text=verse(surah,ayah).orEmpty();savePosition()},LinearLayout.LayoutParams(0,48,1f))
-        nav.addView(btn("التالي"){ayah=minOf(ayahCount(surah),ayah+1);number.setText(ayah.toString());verse.text=verse(surah,ayah).orEmpty();savePosition()},LinearLayout.LayoutParams(0,48,1f))
-        p.addView(nav);p.addView(btn("اجعلها بداية الحفظ"){prefs.edit().putInt("surah",surah).putInt("ayah",ayah).apply();toast("تم تحديد موضع الحفظ")})
-        show(p);verse.text=verse(surah,ayah).orEmpty()
-    }
-    private fun savePosition(){prefs.edit().putInt("surah",surah).putInt("ayah",ayah).apply()}
-
-    private fun progress()=JSONObject(prefs.getString("progress","{}")?:"{}")
-    private fun saveProgress(j:JSONObject){prefs.edit().putString("progress",j.toString()).apply()}
-    private fun id(s:Int,a:Int)="$s:$a"
-    private fun hifz(){
-        val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        val plan=panel();plan.addView(label("خطة الحفظ",18f,green,true))
-        val pick=Spinner(this);pick.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,if(surahs.isEmpty())(1..114).map{"سورة $it"}else surahs);pick.setSelection(surah-1)
-        val start=EditText(this).apply{hint="آية البداية";inputType=2;setText(ayah.toString())}
-        val target=EditText(this).apply{hint="آيات جديدة يومياً";inputType=2;setText(daily.toString())}
-        plan.addView(label("اختر السورة"));plan.addView(pick);plan.addView(start);plan.addView(target)
-        pick.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
-            override fun onNothingSelected(parent:AdapterView<*>?){}
-            override fun onItemSelected(parent:AdapterView<*>?,view:View?,pos:Int,id:Long){surah=pos+1;start.setText(ayah.coerceIn(1,maxOf(1,ayahCount(surah))).toString())}
-        }
-        plan.addView(btn("حفظ الخطة"){surah=pick.selectedItemPosition+1;ayah=(start.text.toString().toIntOrNull()?:1).coerceIn(1,maxOf(1,ayahCount(surah)));daily=(target.text.toString().toIntOrNull()?:5).coerceIn(1,30);prefs.edit().putInt("surah",surah).putInt("ayah",ayah).putInt("daily",daily).apply();toast("تم حفظ الخطة")})
-        p.addView(plan);p.addView(View(this),LinearLayout.LayoutParams(1,10))
-        val test=panel();test.addView(label("التسميع",18f,green,true))
-        val verse=label("",25f,0xff23372c.toInt(),true).apply{gravity=Gravity.CENTER;setPadding(8,20,8,20)}
-        val info=label("",12f,0xff718075.toInt())
-        test.addView(verse);test.addView(info)
-        test.addView(btn("إظهار / إخفاء الآية"){shown=!shown;renderTest(verse,info)})
-        val marks=LinearLayout(this)
-        marks.addView(btn("أتقنتها"){mark(true,verse,info)},LinearLayout.LayoutParams(0,48,1f))
-        marks.addView(btn("أحتاج تكراراً"){mark(false,verse,info)},LinearLayout.LayoutParams(0,48,1f))
-        test.addView(marks)
-        test.addView(btn("الآية التالية"){advance();shown=false;renderTest(verse,info)})
-        p.addView(test);p.addView(View(this),LinearLayout.LayoutParams(1,10))
-        val review=panel();val due=dueVerses();review.addView(label("مراجعات مستحقة: ${due.size}",17f,green,true))
-        review.addView(btn("ابدأ المراجعة"){if(due.isEmpty())toast("لا توجد مراجعات مستحقة")else{reviewQueue=due.toMutableList();reviewIndex=0;reviewing=true;surah=due[0].first;ayah=due[0].second;shown=false;renderTest(verse,info)}})
-        p.addView(review);show(p);renderTest(verse,info)
-    }
-    private fun renderTest(v:TextView,i:TextView){
-        v.text=if(shown)verse(surah,ayah)?: "حمّل نص المصحف أولاً" else "أخفِ الآية وسمّع من الذاكرة، ثم أظهرها للمراجعة."
-        i.text="${surahs.getOrNull(surah-1)?:"سورة $surah"} · الآية $ayah · هدف اليوم $daily"
-    }
-    private fun advance(){if(ayah<ayahCount(surah))ayah++ else if(surah<114){surah++;ayah=1};prefs.edit().putInt("surah",surah).putInt("ayah",ayah).apply()}
-    private fun mark(mastered:Boolean,v:TextView,i:TextView){
-        if(verse(surah,ayah)==null){toast("يلزم اتصال أول مرة لتحميل نص المصحف");return}
-        val all=progress();val old=JSONObject(all.optString(id(surah,ayah),"{}"))
-        val level=if(mastered)(old.optInt("level",0)+1).coerceAtMost(4)else 0
-        val wait=if(mastered)listOf(1,3,7,14,30)[level] else 0
-        all.put(id(surah,ayah),JSONObject().put("level",level).put("due",System.currentTimeMillis()+wait*86400000L).put("mastered",mastered))
-        saveProgress(all)
-        if(mastered){val today=SimpleDateFormat("yyyyMMdd",Locale.US).format(Date());val count=if(prefs.getString("day","")==today)prefs.getInt("count",0)+1 else 1;prefs.edit().putString("day",today).putInt("count",count).apply()}
-        if(reviewing){reviewIndex++;if(reviewIndex<reviewQueue.size){surah=reviewQueue[reviewIndex].first;ayah=reviewQueue[reviewIndex].second}else{reviewing=false;toast("اكتملت المراجعة");home();return}}
-        else advance()
-        shown=false;renderTest(v,i);toast(if(mastered)"تم حفظ الإتقان وجدولة المراجعة" else "أضيفت إلى مراجعة اليوم")
-    }
-    private fun dueVerses():List<Pair<Int,Int>>{
-        val j=progress();val out=mutableListOf<Pair<Int,Int>>();val keys=j.keys();val now=System.currentTimeMillis()
-        while(keys.hasNext()){val k=keys.next();val bits=k.split(":");if(bits.size==2){val s=bits[0].toIntOrNull()?:continue;val a=bits[1].toIntOrNull()?:continue;if((j.optJSONObject(k)?.optLong("due",Long.MAX_VALUE)?:Long.MAX_VALUE)<=now)out.add(s to a)}}
-        return out
+    private fun addGap(parent: LinearLayout, height: Int = 10) {
+        parent.addView(View(this), LinearLayout.LayoutParams(1, dp(height)))
     }
 
-    private fun reciterPage(){
-        val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};val head=panel()
-        head.addView(label("قراء القرآن الكريم",18f,green,true));head.addView(label("قائمة القراء من MP3Quran، مع إعطاء الأولوية لقراء السعودية."));head.addView(btn("تحديث القائمة"){loadReciters(p)});p.addView(head)
-        val rows=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};p.addView(rows);val cached=prefs.getString("reciters","null")
-        if(cached!="null")renderReciters(JSONArray(cached),rows)
-        show(p);if(cached=="null")loadReciters(rows)
+    private fun renderScreen() {
+        when (screen) {
+            0 -> renderRecitersPage()
+            1 -> renderPlayerPage()
+            else -> renderLibraryPage()
+        }
+        renderNavigation()
     }
-    private fun loadReciters(target:LinearLayout){
-        target.removeAllViews();target.addView(label("جارٍ تحميل القراء…"))
-        io.execute{try{
-            val list=api("https://api.mp3quran.net/v4/reciters?all=true&locale=ar").optJSONArray("data")?:JSONArray()
-            val names=listOf("عبدالرحمن السديس","ماهر المعيقلي","ياسر الدوسري","بندر بليلة","عبدالله الجهني","سعود الشريم","علي الحذيفي","صلاح البدير","عبدالباري الثبيتي","ناصر القطامي","مشاري العفاسي","سعد الغامدي")
-            val items=(0 until list.length()).map{list.getJSONObject(it)}.sortedWith(compareBy<JSONObject>{r->if(r.optString("country_code",r.optString("countryCode"))=="SA")0 else 1}.thenBy{r->val x=names.indexOfFirst{n->r.optString("name").contains(n)};if(x<0)999 else x})
-            val sorted=JSONArray();items.forEach{sorted.put(it)};prefs.edit().putString("reciters",sorted.toString()).apply();runOnUiThread{renderReciters(sorted,target)}
-        }catch(e:Exception){runOnUiThread{target.removeAllViews();target.addView(label("تعذر تحميل القائمة. تحقق من الإنترنت."))}}
+
+    private fun renderNavigation() {
+        bottomNav.removeAllViews()
+        val items = listOf("♙\nالقرّاء", "▶\nالتشغيل", "⇩\nمكتبتي")
+        items.forEachIndexed { index, title ->
+            val selected = screen == index
+            val item = TextView(this).apply {
+                text = title
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setLineSpacing(0f, 1.0f)
+                setTextColor(if (selected) green else muted)
+                background = if (selected) shape(mint, 16f) else null
+                isClickable = true
+                setOnClickListener {
+                    screen = index
+                    renderScreen()
+                    if (index == 0 && reciters.length() == 0) loadReciters()
+                }
+            }
+            bottomNav.addView(item, LinearLayout.LayoutParams(0, -1, 1f).apply {
+                setMargins(dp(3), 0, dp(3), 0)
+            })
         }
     }
-    private fun renderReciters(list:JSONArray,target:LinearLayout){
-        target.removeAllViews();for(i in 0 until list.length()){val r=list.getJSONObject(i);val row=panel().apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};row.addView(label("🎙️",20f,gold));row.addView(label(r.optString("name","قارئ قرآن"),14f,ink,true),LinearLayout.LayoutParams(0,-2,1f));row.addView(btn("التلاوات"){loadRecitations(r)});target.addView(row)}
+
+    private fun pageContainer(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(12), dp(16), dp(8))
+        setBackgroundColor(if (screen == 1) ivory else 0xfff5f6ed.toInt())
     }
-    private fun loadRecitations(r:JSONObject){
-        chosenReciter=r;status.text="جارٍ جلب الروايات…"
-        io.execute{try{
-            val j=api("https://api.mp3quran.net/v4/reciters/${Uri.encode(r.optString("code"))}?include=recitations&locale=ar")
-            val all=j.optJSONObject("data")?.optJSONArray("recitations")?:JSONArray();val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-            runOnUiThread{p.addView(label(r.optString("name"),19f,green,true));for(i in 0 until all.length()){val rec=all.getJSONObject(i);if(rec.optJSONObject("coverage")?.optBoolean("complete")==true)p.addView(btn(rec.optString("name",rec.optString("style","رواية كاملة"))){showAudioSurahs(rec)})};show(p)}
-        }catch(e:Exception){runOnUiThread{toast("تعذر تحميل الروايات")}}
+
+    private fun setPage(page: View) {
+        pageHost.removeAllViews()
+        pageHost.addView(page, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    private fun addHeader(parent: LinearLayout, title: String, trailing: String = "", click: (() -> Unit)? = null) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val titleView = text(title, 25f, ink, true)
+        row.addView(titleView, LinearLayout.LayoutParams(0, dp(52), 1f))
+        if (trailing.isNotBlank() && click != null) row.addView(action(trailing, false, click))
+        parent.addView(row)
+    }
+
+    private fun renderRecitersPage() {
+        val page = pageContainer()
+        addHeader(page, "القرّاء", "↻") { loadReciters() }
+
+        val search = EditText(this).apply {
+            hint = "ابحث عن قارئ..."
+            textSize = 14f
+            singleLine = true
+            setTextColor(ink)
+            setHintTextColor(muted)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = shape(0xfffffefa.toInt(), 24f, 0xffe5e8df.toInt())
+        }
+        page.addView(search, LinearLayout.LayoutParams(-1, dp(48)))
+        addGap(page, 10)
+
+        val scroll = ScrollView(this)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(rows)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        reciterRows = rows
+        setPage(page)
+        search.setText(searchQuery)
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString().orEmpty()
+                renderReciterRows()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        renderReciterRows()
+    }
+
+    private fun renderReciterRows() {
+        val target = reciterRows ?: return
+        target.removeAllViews()
+        val filtered = (0 until reciters.length()).map { reciters.getJSONObject(it) }
+            .filter { it.optString("name").contains(searchQuery.trim(), true) }
+        if (filtered.isEmpty()) {
+            target.addView(text(if (reciters.length() == 0) "جارٍ تحميل قائمة القرّاء..." else "لا توجد نتائج مطابقة.", 14f, muted))
+            return
+        }
+        filtered.forEach { reciter ->
+            val name = reciter.optString("name", "قارئ القرآن")
+            val row = card()
+            val play = TextView(this).apply {
+                text = "▶"
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setTextColor(green)
+                background = shape(mint, 30f)
+                isClickable = true
+                setOnClickListener { loadRecitations(reciter) }
+            }
+            row.addView(play, LinearLayout.LayoutParams(dp(38), dp(38)))
+            val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+            details.addView(text(name, 15f, ink, true))
+            val country = reciter.optString("country", reciter.optString("country_name", "قارئ قرآن"))
+            details.addView(text(if (country.contains("السعود", true) || reciter.optString("country_code") == "SA") "قارئ سعودي" else "قارئ قرآن", 10f, muted))
+            row.addView(details, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                setMargins(dp(10), 0, dp(6), 0)
+            })
+            val avatar = TextView(this).apply {
+                text = "🎙"
+                textSize = 19f
+                gravity = Gravity.CENTER
+                background = shape(mint, 30f)
+            }
+            row.addView(avatar, LinearLayout.LayoutParams(dp(42), dp(42)))
+            row.setOnClickListener { loadRecitations(reciter) }
+            target.addView(row, LinearLayout.LayoutParams(-1, dp(66)).apply {
+                bottomMargin = dp(8)
+            })
         }
     }
-    private fun showAudioSurahs(rec:JSONObject){
-        val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};p.addView(label("اختر سورة للتنزيل دون إنترنت",18f,green,true))
-        val arr=rec.optJSONObject("coverage")?.optJSONArray("surahs")?:JSONArray()
-        for(i in 0 until arr.length()){val n=arr.optInt(i);if(n in 1..114)p.addView(btn("${n}. ${surahs.getOrNull(n-1)?:"سورة $n"} · تنزيل"){downloadAudio(n,rec)})}
-        show(p)
-    }
-    private fun downloadAudio(s:Int,rec:JSONObject){
-        io.execute{try{
-            val j=api("https://api.mp3quran.net/v4/recitations/${Uri.encode(rec.optString("code"))}/surahs/$s")
-            val f=j.optJSONObject("data")?.optJSONObject("files")?:JSONObject();val file=f.optJSONObject("original")?:f.optJSONObject("mp3_64")?:throw Exception("ملف الصوت غير متاح")
-            val url=file.optString("url");if(url.isBlank())throw Exception("الرابط غير متاح")
-            val filename="${s.toString().padStart(3,'0')}_${chosenReciter?.optString("name")?:"قارئ"}.mp3".replace(Regex("[^\\p{L}\\p{N}_.-]"),"_")
-            val req=DownloadManager.Request(Uri.parse(url)).setTitle(filename).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalFilesDir(this,Environment.DIRECTORY_MUSIC,filename)
-            (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req);runOnUiThread{toast("بدأ تنزيل السورة. ستظهر في محفوظاتي عند اكتمالها.")}
-        }catch(e:Exception){runOnUiThread{toast("تعذر تنزيل التلاوة: ${e.message}")}}
+
+    private fun loadReciters() {
+        reciterRows?.removeAllViews()
+        reciterRows?.addView(text("جارٍ تحديث قائمة القرّاء...", 14f, muted))
+        io.execute {
+            try {
+                val data = api("https://api.mp3quran.net/v4/reciters?all=true&locale=ar")
+                    .optJSONArray("data") ?: JSONArray()
+                val priority = listOf(
+                    "عبدالرحمن السديس", "ماهر المعيقلي", "ياسر الدوسري", "بندر بليلة",
+                    "عبدالله الجهني", "سعود الشريم", "علي الحذيفي", "صلاح البدير",
+                    "عبدالباري الثبيتي", "ناصر القطامي"
+                )
+                val sorted = (0 until data.length()).map { data.getJSONObject(it) }.sortedWith(
+                    compareBy<JSONObject> {
+                        val code = it.optString("country_code", it.optString("countryCode"))
+                        val country = it.optString("country", it.optString("country_name"))
+                        if (code.equals("SA", true) || country.contains("السعود", true)) 0 else 1
+                    }.thenBy {
+                        val index = priority.indexOfFirst { name -> it.optString("name").contains(name) }
+                        if (index < 0) 999 else index
+                    }.thenBy { it.optString("name") }
+                )
+                val result = JSONArray()
+                sorted.forEach { result.put(it) }
+                prefs.edit().putString("reciters", result.toString()).apply()
+                runOnUiThread {
+                    reciters = result
+                    renderReciterRows()
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    reciterRows?.removeAllViews()
+                    reciterRows?.addView(text("تعذر تحميل القرّاء. تحقق من اتصال الإنترنت ثم اضغط تحديث.", 14f, muted))
+                }
+            }
         }
     }
-    private fun library(){
-        val p=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};p.addView(label("التلاوات المحفوظة دون إنترنت",18f,green,true))
-        val dir=getExternalFilesDir(Environment.DIRECTORY_MUSIC);val files=dir?.listFiles()?.filter{it.extension.equals("mp3",true)}?:emptyList()
-        if(files.isEmpty())p.addView(label("لم تنزّل تلاوات بعد."))
-        files.sortedByDescending{it.lastModified()}.forEach{f->val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL};row.addView(label(f.name,12f),LinearLayout.LayoutParams(0,48,1f));row.addView(btn("تشغيل"){play(f)});row.addView(btn("حذف"){f.delete();library()});p.addView(row)}
-        p.addView(btn("إيقاف الصوت"){player?.pause()});p.addView(btn("نسخ احتياطي للحفظ"){exportBackup()});p.addView(btn("استيراد نسخة احتياطية"){importBackup()});show(p)
+
+    private fun loadRecitations(reciter: JSONObject) {
+        val name = reciter.optString("name", "قارئ القرآن")
+        Toast.makeText(this, "جارٍ تحميل روايات " + name, Toast.LENGTH_SHORT).show()
+        io.execute {
+            try {
+                val code = Uri.encode(reciter.optString("code"))
+                val response = api("https://api.mp3quran.net/v4/reciters/" + code + "?include=recitations&locale=ar")
+                val items = response.optJSONObject("data")?.optJSONArray("recitations") ?: JSONArray()
+                val available = (0 until items.length()).map { items.getJSONObject(it) }
+                    .filter { it.optJSONObject("coverage")?.optJSONArray("surahs")?.length()?.let { n -> n > 0 } == true }
+                runOnUiThread {
+                    if (available.isEmpty()) {
+                        Toast.makeText(this, "لا توجد روايات متاحة لهذا القارئ حالياً.", Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                    val labels = available.map { it.optString("name", it.optString("style", "رواية")) }.toTypedArray()
+                    AlertDialog.Builder(this)
+                        .setTitle("اختر الرواية · " + name)
+                        .setItems(labels) { _, which -> showSurahPicker(reciter, available[which]) }
+                        .setNegativeButton("إغلاق", null)
+                        .show()
+                }
+            } catch (_: Exception) {
+                runOnUiThread { Toast.makeText(this, "تعذر تحميل الروايات. تحقق من الإنترنت.", Toast.LENGTH_LONG).show() }
+            }
+        }
     }
-    private fun play(f:File){runCatching{player?.release();player=MediaPlayer().apply{setDataSource(f.absolutePath);prepare();start()};toast("يعمل الآن: ${f.name}")}.onFailure{toast("تعذر تشغيل الملف")}}
-    private fun exportBackup(){val obj=JSONObject().put("progress",progress()).put("daily",daily).put("surah",surah).put("ayah",ayah);val i=Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="application/json";putExtra(Intent.EXTRA_TITLE,"mushaf-heart-backup.json")};backup=obj.toString(2);startActivityForResult(i,1)}
-    private fun importBackup(){val i=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="application/json"};startActivityForResult(i,2)}
-    private var backup=""
-    override fun onActivityResult(req:Int,result:Int,data:Intent?){super.onActivityResult(req,result,data);if(result!=RESULT_OK)return;val uri=data?.data?:return;runCatching{if(req==1)contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(backup)}else if(req==2){val j=JSONObject(contentResolver.openInputStream(uri)!!.bufferedReader().use{it.readText()});prefs.edit().putString("progress",j.optJSONObject("progress")?.toString()?:"{}").putInt("daily",j.optInt("daily",5)).putInt("surah",j.optInt("surah",1)).putInt("ayah",j.optInt("ayah",1)).apply()};toast("تمت عملية النسخ الاحتياطي")}.onFailure{toast("تعذرت قراءة الملف أو حفظه")}}
-    private fun api(url:String):JSONObject{val c=URL(url).openConnection() as HttpURLConnection;c.connectTimeout=18000;c.readTimeout=30000;try{if(c.responseCode !in 200..299)throw Exception("HTTP ${c.responseCode}");return JSONObject(c.inputStream.bufferedReader(Charsets.UTF_8).use{it.readText()})}finally{c.disconnect()}}
-    private fun toast(s:String){runOnUiThread{Toast.makeText(this,s,Toast.LENGTH_SHORT).show()}}
-    override fun onDestroy(){player?.release();io.shutdown();super.onDestroy()}
+
+    private fun showSurahPicker(reciter: JSONObject, recitation: JSONObject) {
+        val numbers = recitation.optJSONObject("coverage")?.optJSONArray("surahs")
+        val allowed = if (numbers == null || numbers.length() == 0) (1..114).toList()
+            else (0 until numbers.length()).map { numbers.optInt(it) }.filter { it in 1..114 }.distinct()
+        queueReciter = reciter
+        queueRecitation = recitation
+        queueSurahs = allowed
+        val dialogContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(ivory)
+        }
+        dialogContent.addView(text("اختر سورة · " + reciter.optString("name"), 18f, green, true))
+        val scroll = ScrollView(this)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(rows)
+        allowed.forEach { n ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                background = shape(0xfffffef9.toInt(), 14f, 0xffe8e7dc.toInt())
+            }
+            row.addView(text(n.toString() + ". " + surahNames[n - 1], 14f, ink, true), LinearLayout.LayoutParams(0, dp(48), 1f))
+            row.addView(action("▶", true) { })
+            row.addView(action("↓") { }.apply {
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+            })
+            rows.addView(row, LinearLayout.LayoutParams(-1, dp(58)).apply { bottomMargin = dp(6) })
+        }
+        dialogContent.addView(scroll, LinearLayout.LayoutParams(-1, dp(440)))
+        val dialog = AlertDialog.Builder(this).setView(dialogContent).setNegativeButton("إغلاق", null).create()
+        for (i in 0 until rows.childCount) {
+            val row = rows.getChildAt(i) as LinearLayout
+            row.getChildAt(1).setOnClickListener {
+                queueIndex = queueSurahs.indexOf(allowed[i])
+                dialog.dismiss()
+                startQueueTrack()
+            }
+            row.getChildAt(2).setOnClickListener {
+                dialog.dismiss()
+                downloadAudio(reciter, recitation, allowed[i])
+            }
+        }
+        dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.94f).toInt(), -2)
+    }
+
+    private fun startQueueTrack() {
+        val reciter = queueReciter ?: return
+        val recitation = queueRecitation ?: return
+        val n = queueSurahs.getOrNull(queueIndex) ?: return
+        currentReciterJson = reciter
+        currentRecitation = recitation
+        currentReciter = reciter.optString("name", "قارئ القرآن")
+        currentSurah = n
+        currentTitle = "سورة " + surahNames[n - 1]
+        currentIsLocal = false
+        currentFile = null
+        preparing = true
+        screen = 1
+        renderScreen()
+        io.execute {
+            try {
+                val audioUrl = fetchAudioUrl(recitation, n)
+                runOnUiThread { prepareStream(audioUrl) }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    preparing = false
+                    Toast.makeText(this, "تعذر جلب ملف التلاوة لهذه السورة.", Toast.LENGTH_LONG).show()
+                    renderPlayerPage()
+                }
+            }
+        }
+    }
+
+    private fun fetchAudioUrl(recitation: JSONObject, surah: Int): String {
+        val code = Uri.encode(recitation.optString("code"))
+        val response = api("https://api.mp3quran.net/v4/recitations/" + code + "/surahs/" + surah)
+        val data = response.optJSONObject("data") ?: JSONObject()
+        val files = data.optJSONObject("files") ?: data
+        for (key in listOf("original", "mp3_128", "mp3_64", "mp3_32")) {
+            val item = files.opt(key)
+            val url = when (item) {
+                is JSONObject -> item.optString("url")
+                is String -> item
+                else -> ""
+            }
+            if (url.startsWith("https://") || url.startsWith("http://")) return url
+        }
+        throw IllegalStateException("رابط الصوت غير متاح")
+    }
+
+    private fun prepareStream(url: String) {
+        prepareMedia { mp ->
+            mp.setDataSource(url)
+            mp.prepareAsync()
+        }
+    }
+
+    private fun prepareLocal(file: File) {
+        prepareMedia { mp ->
+            mp.setDataSource(file.absolutePath)
+            mp.prepareAsync()
+        }
+    }
+
+    private fun prepareMedia(setup: (MediaPlayer) -> Unit) {
+        runCatching { player?.release() }
+        val mp = MediaPlayer()
+        player = mp
+        preparing = true
+        mp.setOnPreparedListener { ready ->
+            preparing = false
+            ready.start()
+            if (screen != 1) screen = 1
+            renderPlayerPage()
+        }
+        mp.setOnCompletionListener {
+            if (queueIndex >= 0 && queueIndex < queueSurahs.lastIndex) {
+                queueIndex++
+                startQueueTrack()
+            } else {
+                it.seekTo(0)
+                renderPlayerPage()
+            }
+        }
+        mp.setOnErrorListener { _, _, _ ->
+            preparing = false
+            Toast.makeText(this, "تعذر تشغيل هذا الملف الصوتي.", Toast.LENGTH_LONG).show()
+            renderPlayerPage()
+            true
+        }
+        try {
+            setup(mp)
+        } catch (_: Exception) {
+            preparing = false
+            Toast.makeText(this, "تعذر فتح ملف الصوت.", Toast.LENGTH_LONG).show()
+            renderPlayerPage()
+        }
+    }
+
+    private fun renderPlayerPage() {
+        val page = pageContainer()
+        addHeader(page, "جاري التشغيل")
+        page.addView(View(this), LinearLayout.LayoutParams(1, dp(25)))
+        val ornament = TextView(this).apply {
+            text = "۞"
+            textSize = 94f
+            gravity = Gravity.CENTER
+            setTextColor(0xff6b9e8d.toInt())
+            background = shape(mint, 120f)
+        }
+        page.addView(ornament, LinearLayout.LayoutParams(dp(174), dp(174)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
+        addGap(page, 18)
+        page.addView(text(currentReciter.ifBlank { "اختر قارئاً من القائمة" }, 20f, ink, true).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+        })
+        page.addView(text(currentTitle, 18f, ink, true).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+        })
+        addGap(page, 16)
+        val seek = SeekBar(this).apply {
+            progressTintList = android.content.res.ColorStateList.valueOf(mintDeep)
+            thumbTintList = android.content.res.ColorStateList.valueOf(mintDeep)
+            max = (player?.duration ?: 1).coerceAtLeast(1)
+            progress = (player?.currentPosition ?: 0).coerceAtLeast(0)
+        }
+        seekBar = seek
+        page.addView(seek, LinearLayout.LayoutParams(-1, dp(36)))
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) elapsedLabel?.text = timeText(progress)
+            }
+            override fun onStartTrackingTouch(bar: SeekBar?) {}
+            override fun onStopTrackingTouch(bar: SeekBar?) {
+                runCatching { player?.seekTo(bar?.progress ?: 0) }
+            }
+        })
+        val times = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        elapsedLabel = text(timeText(player?.currentPosition ?: 0), 11f, muted)
+        durationLabel = text(timeText(player?.duration ?: 0), 11f, muted)
+        times.addView(elapsedLabel, LinearLayout.LayoutParams(0, -2, 1f))
+        times.addView(durationLabel)
+        page.addView(times)
+
+        addGap(page, 16)
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        controls.addView(action("⏮") { moveQueue(-1) }, LinearLayout.LayoutParams(dp(58), dp(54)).apply {
+            setMargins(dp(8), 0, dp(8), 0)
+        })
+        val playing = runCatching { player?.isPlaying == true }.getOrDefault(false)
+        controls.addView(action(if (playing) "Ⅱ" else if (preparing) "…" else "▶", true) {
+            runCatching {
+                val mp = player
+                if (mp != null && mp.isPlaying) mp.pause()
+                else if (mp != null && !preparing) mp.start()
+                renderPlayerPage()
+            }
+        }, LinearLayout.LayoutParams(dp(76), dp(76)).apply {
+            setMargins(dp(8), 0, dp(8), 0)
+        })
+        controls.addView(action("⏭") { moveQueue(1) }, LinearLayout.LayoutParams(dp(58), dp(54)).apply {
+            setMargins(dp(8), 0, dp(8), 0)
+        })
+        page.addView(controls)
+        addGap(page, 22)
+        val offline = text(
+            if (currentIsLocal) "✓ محفوظ على جهازك · يعمل دون إنترنت" else "⇩  تنزيل للاستماع دون إنترنت",
+            13f, green, true
+        ).apply {
+            gravity = Gravity.CENTER
+            background = shape(mint, 22f)
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            isClickable = !currentIsLocal && currentReciterJson != null && currentRecitation != null
+            setOnClickListener {
+                val r = currentReciterJson
+                val rec = currentRecitation
+                if (r != null && rec != null && currentSurah in 1..114) downloadAudio(r, rec, currentSurah)
+            }
+        }
+        page.addView(offline, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER })
+        addGap(page, 12)
+        page.addView(text(
+            if (currentReciter.isBlank()) "اختر قارئاً ثم حدد السورة لبدء الاستماع."
+            else "التلاوة الحالية: " + (surahNames.getOrNull(currentSurah - 1) ?: currentTitle),
+            12f, muted
+        ).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER })
+        setPage(page)
+        renderNavigation()
+    }
+
+    private fun moveQueue(direction: Int) {
+        if (queueSurahs.isEmpty() || queueIndex < 0) {
+            Toast.makeText(this, "اختر تلاوة من صفحة القرّاء أولاً.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val next = queueIndex + direction
+        if (next !in queueSurahs.indices) {
+            Toast.makeText(this, if (direction < 0) "هذه أول سورة في القائمة." else "وصلت إلى آخر القائمة.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        queueIndex = next
+        startQueueTrack()
+    }
+
+    private fun downloadAudio(reciter: JSONObject, recitation: JSONObject, surah: Int) {
+        Toast.makeText(this, "جارٍ تجهيز التنزيل…", Toast.LENGTH_SHORT).show()
+        io.execute {
+            try {
+                val url = fetchAudioUrl(recitation, surah)
+                val reciterName = reciter.optString("name", "قارئ")
+                val safeName = reciterName.replace(Regex("[^\\p{L}\\p{N}_.-]"), "_")
+                val filename = surah.toString().padStart(3, '0') + "_" + safeName + ".mp3"
+                runOnUiThread {
+                    val request = DownloadManager.Request(Uri.parse(url))
+                        .setTitle("سورة " + surahNames[surah - 1] + " · " + reciterName)
+                        .setDescription("مصحف مع القلب · حفظ للاستماع دون إنترنت")
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setAllowedOverMetered(true)
+                        .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_MUSIC, filename)
+                    val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                    manager.enqueue(request)
+                    Toast.makeText(this, "بدأ تنزيل سورة " + surahNames[surah - 1] + ". ستظهر في مكتبتي بعد اكتماله.", Toast.LENGTH_LONG).show()
+                }
+            } catch (_: Exception) {
+                runOnUiThread { Toast.makeText(this, "تعذر تجهيز التنزيل. تحقق من الإنترنت.", Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    private fun renderLibraryPage() {
+        val page = pageContainer()
+        addHeader(page, "مكتبتي", "↻") { renderLibraryPage() }
+        page.addView(text("تلاواتك المحفوظة على هذا الجهاز", 13f, muted))
+        addGap(page, 8)
+        val scroll = ScrollView(this)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(rows)
+        val directory = getExternalFilesDir(Environment.DIRECTORY_MUSIC)
+        val files = directory?.listFiles()?.filter { it.isFile && it.extension.equals("mp3", true) }
+            ?.sortedByDescending { it.lastModified() } ?: emptyList()
+        if (files.isEmpty()) {
+            rows.addView(text("لا توجد تلاوات محفوظة بعد.\nافتح صفحة القرّاء، واختر الرواية والسورة، ثم اضغط تنزيل.", 14f, muted).apply {
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+                setPadding(dp(18), dp(35), dp(18), dp(35))
+            })
+        } else {
+            files.forEach { file ->
+                val number = file.name.substringBefore("_").toIntOrNull()
+                val surahName = number?.let { surahNames.getOrNull(it - 1) } ?: file.nameWithoutExtension
+                val reciterName = file.nameWithoutExtension.substringAfter("_", "تلاوة").replace("_", " ")
+                val row = card()
+                val remove = action("×") {
+                    if (currentFile?.absolutePath == file.absolutePath) {
+                        runCatching { player?.release() }
+                        player = null
+                        currentFile = null
+                        currentTitle = "اختر قارئاً وسورة"
+                        currentReciter = ""
+                    }
+                    file.delete()
+                    renderLibraryPage()
+                }.apply { setTextColor(red) }
+                row.addView(remove, LinearLayout.LayoutParams(dp(40), dp(40)))
+                val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                details.addView(text("سورة " + surahName, 15f, ink, true))
+                details.addView(text(reciterName, 10f, muted))
+                val savedAt = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(file.lastModified()))
+                details.addView(text("محفوظ دون إنترنت · " + savedAt, 10f, 0xff679987.toInt()))
+                row.addView(details, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    setMargins(dp(8), 0, dp(5), 0)
+                })
+                row.addView(action("▶", true) { playLocal(file) }, LinearLayout.LayoutParams(dp(45), dp(42)))
+                rows.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            }
+        }
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        addGap(page, 8)
+        page.addView(text("تظل الملفات في مكتبتك ما دمت لم تحذفها أو تحذف التطبيق.", 11f, muted))
+        setPage(page)
+    }
+
+    private fun playLocal(file: File) {
+        currentFile = file
+        currentIsLocal = true
+        val n = file.name.substringBefore("_").toIntOrNull() ?: 0
+        currentSurah = n
+        currentTitle = if (n in 1..114) "سورة " + surahNames[n - 1] else file.nameWithoutExtension
+        currentReciter = file.nameWithoutExtension.substringAfter("_", "تلاوة").replace("_", " ")
+        currentReciterJson = null
+        currentRecitation = null
+        queueSurahs = emptyList()
+        queueIndex = -1
+        preparing = true
+        screen = 1
+        renderScreen()
+        prepareLocal(file)
+    }
+
+    private fun timeText(milliseconds: Int): String {
+        val total = (milliseconds / 1000).coerceAtLeast(0)
+        return String.format(Locale.getDefault(), "%02d:%02d", total / 60, total % 60)
+    }
+
+    private fun api(url: String): JSONObject {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.connectTimeout = 18000
+        connection.readTimeout = 30000
+        connection.setRequestProperty("Accept", "application/json")
+        try {
+            if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP " + connection.responseCode)
+            return JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(ticker)
+        runCatching { player?.release() }
+        player = null
+        io.shutdownNow()
+        super.onDestroy()
+    }
 }
