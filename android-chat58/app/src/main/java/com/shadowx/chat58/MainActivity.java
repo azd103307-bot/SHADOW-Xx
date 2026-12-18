@@ -1,9 +1,7 @@
 package com.shadowx.chat58;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -22,9 +20,7 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 1001;
-    private static final String PREFS = "chat58";
-    private static final String KEY_URL = "url";
-    private static final String DEFAULT_URL = "https://p-kw55336xsyhxlgpbkadd4ui5jq.app.pally.site/";
+    private static final String CHAT_URL = "https://chat-ammar-tammam-0j.app.pally.site/";
 
     private WebView web;
     private LinearLayout errorBox;
@@ -48,6 +44,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -88,7 +85,7 @@ public class MainActivity extends Activity {
         retry.setText(R.string.retry);
         retry.setOnClickListener(v -> {
             hideError();
-            web.loadUrl(targetUrl());
+            web.loadUrl(CHAT_URL);
         });
         errorBox.addView(msg);
         errorBox.addView(retry);
@@ -97,17 +94,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        web.loadUrl(targetUrl());
-    }
-
-    private String targetUrl() {
-        SharedPreferences p = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String saved = p.getString(KEY_URL, null);
-        if (saved != null && saved.startsWith("http")) {
-            String lower = saved.toLowerCase();
-            if (lower.contains(".pally.site") && !lower.contains("signin") && !lower.contains("/login")) return saved;
-        }
-        return DEFAULT_URL;
+        web.loadUrl(CHAT_URL);
     }
 
     private void goFullScreen() {
