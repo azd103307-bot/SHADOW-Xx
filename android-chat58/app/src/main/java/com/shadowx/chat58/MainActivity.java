@@ -16,16 +16,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 1001;
-    private static final String PREFS = "chat58";
-    private static final String KEY_URL = "url";
+    private static final String DEFAULT_URL = "https://p-kw55336xsyhxlgpbkadd4ui5jq.app.pally.site/";
 
     private WebView web;
     private LinearLayout errorBox;
@@ -89,8 +86,7 @@ public class MainActivity extends Activity {
         retry.setText(R.string.retry);
         retry.setOnClickListener(v -> {
             hideError();
-            String url = savedUrl();
-            if (url != null) web.loadUrl(url); else askLink();
+            web.loadUrl(DEFAULT_URL);
         });
         errorBox.addView(msg);
         errorBox.addView(retry);
@@ -99,8 +95,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        String url = savedUrl();
-        if (url == null) askLink(); else web.loadUrl(url);
+        web.loadUrl(DEFAULT_URL);
     }
 
     private void goFullScreen() {
@@ -115,31 +110,6 @@ public class MainActivity extends Activity {
 
     private void showError() { errorBox.setVisibility(View.VISIBLE); }
     private void hideError() { errorBox.setVisibility(View.GONE); }
-
-    private String savedUrl() {
-        SharedPreferences p = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String u = p.getString(KEY_URL, null);
-        return (u != null && u.startsWith("http")) ? u : null;
-    }
-
-    private void askLink() {
-        EditText input = new EditText(this);
-        input.setHint(R.string.need_link_hint);
-        String cur = savedUrl();
-        input.setText(cur == null ? "" : cur);
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.need_link)
-                .setView(input)
-                .setCancelable(false)
-                .setPositiveButton(R.string.save, (d, w) -> {
-                    String u = input.getText().toString().trim();
-                    if (u.isEmpty()) { Toast.makeText(this, R.string.need_link, Toast.LENGTH_SHORT).show(); askLink(); return; }
-                    getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_URL, u).apply();
-                    web.loadUrl(u);
-                })
-                .setNegativeButton("إلغاء", (d, w) -> { })
-                .show();
-    }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
