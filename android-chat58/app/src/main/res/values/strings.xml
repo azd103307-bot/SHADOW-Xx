@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">chat58</string>
+    <string name="need_link">الصق رابط الدردشة</string>
+    <string name="need_link_hint">https://...</string>
+    <string name="save">حفظ</string>
+    <string name="error">تعذر الاتصال</string>
+    <string name="retry">إعادة المحاولة</string>
+</resources>
