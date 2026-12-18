@@ -22,6 +22,8 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 1001;
+    private static final String PREFS = "chat58";
+    private static final String KEY_URL = "url";
     private static final String DEFAULT_URL = "https://p-kw55336xsyhxlgpbkadd4ui5jq.app.pally.site/";
 
     private WebView web;
@@ -86,7 +88,7 @@ public class MainActivity extends Activity {
         retry.setText(R.string.retry);
         retry.setOnClickListener(v -> {
             hideError();
-            web.loadUrl(DEFAULT_URL);
+            web.loadUrl(targetUrl());
         });
         errorBox.addView(msg);
         errorBox.addView(retry);
@@ -95,7 +97,17 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        web.loadUrl(DEFAULT_URL);
+        web.loadUrl(targetUrl());
+    }
+
+    private String targetUrl() {
+        SharedPreferences p = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String saved = p.getString(KEY_URL, null);
+        if (saved != null && saved.startsWith("http")) {
+            String lower = saved.toLowerCase();
+            if (lower.contains(".pally.site") && !lower.contains("signin") && !lower.contains("/login")) return saved;
+        }
+        return DEFAULT_URL;
     }
 
     private void goFullScreen() {
