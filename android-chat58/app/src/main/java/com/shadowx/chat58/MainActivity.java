@@ -25,7 +25,6 @@ public class MainActivity extends Activity {
     private WebView web;
     private LinearLayout errorBox;
     private ValueCallback<Uri[]> fileCallback;
-    private boolean loaded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,7 +35,6 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
@@ -46,7 +44,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
-        s.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -96,25 +94,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        if (savedInstanceState != null) {
-            web.restoreState(savedInstanceState);
-            loaded = true;
-        } else {
-            web.loadUrl(CHAT_URL);
-            loaded = true;
-        }
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        if (web != null) web.saveState(outState);
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (web != null && loaded && web.getUrl() != null) web.onResume();
+        web.loadUrl(CHAT_URL);
     }
 
     private void goFullScreen() {
