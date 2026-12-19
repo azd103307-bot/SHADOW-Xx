@@ -1,11 +1,18 @@
 package com.shadowx.chat58;
 
 import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -20,16 +27,21 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 1001;
+    private static final int NOTIFY_PERMISSION = 1002;
+    private static final String CHANNEL_ID = "chat_messages";
     private static final String CHAT_URL = "https://chat-ammar-tammam-0j.app.pally.site/";
 
     private WebView web;
     private LinearLayout errorBox;
     private ValueCallback<Uri[]> fileCallback;
+    private int notificationId = 5000;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         goFullScreen();
+        createChannel();
+        askNotificationPermission();
 
         web = new WebView(this);
         WebSettings s = web.getSettings();
@@ -45,6 +57,8 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        web.addJavascriptInterface(new NotifyBridge(), "AndroidNotify");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -95,6 +109,63 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         web.loadUrl(CHAT_URL);
+    }
+
+    private void createChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "رسائل الدردشة", NotificationManager.IMPORTANCE_HIGH);
+            ch.enableVibration(true);
+            ch.setShowBadge(true);
+            nm.createNotificationChannel(ch);
+        }
+    }
+
+    private void askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIFY_PERMISSION);
+            }
+        }
+    }
+
+    public class NotifyBridge {
+        @JavascriptInterface
+        public void notify(String title, String text) {
+            showNotification(title, text);
+        }
+        @JavascriptInterface
+        public void vibrate() {
+            try {
+                android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v != null) v.vibrate(120);
+            } catch (Exception e) { }
+        }
+    }
+
+    private void showNotification(String title, String text) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(this, 0, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            android.app.Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                b = new android.app.Notification.Builder(this, CHANNEL_ID);
+            } else {
+                b = new android.app.Notification.Builder(this);
+                b.setPriority(android.app.Notification.PRIORITY_HIGH);
+                b.setDefaults(android.app.Notification.DEFAULT_ALL);
+            }
+            b.setContentTitle(title == null ? "رسالة جديدة" : title)
+             .setContentText(text == null ? "" : text)
+             .setSmallIcon(R.drawable.ic_launcher)
+             .setAutoCancel(true)
+             .setContentIntent(pi);
+            nm.notify(notificationId++, b.build());
+        } catch (Exception e) { }
     }
 
     private void goFullScreen() {
