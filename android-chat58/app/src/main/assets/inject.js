@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var KEY = "chat-identity";
-  var APK_URL = "https://github.com/azd103307-bot/SHADOW-Xx/releases/download/chat59-v1/59chat-v31.apk";
+  var APK_URL = "https://github.com/azd103307-bot/SHADOW-Xx/releases/download/chat59-v1/59chat.apk";
 
   function showGate() {
     if (localStorage.getItem(KEY)) return;
@@ -69,12 +69,18 @@
     return true;
   }
 
-  function showInvite() {
-    var old = document.getElementById("pally-invite");
+  function makeOverlay(id) {
+    var old = document.getElementById(id);
     if (old) old.remove();
     var d = document.createElement("div");
-    d.id = "pally-invite";
+    d.id = id;
     d.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#081513;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:24px;font-family:Almarai,Tahoma,sans-serif;color:#e8f4f1;direction:rtl";
+    document.body.appendChild(d);
+    return d;
+  }
+
+  function showInvite() {
+    var d = makeOverlay("pally-invite");
     var h = document.createElement("div");
     h.textContent = "دعوة للدردشة";
     h.style.cssText = "font-size:24px;font-weight:800";
@@ -100,7 +106,45 @@
     d.appendChild(i);
     d.appendChild(b);
     d.appendChild(x);
-    document.body.appendChild(d);
+  }
+
+  function showDeleteAll() {
+    var d = makeOverlay("pally-delall");
+    var h = document.createElement("div");
+    h.textContent = "حذف كل الرسائل";
+    h.style.cssText = "font-size:24px;font-weight:800";
+    var b = document.createElement("button");
+    b.textContent = "حذف الكل";
+    b.style.cssText = "width:100%;max-width:320px;height:56px;border:0;border-radius:999px;background:#e53935;color:#fff;font-size:18px;font-weight:800";
+    b.onclick = function () {
+      b.textContent = "جاري الحذف…";
+      b.disabled = true;
+      fetch("/api/messages?after=0", { headers: { accept: "application/json" }, cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var list = (data && data.messages) || [];
+          var name = localStorage.getItem(KEY) || "";
+          var chain = Promise.resolve();
+          list.forEach(function (m) {
+            chain = chain.then(function () {
+              return fetch("/api/messages/" + m.id + "/delete", {
+                method: "POST",
+                headers: { "content-type": "application/json", accept: "application/json" },
+                body: JSON.stringify({ name: name })
+              }).catch(function () {});
+            });
+          });
+          return chain;
+        })
+        .then(function () { location.reload(); });
+    };
+    var x = document.createElement("button");
+    x.textContent = "رجوع";
+    x.style.cssText = "width:100%;max-width:320px;height:48px;border:1px solid rgba(127,227,192,.35);border-radius:999px;background:transparent;color:#e8f4f1;font-size:16px";
+    x.onclick = function () { d.remove(); };
+    d.appendChild(h);
+    d.appendChild(b);
+    d.appendChild(x);
   }
 
   function hookIcon() {
@@ -114,12 +158,13 @@
       ev.preventDefault();
       ev.stopPropagation();
       count += 1;
-      if (count >= 5) {
-        count = 0;
-        window.setTimeout(showInvite, 3000);
-      }
       window.clearTimeout(timer);
-      timer = window.setTimeout(function () { count = 0; }, 1500);
+      timer = window.setTimeout(function () {
+        var c = count;
+        count = 0;
+        if (c >= 7) showDeleteAll();
+        else if (c >= 5) showInvite();
+      }, 900);
     }, true);
     return true;
   }
