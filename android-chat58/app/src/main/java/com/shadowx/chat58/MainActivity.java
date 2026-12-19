@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private LinearLayout errorBox;
     private ValueCallback<Uri[]> fileCallback;
     private int notificationId = 5000;
+    private boolean soundPlayed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -132,7 +133,7 @@ public class MainActivity extends Activity {
     public class NotifyBridge {
         @JavascriptInterface
         public void notify(String title, String text) {
-            showNotification(title, text);
+            runOnUiThread(() -> showNotification(title, text));
         }
         @JavascriptInterface
         public void vibrate() {
@@ -151,20 +152,37 @@ public class MainActivity extends Activity {
             PendingIntent pi = PendingIntent.getActivity(this, 0, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+            boolean withSound = !soundPlayed;
             android.app.Notification.Builder b;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 b = new android.app.Notification.Builder(this, CHANNEL_ID);
             } else {
                 b = new android.app.Notification.Builder(this);
-                b.setPriority(android.app.Notification.PRIORITY_HIGH);
-                b.setDefaults(android.app.Notification.DEFAULT_ALL);
+                if (withSound) b.setDefaults(android.app.Notification.DEFAULT_ALL);
             }
             b.setContentTitle(title == null ? "رسالة جديدة" : title)
              .setContentText(text == null ? "" : text)
              .setSmallIcon(R.drawable.ic_launcher)
              .setAutoCancel(true)
              .setContentIntent(pi);
-            nm.notify(notificationId++, b.build());
+            if (!withSound) {
+                b.setSilent(true);
+            } else {
+                soundPlayed = true;
+                notificationId = 5000;
+            }
+            nm.notify(withSound ? 5000 : 5001, b.build());
+            if (!withSound) soundPlayed = true;
+        } catch (Exception e) { }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        soundPlayed = false;
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancelAll();
         } catch (Exception e) { }
     }
 
