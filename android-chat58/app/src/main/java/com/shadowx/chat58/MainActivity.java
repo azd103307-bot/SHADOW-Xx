@@ -1,5 +1,6 @@
 package com.shadowx.chat58;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -15,6 +16,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -30,6 +32,7 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 1001;
     private static final int NOTIFY_PERMISSION = 1002;
+    private static final int MEDIA_PERMISSION = 1003;
     private static final String CHANNEL_SOUND = "chat_messages";
     private static final String CHANNEL_SILENT = "chat_messages_silent";
     private static final String CHAT_URL = "https://chat-ammar-tammam-0j.app.pally.site/";
@@ -45,6 +48,7 @@ public class MainActivity extends Activity {
         goFullScreen();
         createChannels();
         askNotificationPermission();
+        askMediaPermissions();
 
         web = new WebView(this);
         WebSettings s = web.getSettings();
@@ -84,6 +88,15 @@ public class MainActivity extends Activity {
                     return false;
                 }
                 return true;
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    try {
+                        request.grant(request.getResources());
+                    } catch (Exception e) { }
+                });
             }
         });
 
@@ -140,6 +153,15 @@ public class MainActivity extends Activity {
             if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIFY_PERMISSION);
             }
+        }
+    }
+
+    private void askMediaPermissions() {
+        if (Build.VERSION.SDK_INT >= 23) {
+            java.util.List<String> need = new java.util.ArrayList<>();
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.RECORD_AUDIO);
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.CAMERA);
+            if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), MEDIA_PERMISSION);
         }
     }
 
