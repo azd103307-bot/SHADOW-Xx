@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -28,20 +30,20 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 1001;
     private static final int NOTIFY_PERMISSION = 1002;
-    private static final String CHANNEL_ID = "chat_messages";
+    private static final String CHANNEL_SOUND = "chat_messages";
+    private static final String CHANNEL_SILENT = "chat_messages_silent";
     private static final String CHAT_URL = "https://chat-ammar-tammam-0j.app.pally.site/";
 
     private WebView web;
     private LinearLayout errorBox;
     private ValueCallback<Uri[]> fileCallback;
-    private int notificationId = 5000;
     private boolean soundPlayed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         goFullScreen();
-        createChannel();
+        createChannels();
         askNotificationPermission();
 
         web = new WebView(this);
@@ -112,13 +114,24 @@ public class MainActivity extends Activity {
         web.loadUrl(CHAT_URL);
     }
 
-    private void createChannel() {
+    private void createChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "رسائل الدردشة", NotificationManager.IMPORTANCE_HIGH);
-            ch.enableVibration(true);
-            ch.setShowBadge(true);
-            nm.createNotificationChannel(ch);
+            NotificationChannel loud = new NotificationChannel(CHANNEL_SOUND, "رسائل الدردشة", NotificationManager.IMPORTANCE_HIGH);
+            loud.enableVibration(true);
+            loud.setShowBadge(true);
+            Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .build();
+            loud.setSound(sound, attrs);
+            nm.createNotificationChannel(loud);
+
+            NotificationChannel quiet = new NotificationChannel(CHANNEL_SILENT, "رسائل الدردشة (بدون صوت)", NotificationManager.IMPORTANCE_LOW);
+            quiet.setSound(null, null);
+            quiet.enableVibration(false);
+            quiet.setShowBadge(true);
+            nm.createNotificationChannel(quiet);
         }
     }
 
@@ -152,27 +165,21 @@ public class MainActivity extends Activity {
             PendingIntent pi = PendingIntent.getActivity(this, 0, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            boolean withSound = !soundPlayed;
+            boolean loud = !soundPlayed;
             android.app.Notification.Builder b;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                b = new android.app.Notification.Builder(this, CHANNEL_ID);
+                b = new android.app.Notification.Builder(this, loud ? CHANNEL_SOUND : CHANNEL_SILENT);
             } else {
                 b = new android.app.Notification.Builder(this);
-                if (withSound) b.setDefaults(android.app.Notification.DEFAULT_ALL);
+                if (loud) b.setDefaults(android.app.Notification.DEFAULT_ALL);
             }
             b.setContentTitle(title == null ? "رسالة جديدة" : title)
              .setContentText(text == null ? "" : text)
              .setSmallIcon(R.drawable.ic_launcher)
              .setAutoCancel(true)
              .setContentIntent(pi);
-            if (!withSound) {
-                b.setSilent(true);
-            } else {
-                soundPlayed = true;
-                notificationId = 5000;
-            }
-            nm.notify(withSound ? 5000 : 5001, b.build());
-            if (!withSound) soundPlayed = true;
+            nm.notify(loud ? 5000 : 5001, b.build());
+            soundPlayed = true;
         } catch (Exception e) { }
     }
 
