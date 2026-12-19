@@ -1,9 +1,5 @@
 package com.shadowx.chat58;
 
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.Color;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationChannel;
@@ -30,10 +26,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER = 1001;
@@ -57,7 +53,6 @@ public class MainActivity extends Activity {
         askMediaPermissions();
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.TRANSPARENT);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -76,7 +71,7 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             @Override
-            public void onPageFinished(WebView view, String url) { applyWallpaperStyles(view); hideError(); }
+            public void onPageFinished(WebView view, String url) { hideError(); injectScript(); }
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) showError();
@@ -109,17 +104,6 @@ public class MainActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0B2B2B);
-
-        ImageView wallpaper = new ImageView(this);
-        wallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap wallpaperBitmap = loadWallpaper();
-        if (wallpaperBitmap != null) wallpaper.setImageBitmap(wallpaperBitmap);
-        root.addView(wallpaper, new FrameLayout.LayoutParams(-1, -1));
-
-        View wallpaperShade = new View(this);
-        wallpaperShade.setBackgroundColor(0x38000000);
-        root.addView(wallpaperShade, new FrameLayout.LayoutParams(-1, -1));
-
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
         errorBox = new LinearLayout(this);
@@ -143,6 +127,19 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         web.loadUrl(CHAT_URL);
+    }
+
+    private void injectScript() {
+        try {
+            InputStream is = getAssets().open("inject.js");
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            is.close();
+            String js = new String(bos.toByteArray(), "UTF-8");
+            web.evaluateJavascript(js, null);
+        } catch (Exception e) { }
     }
 
     private void createChannels() {
@@ -241,41 +238,6 @@ public class MainActivity extends Activity {
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         getWindow().setStatusBarColor(0x00000000);
         getWindow().setNavigationBarColor(0x00000000);
-    }
-
-    private Bitmap loadWallpaper() {
-        Bitmap result = null;
-        try {
-            result = Bitmap.createBitmap(360, 240, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(result);
-            String[] assets = {
-                    "chat58_wall_strip_0.webp",
-                    "chat58_wall_strip_1.webp",
-                    "chat58_wall_strip_2.webp",
-                    "chat58_wall_strip_3.webp",
-                    "chat58_wall_strip_4.webp",
-                    "chat58_wall_strip_5.webp"
-            };
-            for (int i = 0; i < assets.length; i++) {
-                try (InputStream input = getAssets().open(assets[i])) {
-                    Bitmap strip = BitmapFactory.decodeStream(input);
-                    if (strip != null) {
-                        canvas.drawBitmap(strip, 0f, i * 40f, null);
-                        strip.recycle();
-                    }
-                }
-            }
-            return result;
-        } catch (Exception e) {
-            if (result != null && !result.isRecycled()) result.recycle();
-            return null;
-        }
-    }
-
-    private void applyWallpaperStyles(WebView view) {
-        if (view == null) return;
-        String script = "(function(){try{var s=document.getElementById('chat58-wallpaper-style');if(!s){s=document.createElement('style');s.id='chat58-wallpaper-style';(document.head||document.documentElement).appendChild(s);}s.textContent='html,body{background:transparent!important;background-color:transparent!important;}body>div,body>#root,body>#__next{background:transparent!important;background-color:transparent!important;}';}catch(e){}})();";
-        view.evaluateJavascript(script, null);
     }
 
     private void showError() { errorBox.setVisibility(View.VISIBLE); }
