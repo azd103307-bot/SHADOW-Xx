@@ -4,6 +4,14 @@
   var HEARTS = "pally-hearts";
   var APK_URL = "https://github.com/azd103307-bot/SHADOW-Xx/releases/download/chat59-v1/59chat.apk";
 
+  var st = document.createElement("style");
+  st.textContent = ".msg{font-size:14px !important;padding:6px 10px !important;border-radius:14px !important;max-width:80% !important;line-height:1.45 !important;box-shadow:none !important}" +
+    ".msg .msg-body{font-size:14px !important;white-space:pre-wrap !important}" +
+    ".msg .msg-meta{font-size:10px !important;opacity:.6}" +
+    ".msg .pally-quote{display:block;font-size:12px;opacity:.75;border-inline-start:3px solid #7fe3c0;padding:2px 8px;margin-bottom:4px;border-radius:6px;background:rgba(127,227,192,.10)}" +
+    "#pally-reply{font-size:12px !important}";
+  document.head.appendChild(st);
+
   function hearts() {
     try { return JSON.parse(localStorage.getItem(HEARTS) || "{}") || {}; } catch (e) { return {}; }
   }
@@ -181,7 +189,7 @@
     var s = document.createElement("span");
     s.className = "pally-heart";
     s.textContent = "\u2764\ufe0f";
-    s.style.cssText = "position:absolute;bottom:-6px;inset-inline-start:8px;font-size:16px;line-height:1";
+    s.style.cssText = "position:absolute;bottom:-4px;inset-inline-start:6px;font-size:13px;line-height:1";
     msg.style.position = "relative";
     msg.appendChild(s);
   }
@@ -192,6 +200,23 @@
     for (var i = 0; i < nodes.length; i++) {
       var id = nodes[i].getAttribute("data-id");
       if (h[id] && !nodes[i].querySelector(".pally-heart")) addHeart(nodes[i]);
+    }
+  }
+
+  function renderQuotes() {
+    var nodes = document.querySelectorAll(".msg .msg-body");
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].getAttribute("data-pally-q")) continue;
+      nodes[i].setAttribute("data-pally-q", "1");
+      var t = nodes[i].textContent || "";
+      var m = t.match(/^\[\[q:(.*?)\]\]\n?([\s\S]*)$/);
+      if (!m) continue;
+      nodes[i].textContent = "";
+      var q = document.createElement("span");
+      q.className = "pally-quote";
+      q.textContent = m[1];
+      nodes[i].appendChild(q);
+      nodes[i].appendChild(document.createTextNode(m[2]));
     }
   }
 
@@ -228,7 +253,8 @@
       lastTapAt = now;
     }, false);
     setTimeout(markHearts, 600);
-    setInterval(markHearts, 3000);
+    setInterval(function () { markHearts(); renderQuotes(); }, 2500);
+    setTimeout(renderQuotes, 600);
     return true;
   }
 
@@ -242,7 +268,7 @@
     if (!form) return;
     var bar = document.createElement("div");
     bar.id = "pally-reply";
-    bar.style.cssText = "display:flex;align-items:center;gap:8px;padding:6px 10px;margin:0 8px;border-radius:12px;background:rgba(127,227,192,.15);color:#e8f4f1;font-size:13px;font-family:Almarai,Tahoma,sans-serif";
+    bar.style.cssText = "display:flex;align-items:center;gap:8px;padding:5px 10px;margin:0 8px;border-radius:10px;background:rgba(127,227,192,.15);color:#e8f4f1;font-family:Almarai,Tahoma,sans-serif;border-inline-start:3px solid #7fe3c0";
     var t = document.createElement("span");
     t.textContent = "رد على: " + replyText;
     t.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
@@ -266,10 +292,12 @@
       var input = document.getElementById("messageInput");
       if (!input || !replyText) return;
       var v = (input.value || "").trim();
-      input.value = (v ? "\u21a9 " + replyText.slice(0, 60) + " : " + v : "\u21a9 " + replyText.slice(0, 80));
+      var q = replyText.replace(/\n+/g, " ").slice(0, 80);
+      input.value = v ? "[[q:" + q + "]]\n" + v : "[[q:" + q + "]]";
       replyText = "";
       var bar = document.getElementById("pally-reply");
       if (bar) bar.remove();
+      setTimeout(renderQuotes, 1500);
     }, true);
 
     var startX = 0, startY = 0, msgEl = null;
