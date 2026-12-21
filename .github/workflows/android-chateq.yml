@@ -28,6 +28,14 @@ jobs:
           sed -i 's#https://chat-ammar-tammam-0j.app.pally.site/#https://chat-eq.app.pally.site/#' app/src/main/java/com/shadowx/chateq/MainActivity.java
           sed -i 's/>59chat</>دردشة</' app/src/main/res/values/strings.xml
           rm -f app/src/main/assets/inject.js
+          python3 - <<'PY'
+          p = 'app/src/main/java/com/shadowx/chateq/MainActivity.java'
+          s = open(p, encoding='utf-8').read()
+          s = s.replace('s.setCacheMode(WebSettings.LOAD_DEFAULT);', 's.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);', 1)
+          s = s.replace('if (request.isForMainFrame()) showError();', 'if (request.isForMainFrame()) { web.reload(); }', 1)
+          s = s.replace('web.loadUrl(CHAT_URL);\n        }', 'web.loadUrl(CHAT_URL);\n        }', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
