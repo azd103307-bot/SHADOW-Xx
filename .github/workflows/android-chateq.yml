@@ -31,9 +31,7 @@ jobs:
           python3 - <<'PY'
           p = 'app/src/main/java/com/shadowx/chateq/MainActivity.java'
           s = open(p, encoding='utf-8').read()
-          s = s.replace('s.setCacheMode(WebSettings.LOAD_DEFAULT);', 's.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);', 1)
-          s = s.replace('if (request.isForMainFrame()) showError();', 'if (request.isForMainFrame()) { web.reload(); }', 1)
-          s = s.replace('web.loadUrl(CHAT_URL);\n        }', 'web.loadUrl(CHAT_URL);\n        }', 1)
+          s = s.replace('s.setCacheMode(WebSettings.LOAD_DEFAULT);', 's.setCacheMode(WebSettings.LOAD_DEFAULT);\n        s.setCacheMode(WebSettings.LOAD_NO_CACHE);', 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
 
