@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -63,6 +64,9 @@ class MainActivity : Activity() {
     private var seekBar: SeekBar? = null
     private var elapsedLabel: TextView? = null
     private var durationLabel: TextView? = null
+    private var repeatMode = 0 // 0: off, 1: repeat current, 2: repeat queue
+    private var playbackSpeed = 1.0f
+    private var sleepTimer: Runnable? = null
 
     private val surahNames = listOf(
         "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
@@ -116,7 +120,7 @@ class MainActivity : Activity() {
         setContentView(root)
 
         val cached = prefs.getString("reciters", null)
-        if (!cached.isNullOrBlank()) reciters = runCatching { JSONArray(cached) }.getOrDefault(JSONArray())
+        if (!cached.isNullOrBlank()) reciters = prioritizeReciters(runCatching { JSONArray(cached) }.getOrDefault(JSONArray()))
         renderScreen()
         if (reciters.length() == 0) loadReciters() else renderReciterRows()
         handler.post(ticker)
@@ -295,6 +299,17 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun prioritizeReciters(source: JSONArray): JSONArray {
+        val priority = listOf("إسلام صبحي", "خالد الجليل", "محمد اللحيدان", "ماهر المعيقلي", "عبدالرحمن السديس")
+        val items = (0 until source.length()).map { source.getJSONObject(it) }
+        val sorted = items.sortedWith(compareBy<JSONObject> {
+            val name = it.optString("name").replace("عبد الرحمن", "عبدالرحمن")
+            val index = priority.indexOfFirst { wanted -> name.contains(wanted, true) }
+            if (index < 0) 999 else index
+        }.thenBy { it.optString("name") })
+        return JSONArray().apply { sorted.forEach { put(it) } }
+    }
+
     private fun loadReciters() {
         reciterRows?.removeAllViews()
         reciterRows?.addView(text("جارٍ تحديث قائمة القرّاء...", 14f, muted))
@@ -302,23 +317,7 @@ class MainActivity : Activity() {
             try {
                 val data = api("https://api.mp3quran.net/v4/reciters?all=true&locale=ar")
                     .optJSONArray("data") ?: JSONArray()
-                val priority = listOf(
-                    "عبدالرحمن السديس", "ماهر المعيقلي", "ياسر الدوسري", "بندر بليلة",
-                    "عبدالله الجهني", "سعود الشريم", "علي الحذيفي", "صلاح البدير",
-                    "عبدالباري الثبيتي", "ناصر القطامي"
-                )
-                val sorted = (0 until data.length()).map { data.getJSONObject(it) }.sortedWith(
-                    compareBy<JSONObject> {
-                        val code = it.optString("country_code", it.optString("countryCode"))
-                        val country = it.optString("country", it.optString("country_name"))
-                        if (code.equals("SA", true) || country.contains("السعود", true)) 0 else 1
-                    }.thenBy {
-                        val index = priority.indexOfFirst { name -> it.optString("name").contains(name) }
-                        if (index < 0) 999 else index
-                    }.thenBy { it.optString("name") }
-                )
-                val result = JSONArray()
-                sorted.forEach { result.put(it) }
+                val result = prioritizeReciters(data)
                 prefs.edit().putString("reciters", result.toString()).apply()
                 runOnUiThread {
                     reciters = result
@@ -480,12 +479,23 @@ class MainActivity : Activity() {
             renderPlayerPage()
         }
         mp.setOnCompletionListener {
-            if (queueIndex >= 0 && queueIndex < queueSurahs.lastIndex) {
-                queueIndex++
-                startQueueTrack()
-            } else {
-                it.seekTo(0)
-                renderPlayerPage()
+            when {
+                repeatMode == 1 -> {
+                    it.seekTo(0)
+                    it.start()
+                }
+                queueIndex >= 0 && queueIndex < queueSurahs.lastIndex -> {
+                    queueIndex++
+                    startQueueTrack()
+                }
+                repeatMode == 2 && queueSurahs.isNotEmpty() -> {
+                    queueIndex = 0
+                    startQueueTrack()
+                }
+                else -> {
+                    it.seekTo(0)
+                    renderPlayerPage()
+                }
             }
         }
         mp.setOnErrorListener { _, _, _ ->
@@ -574,7 +584,23 @@ class MainActivity : Activity() {
             setMargins(dp(8), 0, dp(8), 0)
         })
         page.addView(controls)
-        addGap(page, 22)
+        addGap(page, 12)
+        val options1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        options1.addView(action(when (repeatMode) { 1 -> "تكرار السورة: واحد"; 2 -> "تكرار الكل"; else -> "التكرار: إيقاف" }) {
+            repeatMode = (repeatMode + 1) % 3
+            renderPlayerPage()
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
+        options1.addView(action("السرعة " + playbackSpeed + "x") {
+            val speeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+            val next = (speeds.indexOf(playbackSpeed).coerceAtLeast(0) + 1) % speeds.size
+            playbackSpeed = speeds[next]
+            runCatching { player?.playbackParams = PlaybackParams().setSpeed(playbackSpeed) }
+            renderPlayerPage()
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
+        page.addView(options1)
+        addGap(page, 7)
+        page.addView(action("مؤقت إيقاف الصوت") { showSleepTimer() }, LinearLayout.LayoutParams(-1, dp(42)))
+        addGap(page, 18)
         val offline = text(
             if (currentIsLocal) "✓ محفوظ على جهازك · يعمل دون إنترنت" else "⇩  تنزيل للاستماع دون إنترنت",
             13f, green, true
@@ -598,6 +624,32 @@ class MainActivity : Activity() {
         ).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER })
         setPage(page)
         renderNavigation()
+    }
+
+    private fun showSleepTimer() {
+        val choices = arrayOf("إيقاف المؤقت", "15 دقيقة", "30 دقيقة", "45 دقيقة", "60 دقيقة")
+        AlertDialog.Builder(this)
+            .setTitle("مؤقت إيقاف التلاوة")
+            .setItems(choices) { _, which ->
+                sleepTimer?.let { handler.removeCallbacks(it) }
+                sleepTimer = null
+                if (which == 0) {
+                    Toast.makeText(this, "تم إلغاء المؤقت", Toast.LENGTH_SHORT).show()
+                } else {
+                    val minutes = listOf(15, 30, 45, 60)[which - 1]
+                    val task = Runnable {
+                        runCatching { player?.pause() }
+                        sleepTimer = null
+                        if (screen == 1) renderPlayerPage()
+                        Toast.makeText(this, "توقف التشغيل حسب المؤقت", Toast.LENGTH_LONG).show()
+                    }
+                    sleepTimer = task
+                    handler.postDelayed(task, minutes * 60 * 1000L)
+                    Toast.makeText(this, "سيتوقف الصوت بعد " + minutes + " دقيقة", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 
     private fun moveQueue(direction: Int) {
@@ -729,6 +781,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(ticker)
+        sleepTimer?.let { handler.removeCallbacks(it) }
         runCatching { player?.release() }
         player = null
         io.shutdownNow()
