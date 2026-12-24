@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private var durationLabel: TextView? = null
     private var repeatMode = 0 // 0: off, 1: repeat current, 2: repeat queue
     private var playbackSpeed = 1.0f
+    private var shuffleMode = false
     private var sleepTimer: Runnable? = null
 
     private val surahNames = listOf(
@@ -300,11 +301,14 @@ class MainActivity : Activity() {
     }
 
     private fun prioritizeReciters(source: JSONArray): JSONArray {
-        val priority = listOf("إسلام صبحي", "خالد الجليل", "محمد اللحيدان", "ماهر المعيقلي", "عبدالرحمن السديس")
+        val priority = listOf("اسلام صبحي", "خالد الجليل", "محمد اللحيدان", "ماهر المعيقلي", "عبدالرحمن السديس")
+        fun normalize(value: String): String = value
+            .replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+            .replace("ى", "ي").replace("عبد الرحمن", "عبدالرحمن")
         val items = (0 until source.length()).map { source.getJSONObject(it) }
         val sorted = items.sortedWith(compareBy<JSONObject> {
-            val name = it.optString("name").replace("عبد الرحمن", "عبدالرحمن")
-            val index = priority.indexOfFirst { wanted -> name.contains(wanted, true) }
+            val name = normalize(it.optString("name"))
+            val index = priority.indexOfFirst { wanted -> name.contains(normalize(wanted), true) }
             if (index < 0) 999 else index
         }.thenBy { it.optString("name") })
         return JSONArray().apply { sorted.forEach { put(it) } }
@@ -474,6 +478,7 @@ class MainActivity : Activity() {
         preparing = true
         mp.setOnPreparedListener { ready ->
             preparing = false
+            runCatching { ready.playbackParams = PlaybackParams().setSpeed(playbackSpeed) }
             ready.start()
             if (screen != 1) screen = 1
             renderPlayerPage()
@@ -483,6 +488,11 @@ class MainActivity : Activity() {
                 repeatMode == 1 -> {
                     it.seekTo(0)
                     it.start()
+                }
+                shuffleMode && queueSurahs.size > 1 -> {
+                    val choices = queueSurahs.indices.filter { it != queueIndex }
+                    queueIndex = choices.random()
+                    startQueueTrack()
                 }
                 queueIndex >= 0 && queueIndex < queueSurahs.lastIndex -> {
                     queueIndex++
@@ -598,6 +608,11 @@ class MainActivity : Activity() {
             renderPlayerPage()
         }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
         page.addView(options1)
+        addGap(page, 7)
+        page.addView(action(if (shuffleMode) "التشغيل العشوائي: مفعّل" else "التشغيل العشوائي: متوقف") {
+            shuffleMode = !shuffleMode
+            renderPlayerPage()
+        }, LinearLayout.LayoutParams(-1, dp(42)))
         addGap(page, 7)
         page.addView(action("مؤقت إيقاف الصوت") { showSleepTimer() }, LinearLayout.LayoutParams(-1, dp(42)))
         addGap(page, 18)
