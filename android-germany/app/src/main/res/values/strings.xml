@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">موقع ألمانيا</string>
+    <string name="subtitle">اختر مدينة ألمانية وشغّل الموقع</string>
+    <string name="city_label">المدينة</string>
+    <string name="lat_label">خط العرض</string>
+    <string name="lng_label">خط الطول</string>
+    <string name="start">تشغيل الموقع</string>
+    <string name="stop">إيقاف</string>
+    <string name="developer_settings">إعدادات المطور</string>
+    <string name="cancel">إلغاء</string>
+    <string name="not_mock_title">التطبيق غير مختار كموقع وهمي</string>
+    <string name="not_mock_help">افتح إعدادات المطور ثم «تحديد تطبيق الموقع الوهمي» واختر «موقع ألمانيا».</string>
+    <string name="running">الموقع شغال</string>
+    <string name="stopped">الموقع متوقف</string>
+    <string name="need_permission">التطبيق يحتاج إذن الموقع</string>
+    <string name="bad_coords">أدخل إحداثيات صحيحة</string>
+    <string name="note">هذا يغيّر موقع GPS في الجهاز فقط. التطبيقات التي تعتمد على الإنترنت (IP) تحتاج VPN منفصل.</string>
+</resources>
