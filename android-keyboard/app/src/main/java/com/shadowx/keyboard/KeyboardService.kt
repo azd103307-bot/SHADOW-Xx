@@ -54,7 +54,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onText(text: String) {
-        inputConnection?.commitText(text, 1)
+        currentInputConnection?.commitText(text, 1)
         if (text.length == 1 && text[0].isLetter()) {
             word.append(text)
         } else {
@@ -64,7 +64,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onDelete() {
-        val ic = inputConnection ?: return
+        val ic = currentInputConnection ?: return
         val selected = ic.getSelectedText(0)
         if (!selected.isNullOrEmpty()) {
             ic.commitText("", 1)
@@ -76,13 +76,13 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onSpace() {
-        inputConnection?.commitText(" ", 1)
+        currentInputConnection?.commitText(" ", 1)
         word.setLength(0)
         updateSuggestions()
     }
 
     override fun onEnter() {
-        val ic = inputConnection ?: return
+        val ic = currentInputConnection ?: return
         val info = currentInputEditorInfo
         val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
         val hasAction = info != null &&
@@ -132,7 +132,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun applySuggestion(s: String) {
-        val ic = inputConnection ?: return
+        val ic = currentInputConnection ?: return
         if (word.isNotEmpty()) ic.deleteSurroundingText(word.length, 0)
         ic.commitText(s, 1)
         word.setLength(0)
