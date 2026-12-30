@@ -44,14 +44,14 @@ class MainActivity : Activity() {
                 startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
             } catch (_: Exception) {
             }
-        }
+        })
         box.addView(button("2) اختيار «كيبورد» كلوحة مفاتيح") {
             try {
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.showInputMethodPicker()
             } catch (_: Exception) {
             }
-        }
+        })
 
         box.addView(label("تجربة", 18f, true, "#12161F"))
         val edit = EditText(this).apply {
