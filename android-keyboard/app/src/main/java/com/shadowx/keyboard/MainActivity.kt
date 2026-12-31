@@ -57,7 +57,7 @@ class MainActivity : Activity() {
         val edit = EditText(this).apply {
             hint = "اكتب هنا لتجربة الكيبورد..."
             textSize = 18f
-            setTextColor(Color.parseColor("#12161F"))
+            setTextColor(if (Prefs.blueLetters(this)) Color.parseColor("#1E7FE0") else Color.parseColor("#12161F"))
             setHintTextColor(Color.parseColor("#8B96A8"))
             minHeight = dp(96)
             gravity = android.view.Gravity.TOP or android.view.Gravity.START
@@ -114,6 +114,17 @@ class MainActivity : Activity() {
         }
         suggest.setOnCheckedChangeListener { _, on -> Prefs.setSuggestions(this@MainActivity, on) }
         box.addView(suggest)
+
+        val blue = Switch(this).apply {
+            text = "حروف الكيبورد بالأزرق"
+            textSize = 16f
+            isChecked = Prefs.blueLetters(this@MainActivity)
+        }
+        blue.setOnCheckedChangeListener { _, on ->
+            Prefs.setBlueLetters(this@MainActivity, on)
+            edit.setTextColor(if (on) Color.parseColor("#1E7FE0") else Color.parseColor("#12161F"))
+        }
+        box.addView(blue)
 
         box.addView(label("حجم المفاتيح", 16f, true, "#12161F"))
         val seek = SeekBar(this)

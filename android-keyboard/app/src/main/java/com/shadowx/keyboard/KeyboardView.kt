@@ -170,7 +170,12 @@ class KeyboardView(context: Context) : View(context) {
             label.length == 1 && label[0].code < 0x2000 -> dp(24f)
             else -> dp(20f)
         }
-        textPaint.color = if (pressed) theme.pressedText else if (special) theme.specText else theme.text
+        textPaint.color = when {
+            pressed -> theme.pressedText
+            special -> theme.specText
+            Prefs.blueLetters(context) -> 0xFF2E9BFF.toInt()
+            else -> theme.text
+        }
         val fm = textPaint.fontMetrics
         canvas.drawText(label, rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2f, textPaint)
     }
@@ -190,7 +195,7 @@ class KeyboardView(context: Context) : View(context) {
         borderPaint.strokeWidth = dp(1.5f)
         canvas.drawRoundRect(rect, dp(12f), dp(12f), borderPaint)
         textPaint.textSize = dp(24f)
-        textPaint.color = theme.text
+        textPaint.color = if (Prefs.blueLetters(context)) 0xFF2E9BFF.toInt() else theme.text
         val fm = textPaint.fontMetrics
         canvas.drawText(text, rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2f, textPaint)
     }

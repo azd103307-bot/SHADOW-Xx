@@ -20,4 +20,7 @@ object Prefs {
 
     fun keyHeight(c: Context) = sp(c).getInt("height", 54)
     fun setKeyHeight(c: Context, v: Int) = sp(c).edit().putInt("height", v).apply()
+
+    fun blueLetters(c: Context) = sp(c).getBoolean("blueLetters", true)
+    fun setBlueLetters(c: Context, v: Boolean) = sp(c).edit().putBoolean("blueLetters", v).apply()
 }
