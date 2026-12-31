@@ -15,6 +15,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     private val word = StringBuilder()
 
     override fun onCreateInputView(): View {
+        Dict.load(this)
         val theme = Themes.get(Prefs.theme(this))
         renderedTheme = Prefs.theme(this)
         val density = resources.displayMetrics.density
