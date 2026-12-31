@@ -48,7 +48,7 @@ class MainActivity : Activity() {
     }
 
     private fun applySystemBars() {
-        val background = if (darkTheme) parse("#101820") else parse("#F3F7F8")
+        val background = if (darkTheme) parse("#000000") else parse("#FFFFFF")
         window.statusBarColor = background
         window.navigationBarColor = background
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -92,7 +92,7 @@ class MainActivity : Activity() {
             text = "↻ تحديث"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(if (darkTheme) Color.BLACK else Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(dp(13), dp(9), dp(13), dp(9))
             background = rounded(accent(), 14)
@@ -161,21 +161,21 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(20), dp(20), dp(20))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(parse("#142F3B"), parse("#126D70"))
+                intArrayOf(parse("#222222"), parse("#000000"))
             ).apply { cornerRadius = dp(24).toFloat() }
             elevation = dp(3).toFloat()
         }
-        hero.addView(label("لوحة هاتفك", 14f, tint = parse("#C7E7E6")))
+        hero.addView(label("لوحة هاتفك", 14f, tint = parse("#EAEAEA")))
         hero.addView(label(
             if (battery.first >= 0) battery.first.toString() + "% شحن البطارية" else "معلومات البطارية غير متاحة",
             25f, strong = true, tint = Color.WHITE
         ).apply { setPadding(0, dp(7), 0, dp(3)) })
-        hero.addView(label(battery.second, 13f, tint = parse("#D4E8E8")))
+        hero.addView(label(battery.second, 13f, tint = parse("#E0E0E0")))
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = battery.first.coerceAtLeast(0)
-            progressTintList = android.content.res.ColorStateList.valueOf(parse("#65E0C5"))
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(parse("#557F8588"))
+            progressTintList = android.content.res.ColorStateList.valueOf(parse("#FFFFFF"))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(parse("#66FFFFFF"))
         }
         val progressParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(7)
@@ -583,13 +583,13 @@ class MainActivity : Activity() {
         return total
     }
 
-    private fun bg(): Int = parse(if (darkTheme) "#101820" else "#F3F7F8")
-    private fun cardBg(): Int = parse(if (darkTheme) "#1B2932" else "#FFFFFF")
-    private fun fg(): Int = parse(if (darkTheme) "#F2F7F8" else "#14232C")
-    private fun muted(): Int = parse(if (darkTheme) "#A8B8BF" else "#71838B")
-    private fun borderColor(): Int = parse(if (darkTheme) "#2B3B44" else "#E5ECEE")
-    private fun accent(): Int = parse("#159D91")
-    private fun accentSoft(): Int = parse(if (darkTheme) "#203E40" else "#E2F4F1")
+    private fun bg(): Int = parse(if (darkTheme) "#000000" else "#FFFFFF")
+    private fun cardBg(): Int = parse(if (darkTheme) "#141414" else "#FFFFFF")
+    private fun fg(): Int = parse(if (darkTheme) "#FFFFFF" else "#111111")
+    private fun muted(): Int = parse(if (darkTheme) "#AAAAAA" else "#666666")
+    private fun borderColor(): Int = parse(if (darkTheme) "#333333" else "#E5ECEE")
+    private fun accent(): Int = parse(if (darkTheme) "#FFFFFF" else "#111111")
+    private fun accentSoft(): Int = parse(if (darkTheme) "#262626" else "#EEEEEE")
     private fun parse(value: String): Int = Color.parseColor(value)
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 }
