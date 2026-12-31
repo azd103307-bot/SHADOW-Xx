@@ -29,7 +29,7 @@ object Layouts {
     )
 
     val arabic: List<List<Key>> = listOf(
-        "ضصثقفغعهخح".map { c(it.toString()) },
+        "ضصثقفغعهخحج".map { c(it.toString()) },
         "شسيبلا".map { c(it.toString()) } + "تنمك".map { c(it.toString()) },
         listOf(Key("⇧", KeyAction.SHIFT, 1.5f)) +
             "ظطذدزر".map { c(it.toString()) } +
