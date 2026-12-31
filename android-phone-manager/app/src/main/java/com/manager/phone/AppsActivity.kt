@@ -72,7 +72,7 @@ class AppsActivity : Activity() {
         val search = EditText(this).apply {
             hint = "ابحث عن تطبيق..."
             textSize = 14f
-            singleLine = true
+            isSingleLine = true
             setTextColor(fg)
             setHintTextColor(muted)
             setPadding(dp(14), dp(10), dp(14), dp(10))
