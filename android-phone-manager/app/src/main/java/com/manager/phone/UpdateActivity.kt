@@ -10,6 +10,8 @@ import android.os.Environment
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -28,25 +30,31 @@ class UpdateActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val dark = getSharedPreferences("phone_manager", MODE_PRIVATE).getBoolean("dark_theme", false)
+        val bg = if (dark) Color.BLACK else Color.WHITE
+        val fg = if (dark) Color.WHITE else Color.rgb(17, 17, 17)
+        val muted = if (dark) Color.LTGRAY else Color.DKGRAY
+        val card = if (dark) Color.rgb(20, 20, 20) else Color.rgb(245, 245, 245)
+        val accent = if (dark) Color.WHITE else Color.rgb(17, 17, 17)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(22), dp(30), dp(22), dp(20))
-            setBackgroundColor(0xFFF3F7F8.toInt())
+            setBackgroundColor(bg)
         }
         root.addView(TextView(this).apply {
             text = "تحديث مدير هاتفي"
             textSize = 22f
             gravity = Gravity.CENTER
-            setTextColor(0xFF14232C.toInt())
+            setTextColor(fg)
             setPadding(0, 0, 0, dp(12))
         })
         root.addView(TextView(this).apply {
             text = "الصق رابط APK للتحديث الجديد. سيُنزل الملف ثم يفتح مثبت أندرويد."
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(0xFF5A6C74.toInt())
+            setTextColor(muted)
             setPadding(0, 0, 0, dp(18))
         })
         val input = EditText(this).apply {
@@ -54,6 +62,13 @@ class UpdateActivity : Activity() {
             textSize = 14f
             isSingleLine = true
             setPadding(dp(12), dp(12), dp(12), dp(12))
+            setTextColor(fg)
+            setHintTextColor(muted)
+            background = GradientDrawable().apply {
+                setColor(card)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), if (dark) Color.DKGRAY else Color.LTGRAY)
+            }
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
         root.addView(input, LinearLayout.LayoutParams(-1, dp(54)))
@@ -61,9 +76,12 @@ class UpdateActivity : Activity() {
             text = "تنزيل وتثبيت التحديث"
             textSize = 15f
             gravity = Gravity.CENTER
-            setTextColor(-1)
+            setTextColor(if (dark) Color.BLACK else Color.WHITE)
             setPadding(dp(16), dp(13), dp(16), dp(13))
-            setBackgroundColor(0xFF159D91.toInt())
+            background = GradientDrawable().apply {
+                setColor(accent)
+                cornerRadius = dp(12).toFloat()
+            }
             isClickable = true
             isFocusable = true
             setOnClickListener { download(input.text.toString().trim()) }
@@ -71,7 +89,7 @@ class UpdateActivity : Activity() {
         root.addView(TextView(this).apply {
             text = "رجوع"
             gravity = Gravity.CENTER
-            setTextColor(0xFF157D77.toInt())
+            setTextColor(fg)
             setPadding(dp(12), dp(18), dp(12), dp(12))
             setOnClickListener { finish() }
         })
