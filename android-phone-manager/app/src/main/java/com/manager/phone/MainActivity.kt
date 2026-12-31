@@ -81,8 +81,25 @@ class MainActivity : Activity() {
             setPadding(dp(22), dp(16), dp(22), dp(14))
             setBackgroundColor(bg())
         }
-        val title = label("مدير هاتفي", 23f, strong = true, tint = fg())
-        header.addView(title)
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        titleRow.addView(label("مدير هاتفي", 23f, strong = true, tint = fg()),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val updateButton = TextView(this).apply {
+            text = "↻ تحديث"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(13), dp(9), dp(13), dp(9))
+            background = rounded(accent(), 14)
+            setOnClickListener { startActivity(Intent(this@MainActivity, UpdateActivity::class.java)) }
+        }
+        titleRow.addView(updateButton)
+        header.addView(titleRow)
         val subtitle = label("كل أدوات جهازك في مكان واحد", 13f, tint = muted())
         subtitle.setPadding(0, dp(3), 0, 0)
         header.addView(subtitle)
