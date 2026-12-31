@@ -57,7 +57,7 @@ class MainActivity : Activity() {
         val edit = EditText(this).apply {
             hint = "اكتب هنا لتجربة الكيبورد..."
             textSize = 18f
-            setTextColor(if (Prefs.blueLetters(this)) Color.parseColor("#1E7FE0") else Color.parseColor("#12161F"))
+            setTextColor(if (Prefs.blueLetters(this@MainActivity)) Color.parseColor("#1E7FE0") else Color.parseColor("#12161F"))
             setHintTextColor(Color.parseColor("#8B96A8"))
             minHeight = dp(96)
             gravity = android.view.Gravity.TOP or android.view.Gravity.START
