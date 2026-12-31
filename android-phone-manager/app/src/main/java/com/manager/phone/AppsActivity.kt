@@ -30,10 +30,10 @@ class AppsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dark = getSharedPreferences("phone_manager", MODE_PRIVATE).getBoolean("dark_theme", false)
-        val bg = color(if (dark) "#101820" else "#F3F7F8")
-        val fg = color(if (dark) "#F2F7F8" else "#14232C")
-        val muted = color(if (dark) "#A8B8BF" else "#71838B")
-        val card = color(if (dark) "#1B2932" else "#FFFFFF")
+        val bg = color(if (dark) "#000000" else "#FFFFFF")
+        val fg = color(if (dark) "#FFFFFF" else "#111111")
+        val muted = color(if (dark) "#AAAAAA" else "#666666")
+        val card = color(if (dark) "#141414" else "#F5F5F5")
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -79,7 +79,7 @@ class AppsActivity : Activity() {
             background = GradientDrawable().apply {
                 setColor(card)
                 cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), color(if (dark) "#2B3B44" else "#E5ECEE"))
+                setStroke(dp(1), color(if (dark) "#333333" else "#E5E5E5"))
             }
         }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(50)).apply {
@@ -111,7 +111,9 @@ class AppsActivity : Activity() {
 
     private fun loadApps() {
         apps = try {
-            packageManager.getInstalledApplications(0).sortedBy {
+            packageManager.getInstalledApplications(0)
+                .filter { (it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) == 0 }
+                .sortedBy {
                 it.loadLabel(packageManager).toString().lowercase(Locale.getDefault())
             }
         } catch (_: Exception) {
@@ -126,7 +128,7 @@ class AppsActivity : Activity() {
             it.loadLabel(packageManager).toString().lowercase(Locale.getDefault()).contains(q) ||
                 it.packageName.lowercase(Locale.getDefault()).contains(q)
         }
-        count.text = "عدد التطبيقات: ${filtered.size} من ${apps.size} (تشمل تطبيقات النظام)"
+        count.text = "التطبيقات المثبتة: ${filtered.size} تطبيق"
         if (filtered.isEmpty()) {
             val empty = TextView(this).apply {
                 text = "لا توجد تطبيقات مطابقة للبحث."
@@ -211,10 +213,10 @@ class AppsActivity : Activity() {
             text = textValue
             textSize = 11f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(if (dark) Color.BLACK else Color.WHITE)
             setPadding(dp(10), dp(6), dp(10), dp(6))
             background = GradientDrawable().apply {
-                setColor(color("#159D91"))
+                setColor(color(if (dark) "#FFFFFF" else "#111111"))
                 cornerRadius = dp(9).toFloat()
             }
             isClickable = true
