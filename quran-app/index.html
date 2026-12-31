@@ -6,77 +6,39 @@
 <link rel="manifest" href="manifest.webmanifest?v=2"><link rel="icon" type="image/svg+xml" href="./icon.svg?v=2">
 <title>bnm♡ | بايرل</title>
 <style>
-:root{--bg:#090909;--paper:#171613;--ink:#f5f0e5;--muted:#b5aa91;--green:#c9a34a;--red:#bd2935;--blue:#2162b8;--line:#393124;--gold:#d5b15e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}button,select{font:inherit}button{cursor:pointer}.app{max-width:760px;margin:auto;min-height:100vh;padding-bottom:110px;background:var(--bg)}.top{background:radial-gradient(ellipse at top,#302514 0%,#17130d 48%,#090909 100%);color:#fff4d6;padding:22px 18px 24px;border-bottom:1px solid #725b2b;border-radius:0 0 26px 26px;position:relative}.topline{display:flex;align-items:center;justify-content:space-between}.brand{font-size:24px;font-weight:900;color:#e4c36e;letter-spacing:1px}.sub{font-size:12px;color:#c8b98f;margin-top:4px}.download-top{border:1px solid #8e7136;background:#2a2112;color:#f4d98e;border-radius:15px;padding:10px 13px;display:flex;align-items:center;gap:7px}.download-top b{background:#d8b65f;color:#17120a;border-radius:20px;padding:2px 7px;font-size:11px}.welcome{margin-top:22px;font-size:15px;color:#e5dcc6}.welcome strong{display:block;font-size:21px;margin-bottom:5px;color:#f5dfaa}.main{padding:18px}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:-3px}.tile{border:1px solid #ffffff20;border-radius:20px;padding:17px 14px;color:white;text-align:right;min-height:122px;box-shadow:0 8px 24px #0008}.tile.red{background:linear-gradient(140deg,#df4b51,#8e1d29)}.tile.blue{background:linear-gradient(140deg,#3888e5,#16447e)}.tile .symbol{font-size:27px;display:block;margin-bottom:9px}.tile strong{font-size:17px;display:block}.tile small{opacity:.9;font-size:11px;display:block;margin-top:4px}.section{display:none;margin-top:22px}.section.active{display:block}.section-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}.section-head h2{font-size:18px;margin:0;color:#e2c16c}.muted{color:var(--muted);font-size:12px}.search{width:100%;border:1px solid var(--line);background:#171613;color:var(--ink);border-radius:13px;padding:12px 14px;margin-bottom:12px;outline:none}.search::placeholder{color:#8e846f}.list{display:grid;gap:9px}.item{display:flex;align-items:center;gap:11px;background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:12px}.avatar{width:42px;height:42px;flex:none;border-radius:13px;background:#302719;color:#e0bd68;display:grid;place-items:center;font-size:19px}.item-info{flex:1;min-width:0}.item-info strong{display:block;font-size:14px;color:#f5ecd7}.item-info small{color:var(--muted);font-size:11px}.action{border:1px solid #69552e;border-radius:11px;padding:9px 11px;background:#302719;color:#e5c778;font-weight:700}.action.play{background:#b28b3e;color:#100d07;border-color:#c6a552}.action.download{background:#182a43;color:#a8caff;border-color:#294c78}.surah-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.surah{background:#171613;border:1px solid var(--line);border-radius:13px;padding:10px;text-align:right;display:flex;align-items:center;gap:8px}.num{background:#302719;border-radius:9px;padding:7px;color:#e4c36e;font-size:12px}.surah-name{flex:1;font-size:13px;font-weight:650;color:#f3ead7}.surah button{border:0;background:transparent;color:#e2c16c;font-size:18px;padding:3px}.empty{background:#171613;border:1px dashed #6c5933;border-radius:16px;padding:24px;text-align:center;color:#c2b69c;font-size:13px}.progress{height:7px;background:#393124;border-radius:20px;overflow:hidden;margin-top:8px}.progress span{display:block;height:100%;background:linear-gradient(90deg,#a17b32,#f0d17b);width:0;transition:width .2s}.download-card{background:#171613;border:1px solid var(--line);padding:13px;border-radius:15px}.download-line{display:flex;justify-content:space-between;gap:8px;font-size:13px}.download-line small{color:#e1c16c}.player{position:fixed;bottom:0;left:0;right:0;background:#11100d;border-top:1px solid #69552e;padding:12px max(16px,calc((100vw - 720px)/2));box-shadow:0 -5px 25px #0009;z-index:5}.player-inner{max-width:720px;margin:auto}.now{display:flex;align-items:center;gap:10px}.now-info{flex:1;min-width:0}.now-info strong{display:block;font-size:13px;color:#f5e8c8}.now-info small{color:var(--muted);font-size:11px}.controls{display:flex;align-items:center;gap:10px}.controls button{border:1px solid #6f592d;border-radius:50%;width:39px;height:39px;background:#302719;color:#e7c875;font-size:17px}.controls button.mainplay{background:#c7a34e;color:#110d06;width:44px;height:44px}.audio{width:100%;height:26px;margin-top:6px;filter:sepia(.3) saturate(.7)}.nav{position:fixed;bottom:83px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#171613;border:1px solid #5b4828;padding:6px;border-radius:18px;box-shadow:0 5px 22px #0009;z-index:4}.nav button{border:0;background:transparent;color:#b5aa91;padding:8px 12px;border-radius:12px;font-size:12px}.nav button.active{background:#3a2e19;color:#f0d17b;font-weight:800}.back{border:1px solid #69552e;background:#302719;color:#e5c778;border-radius:10px;padding:7px 11px}.notice{font-size:11px;color:var(--muted);line-height:1.7;margin-top:12px}@media(max-width:390px){.surah-grid{grid-template-columns:1fr}.tile{min-height:112px}.nav button{padding:8px 9px}}
-
-/* خلفية سوداء كاملة */
-:root{--bg:#000;--paper:#101010;--ink:#f4f4f4;--muted:#aaa;--line:#303030;--gold:#d2d7df}
-html,body,.app{background:#000!important;color:#f4f4f4!important}
-.top{background:linear-gradient(180deg,#151515 0%,#050505 65%,#000 100%)!important;border-bottom:1px solid #333!important}
-.brand,.welcome strong,.section-head h2{color:#f0f2f5!important}
-.sub,.welcome,.muted,.notice{color:#b5b5b5!important}
-.download-top{background:#151515!important;border-color:#444!important;color:#eee!important}
-.download-top b{background:#ddd!important;color:#000!important}
-.item,.surah,.empty,.download-card{background:#101010!important;border-color:#333!important;color:#eee!important}
-.item-info strong,.surah-name,.now-info strong{color:#f4f4f4!important}
-.avatar,.num{background:#262626!important;color:#eee!important}
-.action,.back,.controls button{background:#202020!important;border-color:#444!important;color:#eee!important}
-.action.play,.controls button.mainplay{background:#ddd!important;border-color:#eee!important;color:#000!important}
-.progress{background:#333!important}.progress span{background:linear-gradient(90deg,#777,#eee)!important}
-.player,.nav{background:#101010!important;border-color:#383838!important}
-.nav button{color:#bbb!important}.nav button.active{background:#333!important;color:#fff!important}
-.surah button{color:#eee!important}
-
-
-/* هوية bnm♡: أسود وهلال فقط */
-:root{color-scheme:dark;--bg:#000;--paper:#101010;--ink:#f5f5f5;--muted:#aaa;--line:#303030;--gold:#eee}
-html,body,.app{background:#000!important;color:#f5f5f5!important}
-.top{background:#000!important;border-bottom:1px solid #222!important;border-radius:0!important}
-.brand,.welcome strong,.section-head h2{color:#f5f5f5!important}
-.sub,.welcome,.muted,.notice{color:#aaa!important}
-.tile,.tile.red,.tile.blue{background:#101010!important;border:1px solid #303030!important;box-shadow:none!important;color:#f5f5f5!important}
-.tile .symbol{color:#eee!important}
-.item,.surah,.empty,.download-card,.search,.player,.nav{background:#101010!important;border-color:#303030!important;color:#f5f5f5!important}
-.action,.back,.controls button{background:#202020!important;border-color:#444!important;color:#eee!important}
-.action.play,.controls button.mainplay{background:#eee!important;color:#000!important}
-.nav button.active{background:#292929!important;color:#fff!important}
-body:before{content:"";position:fixed;z-index:0;top:82px;right:24px;width:54px;height:54px;border-radius:50%;background:#f4f4f4;box-shadow:0 0 18px #ffffff2a;pointer-events:none}
-body:after{content:"";position:fixed;z-index:0;top:68px;right:5px;width:54px;height:54px;border-radius:50%;background:#000;pointer-events:none}
-.app{position:relative;z-index:1}
-
-
-/* مظهر هادئ بألوان طبيعية فاتحة */
 :root{color-scheme:light;--bg:#edf2ee;--paper:#fbfdfb;--ink:#26382d;--muted:#718075;--line:#dce6dd;--gold:#5e8069}
-html,body,.app{background:#edf2ee!important;color:#26382d!important}
-body{background:linear-gradient(180deg,#f2f6f2 0%,#e9f0ea 58%,#f1f5f1 100%)!important}
-.top{background:linear-gradient(145deg,#eef5ef 0%,#e2ece4 100%)!important;border-bottom:1px solid #d6e1d7!important;border-radius:0 0 24px 24px!important;color:#2d4134!important}
-.brand,.welcome strong,.section-head h2{color:#42634c!important}
-.sub,.welcome,.muted,.notice{color:#718075!important}
-.download-top{background:#f8fbf8!important;border-color:#cfdbd1!important;color:#45624d!important}
-.download-top b{background:#dce9de!important;color:#365642!important}
-.tile{background:#fbfdfb!important;border:1px solid #dce6dd!important;color:#304238!important;box-shadow:0 5px 16px #3555400d!important}
-.tile.red{background:linear-gradient(140deg,#e5efe7,#dce9df)!important;border-color:#d2e0d5!important;color:#365543!important}
-.tile.blue{background:linear-gradient(140deg,#e6eef1,#dce8eb)!important;border-color:#d2e0e4!important;color:#3c5960!important}
-.tile .symbol{color:#54775e!important}
-.chat-grid{margin-bottom:8px}
-.chat-tile{min-height:116px!important;text-align:center!important;align-items:center;justify-content:center;padding:15px 10px!important}
-.chat-tile .symbol{font-size:29px;margin-bottom:8px}
-.chat-tile strong{font-size:16px}
-.chat-tile small{font-size:11px;color:#748279}
-.chat-1 .symbol{color:#64846a!important}.chat-2 .symbol{color:#668b94!important}.chat-3 .symbol{color:#8b8067!important}.chat-4 .symbol{color:#8a7896!important}.chat-5 .symbol{color:#71869f!important}
-.chat-open{width:100%;margin-top:12px;text-align:center!important;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:118px}
-.item,.surah,.empty,.download-card,.search{background:#fbfdfb!important;border-color:#dce6dd!important;color:#304238!important}
-.item-info strong,.surah-name,.now-info strong{color:#304238!important}
-.avatar,.num{background:#e7efe8!important;color:#52715a!important}
-.action,.back,.controls button{background:#edf4ee!important;border-color:#d1ded3!important;color:#45624d!important}
-.action.play,.controls button.mainplay{background:#dce9de!important;border-color:#c9d9cc!important;color:#34513d!important}
-.progress{background:#e1e9e2!important}.progress span{background:linear-gradient(90deg,#95b49a,#5f8769)!important}
-.player,.nav{background:#fbfdfb!important;border-color:#dce6dd!important;box-shadow:0 -3px 16px #3555400a!important}
-.nav button{color:#708075!important}.nav button.active{background:#e5efe6!important;color:#45664d!important}
-.surah button{color:#587b60!important}
-.audio{filter:none!important}
-body:before,body:after{display:none!important;content:none!important}
-
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f2f6f2 0%,#e9f0ea 58%,#f1f5f1 100%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}button,select,input{font:inherit}button{cursor:pointer}
+.app{max-width:760px;margin:auto;min-height:100vh;padding-bottom:110px}
+.top{background:linear-gradient(145deg,#eef5ef 0%,#e2ece4 100%);border-bottom:1px solid #d6e1d7;border-radius:0 0 24px 24px;padding:22px 18px 24px;color:#2d4134}
+.topline{display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:24px;font-weight:900;color:#42634c;letter-spacing:1px}
+.sub{font-size:12px;color:#718075;margin-top:4px}
+.welcome{margin-top:18px;font-size:15px;color:#4c6456}.welcome strong{display:block;font-size:21px;margin-bottom:5px;color:#42634c}
+.main{padding:18px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.section-head h2{font-size:18px;margin:0;color:#42634c}
+.muted{color:var(--muted);font-size:12px}
+.empty{background:#fbfdfb;border:1px dashed #c9d7cc;border-radius:16px;padding:20px;text-align:center;color:#58705f;font-size:13px;line-height:1.7}
+.search{width:100%;border:1px solid #dce6dd;background:#fbfdfb;color:#26382d;border-radius:14px;padding:12px 14px;margin-bottom:12px;outline:none}
+.search::placeholder{color:#90a096}
+.room-banner{width:100%;display:flex;align-items:center;gap:12px;background:linear-gradient(140deg,#e5efe7,#dce9df);border:1px solid #d2e0d5;border-radius:18px;padding:16px;color:#365543;text-align:right;margin-bottom:14px}
+.room-banner .sym{font-size:28px}
+.room-banner strong{display:block;font-size:16px}
+.room-banner small{display:block;font-size:12px;color:#5f7c68;margin-top:3px}
+.room-banner .go{margin-inline-start:auto;border:1px solid #c9d9cc;background:#f8fbf8;border-radius:12px;padding:8px 12px;color:#45624d;font-size:13px}
+.provider{background:#fbfdfb;border:1px solid #dce6dd;border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 5px 16px #3555400d}
+.provider-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.provider-head .pico{width:30px;height:30px;border-radius:10px;background:#e7efe8;color:#52715a;display:grid;place-items:center;font-size:16px}
+.provider-head strong{font-size:15px;color:#304238}
+.provider-head .pbadge{margin-inline-start:auto;font-size:11px;color:#718075;background:#eef4ef;border-radius:20px;padding:3px 9px}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.slot{border:1px solid #d1ded3;background:#edf4ee;color:#45624d;border-radius:12px;padding:10px 0;font-size:14px;font-weight:700;text-align:center}
+.slot small{display:block;font-size:10px;font-weight:400;color:#718075}
+.slot:active{background:#dce9de}
+.slot.single{grid-column:span 5;font-size:13px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#304238;color:#f8fbf8;padding:10px 16px;border-radius:12px;font-size:13px;z-index:30;box-shadow:0 6px 20px #0003;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media(max-width:390px){.slots{gap:5px}.slot{padding:9px 0}}
 </style>
 </head>
 <body>
@@ -87,103 +49,90 @@ body:before,body:after{display:none!important;content:none!important}
 </header>
 <main class="main">
 
- <div class="tiles" style="margin-top:12px">
-      <button class="tile" onclick="location.href='bayerl://room/open'">
-        <span class="symbol">🧠</span>
-        <strong>غرفة الذكاء</strong>
-        <small>حوار منظم بين خمسة مشاركين</small>
-      </button>
-    </div>
-<div class="tiles chat-grid" style="margin-top:12px">
-  <button class="tile chat-tile chat-1" onclick="showSection('chatgpt1')"><span class="symbol">✳️</span><strong>ChatGPT 1</strong><small>مساحة دخول مستقلة 1</small></button>
-  <button class="tile chat-tile chat-2" onclick="showSection('chatgpt2')"><span class="symbol">💬</span><strong>ChatGPT 2</strong><small>مساحة دخول مستقلة 2</small></button>
-  <button class="tile chat-tile chat-3" onclick="showSection('chatgpt3')"><span class="symbol">🧠</span><strong>ChatGPT 3</strong><small>مساحة دخول مستقلة 3</small></button>
-  <button class="tile chat-tile chat-4" onclick="showSection('chatgpt4')"><span class="symbol">✨</span><strong>ChatGPT 4</strong><small>مساحة دخول مستقلة 4</small></button>
-  <button class="tile chat-tile chat-5" onclick="showSection('chatgpt5')"><span class="symbol">◈</span><strong>ChatGPT 5</strong><small>مساحة دخول مستقلة 5</small></button>
- </div>
- <div class="tiles chat-grid ai-provider-grid" style="margin-top:12px">
-  <button class="tile chat-tile chat-1" onclick="openAiSite('claude',1)"><span class="symbol">✳️</span><strong>Claude 1</strong><small>مساحة 1</small></button>
-  <button class="tile chat-tile chat-2" onclick="openAiSite('claude',2)"><span class="symbol">✳️</span><strong>Claude 2</strong><small>مساحة 2</small></button>
-  <button class="tile chat-tile chat-3" onclick="openAiSite('claude',3)"><span class="symbol">✳️</span><strong>Claude 3</strong><small>مساحة 3</small></button>
-  <button class="tile chat-tile chat-4" onclick="openAiSite('claude',4)"><span class="symbol">✳️</span><strong>Claude 4</strong><small>مساحة 4</small></button>
-  <button class="tile chat-tile chat-5" onclick="openAiSite('claude',5)"><span class="symbol">✳️</span><strong>Claude 5</strong><small>مساحة 5</small></button>
-  <button class="tile chat-tile chat-1" onclick="openAiSite('deepseek',1)"><span class="symbol">◈</span><strong>DeepSeek 1</strong><small>مساحة 1</small></button>
-  <button class="tile chat-tile chat-2" onclick="openAiSite('deepseek',2)"><span class="symbol">◈</span><strong>DeepSeek 2</strong><small>مساحة 2</small></button>
-  <button class="tile chat-tile chat-3" onclick="openAiSite('deepseek',3)"><span class="symbol">◈</span><strong>DeepSeek 3</strong><small>مساحة 3</small></button>
-  <button class="tile chat-tile chat-4" onclick="openAiSite('deepseek',4)"><span class="symbol">◈</span><strong>DeepSeek 4</strong><small>مساحة 4</small></button>
-  <button class="tile chat-tile chat-5" onclick="openAiSite('deepseek',5)"><span class="symbol">◈</span><strong>DeepSeek 5</strong><small>مساحة 5</small></button>
-  <button class="tile chat-tile chat-1" onclick="openAiSite('gemini',1)"><span class="symbol">✦</span><strong>Gemini 1</strong><small>مساحة 1</small></button>
-  <button class="tile chat-tile chat-2" onclick="openAiSite('gemini',2)"><span class="symbol">✦</span><strong>Gemini 2</strong><small>مساحة 2</small></button>
-  <button class="tile chat-tile chat-3" onclick="openAiSite('gemini',3)"><span class="symbol">✦</span><strong>Gemini 3</strong><small>مساحة 3</small></button>
-  <button class="tile chat-tile chat-4" onclick="openAiSite('gemini',4)"><span class="symbol">✦</span><strong>Gemini 4</strong><small>مساحة 4</small></button>
-  <button class="tile chat-tile chat-5" onclick="openAiSite('gemini',5)"><span class="symbol">✦</span><strong>Gemini 5</strong><small>مساحة 5</small></button>
-  <button class="tile chat-tile chat-1" onclick="openAiSite('meta',1)"><span class="symbol">∞</span><strong>Meta AI 1</strong><small>مساحة 1</small></button>
-  <button class="tile chat-tile chat-2" onclick="openAiSite('meta',2)"><span class="symbol">∞</span><strong>Meta AI 2</strong><small>مساحة 2</small></button>
-  <button class="tile chat-tile chat-3" onclick="openAiSite('meta',3)"><span class="symbol">∞</span><strong>Meta AI 3</strong><small>مساحة 3</small></button>
-  <button class="tile chat-tile chat-4" onclick="openAiSite('meta',4)"><span class="symbol">∞</span><strong>Meta AI 4</strong><small>مساحة 4</small></button>
-  <button class="tile chat-tile chat-5" onclick="openAiSite('meta',5)"><span class="symbol">∞</span><strong>Meta AI 5</strong><small>مساحة 5</small></button>
-  <button class="tile chat-tile chat-1" onclick="openAiSite('manus',1)"><span class="symbol">✧</span><strong>Manus</strong><small>مساحة مستقلة</small></button>
-  <button class="tile chat-tile chat-1" onclick="openAiSite('grok',1)"><span class="symbol">✴️</span><strong>Grok</strong><small>مساحة مستقلة</small></button>
-  <button class="tile chat-tile chat-1" onclick="openAiSite('perplexity',1)"><span class="symbol">⌕</span><strong>Perplexity</strong><small>مساحة مستقلة</small></button>
- </div>
- <section id="home" class="section active"><div class="section-head"><h2>ابدأ رحلتك</h2></div><div class="empty">مرحباً بك في بايرل. استخدم بقية أدوات التطبيق من هنا.</div></section>
- 
- 
- 
-  <section id="chatgpt1" class="section">
-  <div class="section-head"><div><h2>ChatGPT 1</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 1</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
-  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
-  <button class="tile chat-open chat-1" onclick="openChatProfile(1)"><span class="symbol">✳️</span><strong>فتح مساحة ChatGPT 1</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
-  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
- </section>
- <section id="chatgpt2" class="section">
-  <div class="section-head"><div><h2>ChatGPT 2</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 2</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
-  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
-  <button class="tile chat-open chat-2" onclick="openChatProfile(2)"><span class="symbol">💬</span><strong>فتح مساحة ChatGPT 2</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
-  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
- </section>
- <section id="chatgpt3" class="section">
-  <div class="section-head"><div><h2>ChatGPT 3</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 3</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
-  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
-  <button class="tile chat-open chat-3" onclick="openChatProfile(3)"><span class="symbol">🧠</span><strong>فتح مساحة ChatGPT 3</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
-  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
- </section>
- <section id="chatgpt4" class="section">
-  <div class="section-head"><div><h2>ChatGPT 4</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 4</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
-  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
-  <button class="tile chat-open chat-4" onclick="openChatProfile(4)"><span class="symbol">✨</span><strong>فتح مساحة ChatGPT 4</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
-  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
- </section>
- <section id="chatgpt5" class="section">
-  <div class="section-head"><div><h2>ChatGPT 5</h2><div class="muted">مساحة تسجيل دخول مستقلة رقم 5</div></div><button class="back" onclick="showSection('home')">رجوع</button></div>
-  <div class="empty">هذه المساحة تحفظ جلسة ChatGPT منفصلة عن المساحات الأخرى على نسخة Android. افتحها وسجّل الدخول بالبريد الإلكتروني المخصص لها. التطبيق لا ينشئ البريد أو حساب ChatGPT.</div>
-  <button class="tile chat-open chat-5" onclick="openChatProfile(5)"><span class="symbol">◈</span><strong>فتح مساحة ChatGPT 5</strong><small>الدخول بالبريد الخاص بهذه المساحة</small></button>
-  <p class="notice">استخدم بريدًا وحساب ChatGPT تملكه لهذه المساحة. تبقى جلسة الدخول مستقلة عن بقية الأيقونات في تطبيق Android 9 فأحدث. عند رفض تسجيل الدخول عبر Google، جرّب خيار تسجيل الدخول بالبريد. في صفحة الويب العادية قد تشترك الاختصارات في جلسة المتصفح نفسها.</p>
+ <section id="home" class="section active">
+  <div class="section-head"><h2>غرفة الذكاء الاصطناعي</h2><span class="muted">اختر مزودًا ثم مساحة</span></div>
+  <input class="search" id="aiSearch" placeholder="ابحث عن مزود... مثال: ChatGPT" oninput="filterAi()">
+  <button class="room-banner" onclick="openRoom()">
+   <span class="sym">🧠</span>
+   <span><strong>غرفة الذكاء</strong><small>حوار منظم بين خمسة مشاركين</small></span>
+   <span class="go">فتح</span>
+  </button>
+  <div id="aiList"></div>
  </section>
 
 </main>
 </div>
-<nav class="nav"><button class="active" data-page="home" onclick="showSection('home')">الرئيسية</button></nav>
+<div class="toast" id="toast"></div>
 
 <script>
-function showSection(id){
- const target=document.getElementById(id);
- if(!target)return;
- document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
- target.classList.add('active');
- document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));
+var AI_PROVIDERS=[
+ {id:'chatgpt',name:'ChatGPT',icon:'✳️',mode:'app',slots:[1,2,3,4,5]},
+ {id:'claude',name:'Claude',icon:'✳️',mode:'site',slots:[1,2,3,4,5]},
+ {id:'deepseek',name:'DeepSeek',icon:'◈',mode:'site',slots:[1,2,3,4,5]},
+ {id:'gemini',name:'Gemini',icon:'✦',mode:'site',slots:[1,2,3,4,5]},
+ {id:'meta',name:'Meta AI',icon:'∞',mode:'site',slots:[1,2,3,4,5]},
+ {id:'manus',name:'Manus',icon:'✧',mode:'site',slots:[1]},
+ {id:'grok',name:'Grok',icon:'✴️',mode:'site',slots:[1]},
+ {id:'perplexity',name:'Perplexity',icon:'⌕',mode:'site',slots:[1]}
+];
+var AI_SITES={claude:'https://claude.ai/',deepseek:'https://chat.deepseek.com/',gemini:'https://gemini.google.com/app',meta:'https://www.meta.ai/',manus:'https://manus.im/',grok:'https://grok.com/',perplexity:'https://www.perplexity.ai/'};
+
+function renderAi(){
+ var q=(document.getElementById('aiSearch').value||'').trim().toLowerCase();
+ var box=document.getElementById('aiList');
+ box.innerHTML='';
+ var shown=0;
+ AI_PROVIDERS.forEach(function(p){
+  if(q && p.name.toLowerCase().indexOf(q)===-1) return;
+  shown++;
+  var card=document.createElement('div');
+  card.className='provider';
+  var head=document.createElement('div');
+  head.className='provider-head';
+  head.innerHTML='<span class="pico">'+p.icon+'</span><strong>'+p.name+'</strong><span class="pbadge">'+(p.slots.length>1?p.slots.length+' مساحات':'مساحة واحدة')+'</span>';
+  card.appendChild(head);
+  var slots=document.createElement('div');
+  slots.className='slots';
+  p.slots.forEach(function(n){
+   var b=document.createElement('button');
+   b.className='slot'+(p.slots.length===1?' single':'');
+   b.innerHTML=p.slots.length===1?'فتح مساحة':'<span>'+p.name+' '+n+'</span><small>مساحة '+n+'</small>';
+   b.onclick=function(){ if(p.mode==='app') openChatProfile(n); else openAiSite(p.id,n); };
+   slots.appendChild(b);
+  });
+  card.appendChild(slots);
+  box.appendChild(card);
+ });
+ if(!shown){ box.innerHTML='<div class="empty">لا يوجد مزود بهذا الاسم</div>'; }
 }
+
+function filterAi(){ renderAi(); }
+
+function toast(msg){
+ var t=document.getElementById('toast');
+ t.textContent=msg; t.classList.add('show');
+ clearTimeout(window.__toastT);
+ window.__toastT=setTimeout(function(){ t.classList.remove('show'); },2600);
+}
+
+function openRoom(){
+ if(location.protocol==='file:'){ location.href='bayerl://room/open'; return; }
+ toast('غرفة الذكاء تفتح من تطبيق أندرويد');
+}
+
 function openChatProfile(number){
- if(location.protocol==='file:'){location.href='bayerl://chatgpt/'+number;return;}
- const popup=window.open('https://chatgpt.com/','_blank','noopener');
- if(!popup)location.href='https://chatgpt.com/';
+ if(location.protocol==='file:'){ location.href='bayerl://chatgpt/'+number; return; }
+ var popup=window.open('https://chatgpt.com/','_blank','noopener');
+ if(!popup) location.href='https://chatgpt.com/';
 }
-const AI_SITES={claude:'https://claude.ai/',deepseek:'https://chat.deepseek.com/',gemini:'https://gemini.google.com/app',meta:'https://www.meta.ai/',manus:'https://manus.im/',grok:'https://grok.com/',perplexity:'https://www.perplexity.ai/'};
-function openAiSite(provider,number=1){
- const url=AI_SITES[provider];if(!url)return;
- const tab=window.open(url,'bnm_'+provider+'_'+number);
- if(!tab)location.href=url;
+
+function openAiSite(provider,number){
+ var url=AI_SITES[provider]; if(!url) return;
+ var tab=window.open(url,'bnm_'+provider+'_'+number);
+ if(!tab) location.href=url;
 }
+
+renderAi();
 </script>
 <script src="./control-api.js"></script>
 </body></html>
