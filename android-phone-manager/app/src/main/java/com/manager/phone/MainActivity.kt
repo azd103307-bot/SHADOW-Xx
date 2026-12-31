@@ -186,7 +186,7 @@ class MainActivity : Activity() {
             openSetting(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
         }, weightedTileParams(true))
         firstRow.addView(tile("التطبيقات", "إدارة التطبيقات", "▦") {
-            openSetting(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+            openAppsScreen()
         }, weightedTileParams(false))
         content.addView(firstRow, matchWrap())
         val secondRow = LinearLayout(this).apply {
@@ -206,8 +206,8 @@ class MainActivity : Activity() {
 
     private fun buildTools() {
         addHeading("الأدوات", "اختصارات مباشرة إلى إعدادات أندرويد.")
-        addAction("إدارة التطبيقات", "افتح قائمة التطبيقات المثبتة وإعداداتها.", "▦") {
-            openSetting(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+        addAction("كل التطبيقات", "اعرض جميع التطبيقات المثبتة، وابحث عنها وافتحها أو اعرض معلوماتها.", "▦") {
+            openAppsScreen()
         }
         addAction("مساحة التخزين", "راجع المساحة المستخدمة والمتاحة من إعدادات الهاتف.", "▤") {
             openSetting(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
@@ -508,6 +508,14 @@ class MainActivity : Activity() {
         } else {
             val mb = bytes / (1024.0 * 1024.0)
             String.format(Locale.getDefault(), "%.0f MB", mb)
+        }
+    }
+
+    private fun openAppsScreen() {
+        try {
+            startActivity(Intent(this, AppsActivity::class.java))
+        } catch (_: Exception) {
+            Toast.makeText(this, "تعذر فتح قائمة التطبيقات", Toast.LENGTH_SHORT).show()
         }
     }
 
