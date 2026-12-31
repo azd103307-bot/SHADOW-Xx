@@ -123,7 +123,8 @@ class KeyboardView(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         keyPaint.shader = null
-        keyPaint.color = theme.bg
+        val bg = Prefs.bgColor(context)
+        keyPaint.color = if (bg != 0) bg else theme.bg
         canvas.drawRoundRect(RectF(0f, 0f, w, h + dp(24f)), dp(20f), dp(20f), keyPaint)
 
         val rows = currentRows()
@@ -178,6 +179,15 @@ class KeyboardView(context: Context) : View(context) {
         }
         val fm = textPaint.fontMetrics
         canvas.drawText(label, rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2f, textPaint)
+
+        if (r == 0 && key.action == KeyAction.CHAR && !emojiKey && (mode == Mode.LATIN || mode == Mode.ARABIC)) {
+            val digits = "1234567890"
+            if (c < digits.length) {
+                textPaint.textSize = dp(11f)
+                textPaint.color = if (pressed) theme.pressedText else theme.specText
+                canvas.drawText(digits[c].toString(), rect.centerX(), rect.top + dp(15f), textPaint)
+            }
+        }
     }
 
     private fun drawPopup(canvas: Canvas) {

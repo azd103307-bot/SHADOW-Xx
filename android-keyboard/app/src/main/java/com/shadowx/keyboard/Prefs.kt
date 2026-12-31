@@ -23,4 +23,10 @@ object Prefs {
 
     fun blueLetters(c: Context) = sp(c).getBoolean("blueLetters", true)
     fun setBlueLetters(c: Context, v: Boolean) = sp(c).edit().putBoolean("blueLetters", v).apply()
+
+    fun bgColor(c: Context) = sp(c).getInt("bgColor", 0)
+    fun setBgColor(c: Context, v: Int) = sp(c).edit().putInt("bgColor", v).apply()
+
+    fun transLang(c: Context) = sp(c).getString("transLang", "en") ?: "en"
+    fun setTransLang(c: Context, v: String) = sp(c).edit().putString("transLang", v).apply()
 }
