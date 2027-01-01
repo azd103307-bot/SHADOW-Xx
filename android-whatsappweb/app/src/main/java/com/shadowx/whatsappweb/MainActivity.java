@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -21,6 +22,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -33,11 +35,19 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private static final int FILE_CHOOSER = 1;
     private boolean showingWeb = false;
+    private boolean desktopMode = false;
+    private String currentUrl = "https://web.whatsapp.com";
+    private TextView modeButton;
+
+    private static final String MOBILE_UA_MARK = "; wv";
+    private static final String DESKTOP_UA =
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("whatsappweb", Context.MODE_PRIVATE);
+        desktopMode = prefs.getBoolean("desktop_mode", false);
         showInput();
     }
 
@@ -103,6 +113,7 @@ public class MainActivity extends Activity {
         if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
             raw = "https://" + raw;
         }
+        currentUrl = raw;
         prefs.edit().putString("last_link", raw).apply();
         showWeb(raw);
     }
@@ -121,8 +132,10 @@ public class MainActivity extends Activity {
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        String ua = s.getUserAgentString();
-        s.setUserAgentString(ua.replace("; wv", ""));
+        s.setSupportZoom(desktopMode);
+        s.setBuiltInZoomControls(desktopMode);
+        s.setDisplayZoomControls(false);
+        applyUserAgent();
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(web, true);
@@ -130,11 +143,6 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri u = request.getUrl();
-                String host = u.getHost() == null ? "" : u.getHost();
-                if (host.contains("whatsapp.com") || host.contains("whatsapp.net") || host.contains("wa.me")) {
-                    return false;
-                }
                 return false;
             }
         });
@@ -163,9 +171,64 @@ public class MainActivity extends Activity {
             }
         });
 
-        setContentView(web);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(Color.parseColor("#0B141A"));
+        frame.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        modeButton = new TextView(this);
+        updateModeButton();
+        modeButton.setTextSize(12);
+        modeButton.setTextColor(Color.WHITE);
+        modeButton.setGravity(Gravity.CENTER);
+        modeButton.setPadding(dp(10), dp(6), dp(10), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#CC25D366"));
+        bg.setCornerRadius(dp(18));
+        modeButton.setBackground(bg);
+        modeButton.setElevation(dp(6));
+        modeButton.setOnClickListener(v -> toggleDesktopMode());
+        FrameLayout.LayoutParams btnParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnParams.gravity = Gravity.TOP | Gravity.START;
+        btnParams.topMargin = dp(48);
+        btnParams.leftMargin = dp(10);
+        frame.addView(modeButton, btnParams);
+
+        setContentView(frame);
         showingWeb = true;
-        if (web != null) web.loadUrl(url);
+        web.loadUrl(url);
+    }
+
+    private void applyUserAgent() {
+        if (web == null) return;
+        if (desktopMode) {
+            web.getSettings().setUserAgentString(DESKTOP_UA);
+        } else {
+            String ua = WebSettings.getDefaultUserAgent(this);
+            web.getSettings().setUserAgentString(ua.replace(MOBILE_UA_MARK, ""));
+        }
+    }
+
+    private void updateModeButton() {
+        if (modeButton != null) {
+            modeButton.setText(desktopMode ? "📱 جوال" : "🖥 كمبيوتر");
+        }
+    }
+
+    private void toggleDesktopMode() {
+        desktopMode = !desktopMode;
+        prefs.edit().putBoolean("desktop_mode", desktopMode).apply();
+        if (web != null) {
+            WebSettings s = web.getSettings();
+            s.setSupportZoom(desktopMode);
+            s.setBuiltInZoomControls(desktopMode);
+            s.setDisplayZoomControls(false);
+            applyUserAgent();
+            updateModeButton();
+            String u = web.getUrl();
+            web.loadUrl(u != null ? u : currentUrl);
+        }
     }
 
     @Override
