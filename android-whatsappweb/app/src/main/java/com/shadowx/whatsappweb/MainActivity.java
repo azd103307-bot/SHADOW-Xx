@@ -1,5 +1,6 @@
 package com.shadowx.whatsappweb;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -11,6 +12,13 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -19,13 +27,23 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
+    private WebView web;
     private EditText linkField;
     private SharedPreferences prefs;
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int FILE_CHOOSER = 1;
+    private boolean showingWeb = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("whatsappweb", Context.MODE_PRIVATE);
+        showInput();
+    }
+
+    private void showInput() {
+        showingWeb = false;
+        web = null;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -58,7 +76,7 @@ public class MainActivity extends Activity {
         linkField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         linkField.setBackgroundColor(Color.parseColor("#16222A"));
         linkField.setPadding(dp(14), dp(14), dp(14), dp(14));
-        linkField.setText(prefs.getString("last_link", ""));
+        linkField.setText(prefs.getString("last_link", "https://web.whatsapp.com"));
         root.addView(linkField, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
 
@@ -85,22 +103,104 @@ public class MainActivity extends Activity {
         if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
             raw = "https://" + raw;
         }
-        Uri uri = Uri.parse(raw);
         prefs.edit().putString("last_link", raw).apply();
+        showWeb(raw);
+    }
 
-        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-        intent.addCategory(Intent.CATEGORY_BROWSABLE);
-        intent.setPackage("com.android.chrome");
-        try {
-            startActivity(intent);
-        } catch (Exception e) {
-            Intent fallback = new Intent(Intent.ACTION_VIEW, uri);
-            try {
-                startActivity(Intent.createChooser(fallback, "افتح عبر المتصفح"));
-            } catch (Exception e2) {
-                Toast.makeText(this, "تعذر فتح الرابط", Toast.LENGTH_SHORT).show();
+    @SuppressLint("SetJavaScriptEnabled")
+    private void showWeb(String url) {
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#0B141A"));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        String ua = s.getUserAgentString();
+        s.setUserAgentString(ua.replace("; wv", ""));
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(web, true);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                String host = u.getHost() == null ? "" : u.getHost();
+                if (host.contains("whatsapp.com") || host.contains("whatsapp.net") || host.contains("wa.me")) {
+                    return false;
+                }
+                return false;
             }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                filePathCallback = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "اختر ملفاً"), FILE_CHOOSER);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        web.setDownloadListener((downloadUrl, userAgent, contentDisposition, mimetype, contentLength) -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)));
+            } catch (Exception ignored) {
+            }
+        });
+
+        setContentView(web);
+        showingWeb = true;
+        if (web != null) web.loadUrl(url);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_CHOOSER) {
+            if (filePathCallback != null) {
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                }
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+            }
+            return;
         }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (showingWeb && web != null) {
+            if (web.canGoBack()) {
+                web.goBack();
+                return;
+            }
+            showInput();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        CookieManager.getInstance().flush();
     }
 
     private int dp(int value) {
